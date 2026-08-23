@@ -86,26 +86,29 @@ const ROUTES = [
     offset: "translate(18%, -20%) scale(0.60)",
     offsetTablet: "translate(12%,-13%) scale(0.70)",
     offsetMobile: "translate(6%, 12%) scale(1)",
-    // NOTE: this route branches, so the left-to-right order the dots were
-    // detected in may not match the real visiting order - reorder if needed
     sites: [
-      { id: "takht-i-bahi", name: "Takht-i-Bahi", pin: [0.2037, 0.5372] },
+      { id: "takht-i-bahi", name: "Takht I bahi", pin: [0.2037, 0.5372] },
       {
         id: "ashoka-rock-edicts",
-        name: "Ashoka Rock Edicts",
+        name: "Askoa rock edicts",
         pin: [0.3535, 0.6118],
       },
       { id: "jamal-ghari", name: "Jamal Ghari", pin: [0.3977, 0.38] },
-      { id: "baziri-barikot", name: "Baziri Barikot", pin: [0.4221, 0.3086] },
-      { id: "ghaznavi-mosque", name: "Ghaznavi Mosque", pin: [0.5409, 0.6894] },
+      { id: "baziri-barikot", name: "Barikot Swat", pin: [0.4221, 0.3086] },
+      { id: "ghaznavi-mosque", name: "Swat Udegram mosque", pin: [0.5409, 0.6894] },
       {
         id: "saidu-stupa",
-        name: "Saidu Stupa, Swat Museum",
+        name: "Saidu Stupa",
         pin: [0.7014, 0.6698],
       },
       {
+        id: "swat-museum",
+        name: "Swat Museum",
+        pin: [0.79474, 0.57396],
+      },
+      {
         id: "amluk-dara-stupa",
-        name: "Amluk Dara Stupa Swat",
+        name: "Amluk dara Stupa Swat",
         pin: [0.7895, 0.4526],
       },
     ],

@@ -29,7 +29,6 @@
       }
     ]
   },
-
   "Route#02": {
     "title": "The Road West",
     "subtitle": "From the Indus crossing to the Khyber Pass",
@@ -64,7 +63,6 @@
       }
     ]
   },
-
   "Route#03": {
     "title": "Mardan to Swat",
     "subtitle": "Monasteries, edicts, and the valley Alexander besieged",
@@ -96,6 +94,10 @@
       {
         "siteId": "saidu-stupa",
         "text": "Downstream at Saidu Sharif, the Great Stupa went up in the 1st century CE and was rebuilt again and again for four hundred years. Its terraces still step upward past the smaller monuments and the lion-topped columns that once framed it."
+      },
+      {
+        "siteId": "swat-museum",
+        "text": "Beside it, the Swat Museum keeps what the valley gave up: relief after relief of Gandharan carving, drawn from the sites you have just passed, arranged so the whole sweep from prehistory to the Islamic centuries reads in a single room."
       },
       {
         "siteId": "amluk-dara-stupa",

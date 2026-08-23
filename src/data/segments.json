@@ -217,18 +217,37 @@
       }
     ]
   },
-  "saidu-stupa--amluk-dara-stupa": {
+  "saidu-stupa--swat-museum": {
+    "distanceKm": 2,
+    "distanceVia": "Via Saidu Sharif Road",
+    "estimatedVia": "via Main Route",
+    "travel": [
+      {
+        "mode": "car",
+        "minutes": 5
+      },
+      {
+        "mode": "bike",
+        "minutes": 7
+      },
+      {
+        "mode": "walk",
+        "minutes": 24
+      }
+    ]
+  },
+  "swat-museum--amluk-dara-stupa": {
     "distanceKm": 28,
     "distanceVia": "Via Mingora Road, N-95",
     "estimatedVia": "via Karakar Road - Pirbaba Road",
     "travel": [
       {
         "mode": "car",
-        "minutes": 36
+        "minutes": 37
       },
       {
         "mode": "bike",
-        "minutes": 110
+        "minutes": 116
       }
     ]
   }
