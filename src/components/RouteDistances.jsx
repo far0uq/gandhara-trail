@@ -4,6 +4,18 @@ const ART_H = 648;
 
 const LEG_COLOUR = "currentColor";
 
+// how far the pill floats above the leg, and the breathing room it keeps from
+// a pin balloon
+const PILL_LIFT = 34;
+const LABEL_MARGIN = 3;
+
+// search grid for dodging a pin: how finely to walk the leg, how far the pill
+// may step off the tick, and how much more that costs than simply sliding
+const ALONG_STEP = 3;
+const SHIFT_STEP = 4;
+const MAX_SHIFT = 76;
+const OFF_AXIS_COST = 1.6;
+
 /** Smooth polyline: curve through the midpoints, using each point as the
  *  control handle, so the traced centreline reads as a flowing path. */
 function smoothPath(points) {
@@ -22,11 +34,11 @@ function smoothPath(points) {
   return d;
 }
 
-/** Point roughly half way along the polyline, measured by length rather than
- *  by index, so the label sits at the visual middle of the leg. */
-function midpointOf(points) {
-  let total = 0;
+/** Arc-length walker: measuring by length rather than by index keeps the
+ *  spacing even however densely a leg happens to be traced. */
+function arcLength(points) {
   const spans = [];
+  let total = 0;
   for (let i = 0; i < points.length - 1; i++) {
     const len = Math.hypot(
       points[i + 1][0] - points[i][0],
@@ -35,18 +47,87 @@ function midpointOf(points) {
     spans.push(len);
     total += len;
   }
-  let walked = 0;
-  for (let i = 0; i < spans.length; i++) {
-    if (walked + spans[i] >= total / 2) {
-      const t = spans[i] ? (total / 2 - walked) / spans[i] : 0;
-      return [
-        points[i][0] + (points[i + 1][0] - points[i][0]) * t,
-        points[i][1] + (points[i + 1][1] - points[i][1]) * t,
-      ];
+  const at = (target) => {
+    let walked = 0;
+    for (let i = 0; i < spans.length; i++) {
+      if (walked + spans[i] >= target) {
+        const t = spans[i] ? (target - walked) / spans[i] : 0;
+        return [
+          points[i][0] + (points[i + 1][0] - points[i][0]) * t,
+          points[i][1] + (points[i + 1][1] - points[i][1]) * t,
+        ];
+      }
+      walked += spans[i];
     }
-    walked += spans[i];
+    return points[points.length - 1];
+  };
+  return { total, at };
+}
+
+// a pin balloon hangs above its dot, so it occupies a known box that the
+// labels have to keep out of - these must track .map-pin's width and aspect
+const PIN_W = 0.04 * ART_W;
+const PIN_H = PIN_W * (178 / 80);
+
+const overlaps = (a, b) =>
+  a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+
+const pinBox = (pin) => ({
+  x1: pin[0] * ART_W - PIN_W / 2,
+  x2: pin[0] * ART_W + PIN_W / 2,
+  y1: pin[1] * ART_H - PIN_H,
+  y2: pin[1] * ART_H,
+});
+
+// the ground a label covers: the pill itself plus the tick dropping to the leg
+const labelBox = (anchor, pillX, pillW) => ({
+  x1: pillX - pillW / 2 - LABEL_MARGIN,
+  x2: pillX + pillW / 2 + LABEL_MARGIN,
+  y1: anchor[1] - PILL_LIFT - LABEL_MARGIN,
+  y2: anchor[1] + LABEL_MARGIN,
+});
+
+/** Where to hang a leg's distance pill: an anchor on the leg for the tick, and
+ *  the pill's own centre.
+ *
+ *  The visual middle is the ideal, but a leg shorter than a balloon is tall has
+ *  no point along it that clears its own end pins, so the pill can also step
+ *  sideways off the tick. Candidates are scored so it only moves as far as it
+ *  has to, and sliding along the leg is preferred to going off-axis.
+ *
+ *  It dodges every pin on the route, not just the leg's own two - a label can
+ *  drift under the balloon of a site it has nothing to do with. */
+function labelPlacementOf(points, pinBoxes, pillW) {
+  const { total, at } = arcLength(points);
+  const middle = total / 2;
+  const boxes = pinBoxes;
+  const half = pillW / 2;
+
+  const clears = (anchor, pillX) => {
+    if (pillX - half < 2 || pillX + half > ART_W - 2) return false;
+    return !boxes.some((box) => overlaps(labelBox(anchor, pillX, pillW), box));
+  };
+
+  let best = null;
+  for (let along = 0; along <= middle; along += ALONG_STEP) {
+    const stops = along === 0 ? [middle] : [middle - along, middle + along];
+    for (const s of stops) {
+      if (s < 0 || s > total) continue;
+      const anchor = at(s);
+      for (let shift = 0; shift <= MAX_SHIFT; shift += SHIFT_STEP) {
+        const lanes =
+          shift === 0 ? [anchor[0]] : [anchor[0] - shift, anchor[0] + shift];
+        for (const pillX of lanes) {
+          if (!clears(anchor, pillX)) continue;
+          const cost = along + shift * OFF_AXIS_COST;
+          if (!best || cost < best.cost) best = { anchor, pillX, cost };
+        }
+      }
+    }
   }
-  return points[Math.floor(points.length / 2)];
+
+  const fallback = at(middle);
+  return best ?? { anchor: fallback, pillX: fallback[0] };
 }
 
 /**
@@ -74,6 +155,10 @@ function RouteDistances({
     );
   };
 
+  const pinBoxes = route.sites
+    .filter((site) => site.pin)
+    .map((site) => pinBox(site.pin));
+
   const drawn = [];
   for (let i = 0; i < route.sites.length - 1; i++) {
     const from = route.sites[i];
@@ -86,6 +171,22 @@ function RouteDistances({
     const points = norm.map(([x, y]) => [x * ART_W, y * ART_H]);
     drawn.push({ index: i, key, points });
   }
+
+  // labels are placed in one pass rather than per-render-item, so each one can
+  // also keep clear of the pills already settled
+  const settled = [];
+  const labelled = drawn.map(({ key, points }) => {
+    const record = segments[key];
+    const text = record ? `${record.distanceKm}km` : "";
+    const pillW = text.length * 6.4 + 15;
+    const { anchor, pillX } = labelPlacementOf(
+      points,
+      [...pinBoxes, ...settled],
+      pillW,
+    );
+    settled.push(labelBox(anchor, pillX, pillW));
+    return { text, pillW, anchor, pillX };
+  });
 
   return (
     <svg
@@ -130,14 +231,14 @@ function RouteDistances({
         );
       })}
 
-      {drawn.map(({ key, index, points }) => {
-        const record = segments[key];
-        const label = record ? `${record.distanceKm}km` : "";
-        const pillW = label.length * 6.4 + 15;
-        const [midX, midY] = midpointOf(points);
-        // sits just above the leg - any higher and it runs into the pin
-        // balloons, whose stems are 82 units tall
-        const pillY = midY - 34;
+      {drawn.map(({ key, index }, i) => {
+        const {
+          text: label,
+          pillW,
+          anchor: [midX, midY],
+          pillX,
+        } = labelled[i];
+        const pillY = midY - PILL_LIFT;
 
         return (
           <g
@@ -151,16 +252,17 @@ function RouteDistances({
               onSelect(index);
             }}
           >
+            {/* leans over when the pill had to step aside for a balloon */}
             <line
               x1={midX}
               y1={midY}
-              x2={midX}
+              x2={pillX}
               y2={pillY + 19}
               stroke={LEG_COLOUR}
               strokeWidth="2.2"
             />
             <rect
-              x={midX - pillW / 2}
+              x={pillX - pillW / 2}
               y={pillY}
               width={pillW}
               height={19}
@@ -170,7 +272,7 @@ function RouteDistances({
               strokeWidth="2"
             />
             <text
-              x={midX}
+              x={pillX}
               y={pillY + 9.5}
               textAnchor="middle"
               dominantBaseline="central"

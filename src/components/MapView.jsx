@@ -107,7 +107,7 @@ const ROUTES = [
       {
         id: "swat-museum",
         name: "Swat Museum",
-        pin: [0.79474, 0.57396],
+        pin: [0.7878, 0.5926],
       },
       {
         id: "amluk-dara-stupa",
