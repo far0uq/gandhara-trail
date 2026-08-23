@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "distances": "node --env-file-if-exists=.env scripts/fetch-distances.mjs"
+    "distances": "node --env-file-if-exists=.env scripts/fetch-distances.mjs",
+    "images": "node scripts/scan-images.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

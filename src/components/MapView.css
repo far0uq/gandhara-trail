@@ -1,8 +1,18 @@
+/* registering the token makes it interpolate, so one transition on .map-view
+   carries every element that reads it from one route's tint to the next */
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #391701;
+}
+
 .map-view {
+  --ink: #391701;
+  transition: --ink 0.6s ease;
   position: fixed;
   inset: 0;
   box-sizing: border-box;
-  border: 5px solid #391701;
+  border: 5px solid var(--ink);
   overflow: hidden;
   /* #root still carries text-align: center from the Vite scaffold, which
      only shows up once a label wraps onto a second line */
@@ -63,6 +73,7 @@
 }
 
 .map-logo {
+  color: var(--ink);
   flex-shrink: 0;
   width: 38px;
   height: 38px;
@@ -70,7 +81,7 @@
 
 .map-title {
   margin: 0;
-  color: #351300;
+  color: var(--ink);
   font-family: "Panchang", var(--heading, serif);
   font-size: 32px;
   font-style: normal;
@@ -107,12 +118,12 @@
   flex-shrink: 0;
   width: 16px;
   height: 16px;
-  border: 1.5px solid #391701;
+  border: 1.5px solid var(--ink);
 }
 
 .route-label {
   flex-shrink: 0;
-  color: #391701;
+  color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 16px;
   font-style: normal;
@@ -136,7 +147,7 @@
 .route-line {
   width: 100%;
   height: 0;
-  border-top: 1.5px solid #391701;
+  border-top: 1.5px solid var(--ink);
 }
 
 .map-cta {
@@ -152,7 +163,7 @@
   gap: 12px;
   border: none;
   border-radius: 0 20px 0 0;
-  background: #391701;
+  background: var(--ink);
   cursor: pointer;
   padding: 0;
   text-decoration: none;
@@ -212,6 +223,7 @@
 }
 
 .map-distances {
+  color: var(--ink);
   position: absolute;
   top: 0;
   left: 0;
@@ -285,6 +297,7 @@
 /* PIN_WIDTH_RATIO in MapView.jsx must match this, so the zoom leaves the
    pins headroom above the path */
 .map-pin {
+  color: var(--ink);
   position: absolute;
   width: 4%;
   border: none;
@@ -326,7 +339,7 @@
 }
 
 .map-pin:hover svg {
-  filter: drop-shadow(0 3px 6px rgba(53, 12, 0, 0.35));
+  filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--ink) 35%, transparent));
 }
 
 /* ---------- route focus view ---------- */
@@ -374,7 +387,7 @@
 }
 
 .route-hint {
-  color: #391701;
+  color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 15px;
   font-weight: 400;
@@ -418,7 +431,7 @@
   flex-shrink: 0;
   width: 64px;
   height: 26px;
-  border: 2px solid #391701;
+  border: 2px solid var(--ink);
   border-radius: 999px;
   background: transparent;
   transition: background 0.22s ease;
@@ -431,14 +444,14 @@
   width: 26px;
   height: 16px;
   border-radius: 999px;
-  background: #391701;
+  background: var(--ink);
   transition:
     transform 0.22s ease,
     background 0.22s ease;
 }
 
 .route-toggle.is-on .route-toggle-track {
-  background: #391701;
+  background: var(--ink);
 }
 
 .route-toggle.is-on .route-toggle-thumb {
@@ -447,7 +460,7 @@
 }
 
 .route-toggle-label {
-  color: #391701;
+  color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 16px;
   font-weight: 500;
@@ -465,7 +478,7 @@
   gap: 10px 48px;
   margin: 0;
   border-radius: 20px 0 0 0;
-  background: #391701;
+  background: var(--ink);
   padding: 28px 44px 30px 40px;
   list-style: none;
 }
@@ -511,6 +524,7 @@
   }
 
   .map-logo {
+  color: var(--ink);
     width: 40px;
     height: 40px;
   }
@@ -608,6 +622,7 @@
   }
 
   .map-logo {
+  color: var(--ink);
     width: 26px;
     height: 26px;
   }

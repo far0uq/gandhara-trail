@@ -1,110 +1,110 @@
 {
   "taxila-museum": {
+    "folder": "01. Taxila Museum",
     "coords": [
       33.7459,
       72.8186
     ],
     "approximateAge": "2700 BCE",
-    "images": [
-      "/sites/01. Taxila Museum/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "Taxila Museum is located at Taxila, Punjab Pakistan. The museum is home to a significant and comprehensive collection of Gandharan art dating from 2nd century BC to 7th century AD.",
       "Most objects in the collection were excavated from the ruins of ancient Taxila."
     ]
   },
   "dharmarajika": {
+    "folder": "02. Dharmarajika Stupa & Monastery",
     "coords": [
       33.73,
       72.78
     ],
     "approximateAge": "3rd century BCE",
-    "images": [
-      "/sites/02. Dharmarajika Stupa & Monastery/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "Also known as the Great Stupa of Taxila, the Dharmarajika complex was raised over bone relics of the Buddha and grew into one of the largest monastic settlements in Gandhara.",
       "Tradition credits its earliest phase to the Mauryan emperor Ashoka in the 3rd century BCE, with the structure visible today largely dating from the 2nd century CE. It forms part of the Taxila UNESCO World Heritage Site."
     ]
   },
   "julian": {
+    "folder": "03. Julian",
     "coords": [
       33.76552,
       72.87498
     ],
     "approximateAge": "2nd century CE",
-    "images": [
-      "/sites/03. Julian/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "Jaulian is a ruined Buddhist monastery set on a hilltop east of Taxila, dating from the 2nd century CE.",
       "Its remains include a main stupa court ringed by votive stupas, an assembly hall and rows of monastic cells, much of it still carrying its original stucco decoration."
     ]
   },
   "bhamala-stupa": {
+    "folder": "04. Bhamala Stupa",
     "coords": [
       33.833,
       72.967
     ],
     "approximateAge": "2nd century CE",
-    "images": [
-      "/sites/04. Bhamala Stupa/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "Bhamala Stupa stands on the banks of the Haro River near Khanpur Dam, consecrated in the 2nd century CE with the wider complex in use into the 5th.",
       "Unusually for the region, the main stupa is cruciform, with staircases on all four sides and some nineteen smaller votive stupas around the courtyard. Excavations here uncovered a 1,700-year-old statue of the Buddha in death, among the oldest known depictions of the subject."
     ]
   },
   "gurudwara-sri-panja-sahib": {
+    "folder": "05. Gurudwara Sri Panja Sahib",
     "coords": [
       33.82083,
       72.68972
     ],
     "approximateAge": "1521 CE",
-    "images": [
-      "/sites/05. Gurudwara Sri Panja Sahib/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "One of the holiest sites in Sikhism, Gurdwara Sri Panja Sahib at Hasan Abdal marks the spot where Guru Nanak stayed during his visit in 1521.",
       "It takes its name from the boulder held to bear the imprint of the Guru's hand. The gurdwara was later built in Mughal style under Maharaja Ranjit Singh and remains a major site of pilgrimage."
     ]
   },
   "hund-museum": {
+    "folder": "06. Hund Museum",
     "coords": [
       34.0141,
       72.4329
     ],
     "approximateAge": "Late Kushan to Mughal era",
-    "images": [
-      "/sites/06. Hund Museum/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "Hund Museum sits beside the Indus in Swabi district, on the site of the ancient river crossing once known as Udabhandapura.",
       "Its collection is drawn from excavations at the settlement, spanning material from the late Kushan period through to the Mughal era."
     ]
   },
   "aziz-dheri": {
+    "folder": "07. Aziz Dheri",
     "coords": [
       34.24546,
       72.3934
     ],
     "approximateAge": null,
-    "images": [
-      "/sites/07. Aziz Dheri/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "Aziz Dheri is the ruin of an ancient settlement in Swabi district, layered with Buddhist stupas, a monastery and residential quarters.",
       "Excavation in 2013 revealed four stupas at the site, one of which was reported to be the largest recorded on the subcontinent."
     ]
   },
   "peshawar-museum": {
+    "folder": "08. Peshawar Museum",
     "coords": [
       34.0077,
       71.5583
     ],
     "approximateAge": "Established 1907",
     "images": [
-      "/sites/08. Peshawar Museum/1.jpeg"
+      "/sites/08. Peshawar Museum/1.jpeg",
+      "/sites/08. Peshawar Museum/2.jpeg",
+      "/sites/08. Peshawar Museum/3.jpeg",
+      "/sites/08. Peshawar Museum/4.jpeg",
+      "/sites/08. Peshawar Museum/5.jpeg",
+      "/sites/08. Peshawar Museum/6.jpeg",
+      "/sites/08. Peshawar Museum/7.jpeg"
     ],
     "description": [
       "Founded in 1907 as Victoria Hall, the Peshawar Museum holds one of the world's most important collections of Gandharan sculpture.",
@@ -112,13 +112,18 @@
     ]
   },
   "gor-ghatri": {
+    "folder": "09. Gor Ghatri, Heritage Trail, Sethi House",
     "coords": [
       34.0078,
       71.5795
     ],
     "approximateAge": "2nd century BCE",
     "images": [
-      "/sites/09. Gor Ghatri, Heritage Trail, Sethi House/1.jpeg"
+      "/sites/09. Gor Ghatri, Heritage Trail, Sethi House/1.jpeg",
+      "/sites/09. Gor Ghatri, Heritage Trail, Sethi House/2.jpeg",
+      "/sites/09. Gor Ghatri, Heritage Trail, Sethi House/3.jpeg",
+      "/sites/09. Gor Ghatri, Heritage Trail, Sethi House/4.jpeg",
+      "/sites/09. Gor Ghatri, Heritage Trail, Sethi House/5.jpeg"
     ],
     "description": [
       "Gor Khatri crowns the highest point of Peshawar's walled city. Excavation here has cut through twenty-seven occupation layers reaching back to the 2nd century BCE, evidence for Peshawar as one of the oldest continuously inhabited cities in South Asia.",
@@ -126,20 +131,20 @@
     ]
   },
   "khyber-pass": {
+    "folder": "10. Khyber Pass, Jamrud Fort",
     "coords": [
       34.01735,
       71.279887
     ],
     "approximateAge": "1836 CE",
-    "images": [
-      "/sites/10. Khyber Pass, Jamrud Fort/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "The Khyber Pass has carried armies, caravans and pilgrims between the Iranian plateau and the Indian subcontinent for millennia.",
       "Jamrud Fort guards its eastern mouth, built by the Sikhs in 1836 to hold the approach to the pass."
     ]
   },
   "shapola-stupa": {
+    "folder": "11. Shapola Stupa",
     "coords": [
       34.0747,
       71.2083
@@ -154,13 +159,17 @@
     ]
   },
   "takht-i-bahi": {
+    "folder": "12. Takht I bahi",
     "coords": [
       34.28611,
       71.94667
     ],
     "approximateAge": "1st century CE",
     "images": [
-      "/sites/12. Takht I bahi/1.jpeg"
+      "/sites/12. Takht I bahi/1.jpeg",
+      "/sites/12. Takht I bahi/2.jpeg",
+      "/sites/12. Takht I bahi/3.jpeg",
+      "/sites/12. Takht I bahi/4.jpeg"
     ],
     "description": [
       "Founded in the 1st century CE and occupied until the 7th, Takht-i-Bahi is an Indo-Parthian Buddhist monastery set on a ridge above the Mardan plain.",
@@ -168,34 +177,33 @@
     ]
   },
   "ashoka-rock-edicts": {
+    "folder": "13. Askoa rock edicts",
     "coords": [
       34.235556,
       72.16
     ],
     "approximateAge": "3rd century BCE",
-    "images": [
-      "/sites/13. Askoa rock edicts/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "At Shahbaz Garhi, east of Mardan, the Mauryan emperor Ashoka had his fourteen Major Rock Edicts carved into two natural boulders during the 3rd century BCE.",
       "Cut in the local Kharoshthi script, this is one of the two most complete surviving sets of the edicts anywhere."
     ]
   },
   "jamal-ghari": {
+    "folder": "14. Jamal Ghari",
     "coords": [
       34.317,
       72.067
     ],
     "approximateAge": "2nd century CE",
-    "images": [
-      "/sites/14. Jamal Ghari/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "Jamal Garhi is a hilltop Buddhist monastery in Mardan district, occupied from roughly the 2nd to the 5th century CE.",
       "Excavated in the 19th century, it yielded a large body of Gandharan relief sculpture, much of which is now in the Peshawar Museum."
     ]
   },
   "baziri-barikot": {
+    "folder": "15. Barikot Swat",
     "coords": [
       34.67778,
       72.22333
@@ -210,55 +218,54 @@
     ]
   },
   "ghaznavi-mosque": {
+    "folder": "16. Swat Udegram mosque",
     "coords": [
       34.7432,
       72.3142
     ],
     "approximateAge": "1048 CE",
-    "images": [
-      "/sites/16. Swat Udegram mosque/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "Uncovered on Mount Raja Gira at Udegram by the Italian Archaeological Mission, this is among the oldest known mosques in northern Pakistan.",
       "Its foundation inscription records its building in 1048–49 CE on the order of Amir Nustagin, a general under Mahmud of Ghazni. A Buddhist sanctuary and a graveyard were found alongside it."
     ]
   },
   "saidu-stupa": {
+    "folder": "17. Saidu Stupa",
     "coords": [
       34.757091,
       72.362172
     ],
     "approximateAge": "1st century CE",
-    "images": [
-      "/sites/17. Saidu Stupa/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "The Great Stupa at Saidu Sharif was raised in the 1st century CE and remained in use, through successive rebuildings, into the 4th and 5th.",
       "Its sacred area steps across two terraces, the main stupa ringed by smaller monuments, viharas and lion-topped columns."
     ]
   },
   "swat-museum": {
+    "folder": "18. Swat Museum",
     "coords": [
       34.7449,
       72.3564
     ],
     "approximateAge": "Established 1959",
-    "images": [
-      "/sites/18. Swat Museum/1.jpeg"
-    ],
+    "images": [],
     "description": [
       "The Swat Museum at Saidu Sharif gathers the finds from the valley's Buddhist sites, with Gandharan relief sculpture at the heart of the collection.",
       "Its galleries trace Swat from prehistory through the Buddhist centuries to the Islamic period."
     ]
   },
   "amluk-dara-stupa": {
+    "folder": "19. Amluk dara Stupa Swat",
     "coords": [
       34.64745,
       72.28988
     ],
     "approximateAge": "3rd century CE",
     "images": [
-      "/sites/19. Amluk dara Stupa Swat/1.jpeg"
+      "/sites/19. Amluk dara Stupa Swat/1.jpeg",
+      "/sites/19. Amluk dara Stupa Swat/2.jpeg"
     ],
     "description": [
       "Amluk Dara stands beneath Mount Ilam in Swat, one of the best preserved great stupas in the valley, built in the 3rd century CE.",

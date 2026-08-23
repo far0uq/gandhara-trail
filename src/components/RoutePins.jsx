@@ -47,10 +47,10 @@ function RoutePins({ route, isExiting, focusItems, onFocus, onSelect }) {
               }}
             >
               <svg viewBox="0 0 80 178" aria-hidden="true">
-              <rect x="38.6" y="96" width="2.8" height="82" fill="#350C00" />
+              <rect x="38.6" y="96" width="2.8" height="82" fill="currentColor" />
               <path
                 d="M40 0C17.9 0 0 17.9 0 40c0 24.1 27.1 51.8 36.4 60.5a5.3 5.3 0 0 0 7.2 0C52.9 91.8 80 64.1 80 40 80 17.9 62.1 0 40 0z"
-                fill="#350C00"
+                fill="currentColor"
               />
               <circle cx="40" cy="39" r="26" fill="#FCFAE9" />
               <text
@@ -58,7 +58,7 @@ function RoutePins({ route, isExiting, focusItems, onFocus, onSelect }) {
                 y="39"
                 textAnchor="middle"
                 dominantBaseline="central"
-                fill="#350C00"
+                fill="currentColor"
                 fontFamily="'Plus Jakarta Sans', sans-serif"
                 fontSize="34"
                 fontWeight="800"

@@ -19,6 +19,7 @@ import "./Cinematic.css";
 const ROUTES = [
   {
     label: "Route#01",
+    ink: "#352600",
     color: "#FFCF21",
     offset: "translate(18%,15%) scale(0.60)",
     offsetTablet: "translate(12%, 20%) scale(0.70)",
@@ -51,6 +52,7 @@ const ROUTES = [
   },
   {
     label: "Route#02",
+    ink: "#350C00",
     color: "#FF7D37",
     offset: "translate(-20%, 0%) scale(0.60)",
     offsetTablet: "translate(-14%, 6%) scale(0.70)",
@@ -82,6 +84,7 @@ const ROUTES = [
   },
   {
     label: "Route#03",
+    ink: "#350000",
     color: "#FF3E37",
     offset: "translate(18%, -20%) scale(0.60)",
     offsetTablet: "translate(12%,-13%) scale(0.70)",
@@ -960,14 +963,17 @@ function MapView() {
       }${cinematic ? " is-cinematic" : ""}${
         cinematicExiting ? " is-cinematic-exiting" : ""
       }`}
-      style={
-        cinematicRoute
+      style={{
+        // the focused route tints every piece of chrome; back on the full map
+        // the token falls back to its default and eases home
+        ...(focusedRouteData ? { "--ink": focusedRouteData.ink } : {}),
+        ...(cinematicRoute
           ? {
               "--cinematic-glow": cinematicRoute.glow,
               "--route-accent": cinematicRoute.color,
             }
-          : undefined
-      }
+          : {}),
+      }}
     >
       <div
         ref={pathsRef}

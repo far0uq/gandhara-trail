@@ -1,26 +1,72 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /**
  * Detail panel for a single site. Everything it shows comes from `site`, so it
  * renders any entry from src/data/sites.json unchanged.
  */
 function SiteOverlay({ site }) {
-  const [imageBroken, setImageBroken] = useState(false);
-  const image = site.images?.[0];
-  const showImage = image && !imageBroken;
+  const [broken, setBroken] = useState(() => new Set());
+  const [current, setCurrent] = useState(0);
+  const trackRef = useRef(null);
+
+  const images = (site.images ?? []).filter((_, i) => !broken.has(i));
+  const markBroken = (index) =>
+    setBroken((prev) => new Set(prev).add(index));
+
+  // which slide is under the viewport, so the dots can follow a manual scroll
+  const handleScroll = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    const index = Math.round(track.scrollLeft / track.clientWidth);
+    setCurrent((now) => (now === index ? now : index));
+  };
+
+  const goTo = (index) => {
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollTo({ left: index * track.clientWidth, behavior: "smooth" });
+  };
 
   return (
     <div className="site-overlay">
       <div className="site-overlay-media">
-        {showImage ? (
-          <img
-            src={image}
-            alt={site.name}
-            onError={() => setImageBroken(true)}
-          />
+        {images.length ? (
+          <div
+            ref={trackRef}
+            className="site-overlay-track"
+            onScroll={handleScroll}
+          >
+            {(site.images ?? []).map((src, i) =>
+              broken.has(i) ? null : (
+                <img
+                  key={src}
+                  src={src}
+                  alt={site.name}
+                  draggable="false"
+                  onError={() => markBroken(i)}
+                />
+              ),
+            )}
+          </div>
         ) : (
           <div className="site-overlay-media-fallback">
             <span>{site.name}</span>
+          </div>
+        )}
+
+        {images.length > 1 && (
+          <div className="site-overlay-dots">
+            {images.map((src, i) => (
+              <button
+                type="button"
+                key={src}
+                className={`site-overlay-dot${
+                  i === current ? " is-current" : ""
+                }`}
+                aria-label={`Image ${i + 1} of ${images.length}`}
+                onClick={() => goTo(i)}
+              />
+            ))}
           </div>
         )}
       </div>

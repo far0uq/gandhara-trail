@@ -2,7 +2,7 @@
 const ART_W = 977;
 const ART_H = 648;
 
-const LEG_COLOUR = "#380E01";
+const LEG_COLOUR = "currentColor";
 
 /** Smooth polyline: curve through the midpoints, using each point as the
  *  control handle, so the traced centreline reads as a flowing path. */

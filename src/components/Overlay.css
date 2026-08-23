@@ -35,9 +35,9 @@
   bottom: 26px;
   box-sizing: border-box;
   width: min(520px, 40vw);
-  border: 2px solid #391701;
+  border: 2px solid var(--ink);
   background: #fcfae9;
-  box-shadow: 10px 10px 0 0 #391701;
+  box-shadow: 10px 10px 0 0 var(--ink);
   /* scrolling lives on the inner element so the animated one stays a plain
      composited layer */
   overflow: hidden;
@@ -62,21 +62,70 @@
 .overlay-rule {
   margin: 22px 0;
   border: none;
-  border-top: 1.5px solid #391701;
+  border-top: 1.5px solid var(--ink);
 }
 
 /* ---------- site overlay ---------- */
 
 .site-overlay-media {
+  position: relative;
   aspect-ratio: 1;
   overflow: hidden;
 }
 
-.site-overlay-media img {
+/* sites with more than one photo scroll sideways through them */
+.site-overlay-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.site-overlay-track::-webkit-scrollbar {
+  display: none;
+}
+
+.site-overlay-track img {
   display: block;
+  flex: 0 0 100%;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.site-overlay-dots {
+  position: absolute;
+  right: 0;
+  bottom: 12px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+}
+
+.site-overlay-dot {
+  width: 7px;
+  height: 7px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(252, 250, 233, 0.55);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.site-overlay-dot.is-current {
+  background: #fcfae9;
+  transform: scale(1.35);
 }
 
 .site-overlay-media-fallback {
@@ -85,10 +134,10 @@
   height: 100%;
   align-items: center;
   justify-content: center;
-  border: 1.5px dashed rgba(57, 23, 1, 0.35);
+  border: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent);
   background: #eff0dd;
   padding: 24px;
-  color: rgba(57, 23, 1, 0.45);
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 14px;
   text-align: center;
@@ -104,7 +153,7 @@
 
 .site-overlay-name {
   margin: 0;
-  color: #391701;
+  color: var(--ink);
   font-family: "Panchang", var(--heading, serif);
   font-size: 34px;
   font-weight: 500;
@@ -118,7 +167,7 @@
   width: 52px;
   height: 52px;
   place-items: center;
-  background: #391701;
+  background: var(--ink);
   color: #fcfae9;
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 24px;
@@ -127,7 +176,7 @@
 
 .site-overlay-age {
   margin: 8px 0 0;
-  color: rgba(57, 23, 1, 0.5);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 14px;
   font-weight: 500;
@@ -136,7 +185,7 @@
 
 .site-overlay-description p {
   margin: 0 0 16px;
-  color: #391701;
+  color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 15px;
   font-weight: 400;
@@ -169,7 +218,7 @@
   width: 40px;
   height: 40px;
   place-items: center;
-  background: #391701;
+  background: var(--ink);
   color: #fcfae9;
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 19px;
@@ -179,7 +228,7 @@
 .path-overlay-rail-link {
   flex: 1;
   min-height: 20px;
-  border-left: 2px dashed #391701;
+  border-left: 2px dashed var(--ink);
 }
 
 .path-overlay-stop-names {
@@ -195,7 +244,7 @@
   height: 40px;
   align-items: center;
   justify-content: flex-end;
-  color: #391701;
+  color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 21px;
   font-weight: 500;
@@ -242,7 +291,7 @@
   background: none;
   cursor: pointer;
   padding: 4px 2px;
-  color: #391701;
+  color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 17px;
   font-weight: 500;
@@ -276,7 +325,7 @@
 }
 
 .path-overlay-label {
-  color: #391701;
+  color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 13px;
   font-weight: 500;
@@ -297,7 +346,7 @@
 
 .path-overlay-distance-value {
   align-self: flex-start;
-  background: #391701;
+  background: var(--ink);
   padding: 12px 30px;
   color: #fcfae9;
   font-family: "Poppins", var(--sans, sans-serif);
@@ -310,7 +359,7 @@
   display: flex;
   align-items: baseline;
   gap: 5px;
-  color: #391701;
+  color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
 }
 
@@ -327,7 +376,7 @@
 }
 
 .path-overlay-via {
-  color: #391701;
+  color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 13px;
   font-weight: 500;
@@ -359,7 +408,7 @@
     bottom: 14px;
     width: auto;
     left: 14px;
-    box-shadow: 6px 6px 0 0 #391701;
+    box-shadow: 6px 6px 0 0 var(--ink);
   }
 
   .overlay-inner {
