@@ -350,6 +350,12 @@ function routeOffset(route, breakpoint) {
 // smoothly in both directions
 const IDENTITY_TRANSFORM = "translate(0px, 0px) scale(1)";
 
+// each clip ships twice: a VP9 WebM, and an MP4 beside it for Safari, which
+// decodes WebM but throws its alpha away. Same stem, so one rule finds both.
+const CLIP_KEYS = ["hover", "leave", "press", "release"];
+const clipSrc = (route, key, format) =>
+  format === "mp4" ? route[key].replace(/\.webm$/, "_safari.mp4") : route[key];
+
 // how much of the frame the focus view keeps clear for the header, legend,
 // site list and CTA, as a fraction of the container
 const FOCUS_INSET = {
@@ -589,11 +595,79 @@ function MapView() {
   // network/decode negotiation entirely.
   const [videoBlobUrls, setVideoBlobUrls] = useState({});
 
+  // Safari decodes VP8/VP9 WebM but ignores its alpha channel, painting every
+  // transparent pixel black, so it needs the MP4s instead - and those only
+  // carry alpha if they were written as HEVC. Rather than sniff the browser or
+  // trust the container, draw a frame of each format to a canvas and look at a
+  // corner that is transparent in the source. First one that comes back
+  // transparent wins; if neither does we stay on the idle artwork, which is
+  // still the right picture, just not animated.
+  const [clipFormat, setClipFormat] = useState(undefined);
+
   useEffect(() => {
+    let cancelled = false;
+    const probe = document.createElement("video");
+    probe.muted = true;
+    probe.playsInline = true;
+    probe.preload = "auto";
+
+    const hasAlpha = (src) =>
+      new Promise((resolve) => {
+        const done = (result) => {
+          probe.removeEventListener("loadeddata", onLoad);
+          probe.removeEventListener("error", onError);
+          resolve(result);
+        };
+        const onLoad = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = 16;
+            canvas.height = 16;
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            ctx.clearRect(0, 0, 16, 16);
+            ctx.drawImage(probe, 0, 0, 16, 16);
+            done(ctx.getImageData(1, 1, 1, 1).data[3] < 250);
+          } catch {
+            // a frame we can't read tells us nothing, so don't rule it out
+            done(true);
+          }
+        };
+        const onError = () => done(false);
+        probe.addEventListener("loadeddata", onLoad, { once: true });
+        probe.addEventListener("error", onError, { once: true });
+        probe.src = src;
+      });
+
+    (async () => {
+      const first = ROUTES[0];
+      for (const format of ["webm", "mp4"]) {
+        const ok = await hasAlpha(clipSrc(first, "hover", format));
+        if (cancelled) return;
+        if (ok) {
+          probe.removeAttribute("src");
+          setClipFormat(format);
+          return;
+        }
+      }
+      probe.removeAttribute("src");
+      setClipFormat(null);
+    })();
+
+    return () => {
+      cancelled = true;
+      probe.removeAttribute("src");
+    };
+  }, []);
+
+  // only the format that survived the probe is worth pulling down, so a
+  // browser never fetches both sets
+  useEffect(() => {
+    if (!clipFormat) return undefined;
     let cancelled = false;
     const urls = [];
     ROUTES.forEach((route) => {
-      [route.hover, route.leave, route.press, route.release].forEach((path) => {
+      CLIP_KEYS.forEach((key) => {
+        const path = clipSrc(route, key, clipFormat);
         fetch(path)
           .then((res) => res.blob())
           .then((blob) => {
@@ -609,48 +683,7 @@ function MapView() {
       cancelled = true;
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, []);
-
-  // Safari decodes VP8/VP9 WebM but ignores its alpha channel, painting every
-  // transparent pixel black. Rather than sniff the browser, draw a frame to a
-  // canvas and look at a corner that is transparent in the source: if it comes
-  // back opaque the clips are unusable and we stay on the idle artwork.
-  const [alphaVideoOk, setAlphaVideoOk] = useState(true);
-
-  useEffect(() => {
-    const url = videoBlobUrls[ROUTES[0].hover];
-    if (!url) return undefined;
-
-    let cancelled = false;
-    const probe = document.createElement("video");
-    probe.muted = true;
-    probe.playsInline = true;
-    probe.preload = "auto";
-
-    const check = () => {
-      if (cancelled) return;
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = 16;
-        canvas.height = 16;
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        ctx.clearRect(0, 0, 16, 16);
-        ctx.drawImage(probe, 0, 0, 16, 16);
-        if (ctx.getImageData(1, 1, 1, 1).data[3] > 250) setAlphaVideoOk(false);
-      } catch {
-        // if the frame can't be read, leave the clips enabled
-      }
-      probe.removeAttribute("src");
-    };
-
-    probe.addEventListener("loadeddata", check, { once: true });
-    probe.src = url;
-
-    return () => {
-      cancelled = true;
-      probe.removeAttribute("src");
-    };
-  }, [videoBlobUrls]);
+  }, [clipFormat]);
 
   // the routes' bounding boxes now overlap on screen, so hovering/clicking
   // the drawn artwork itself has to hit-test against the actual opaque
@@ -1008,13 +1041,13 @@ function MapView() {
                 imgRefs.current[route.label] = el;
               }}
               videoSrcs={
-                alphaVideoOk
-                  ? {
-                      hover: videoBlobUrls[route.hover],
-                      leave: videoBlobUrls[route.leave],
-                      press: videoBlobUrls[route.press],
-                      release: videoBlobUrls[route.release],
-                    }
+                clipFormat
+                  ? Object.fromEntries(
+                      CLIP_KEYS.map((key) => [
+                        key,
+                        videoBlobUrls[clipSrc(route, key, clipFormat)],
+                      ]),
+                    )
                   : {}
               }
             />
