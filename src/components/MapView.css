@@ -294,8 +294,9 @@
   pointer-events: none;
 }
 
-/* PIN_WIDTH_RATIO in MapView.jsx must match this, so the zoom leaves the
-   pins headroom above the path */
+/* PIN_WIDTH_RATIO in MapView.jsx must match this width. The button is only
+   as wide as the badge itself so its click target stays tight - the icon is
+   wider, but hangs out of the box rather than padding it out. */
 .map-pin {
   color: var(--ink);
   position: absolute;
@@ -304,7 +305,8 @@
   background: none;
   cursor: pointer;
   padding: 0;
-  /* the anchor is the bottom of the stem, so it lands on the dot */
+  /* only the badge sits in normal flow - the icon floats above it out of
+     flow - so the anchor still lands on the stem tip exactly as before */
   transform: translate(-50%, -100%);
   transform-origin: 50% 100%;
   pointer-events: auto;
@@ -326,11 +328,87 @@
   animation: map-pin-lift 0.25s ease 0s 1 normal both;
 }
 
-.map-pin svg {
+.map-pin-drop svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
+}
+
+/* the location icon: hidden until this pin (or its row in the site list, or
+   its overlay being open, all of which drive the same focus state) is in
+   focus, then it simply fades in and back out */
+@keyframes map-pin-icon-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* its own keyframes rather than map-pin-icon-in in reverse - same reason
+   map-pin-lift is separate from map-pin-drop: an animation only replays when
+   its name actually changes, so the exit needs a name of its own */
+@keyframes map-pin-icon-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ICON_SCALE in RoutePins.jsx must match this width */
+.map-pin-icon {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  display: block;
+  /* deliberately far wider than the button it hangs off - the artwork needs
+     the size to be legible, and it overflows rather than widening the pin's
+     click target. Sits in the frame's top inset, which is empty. */
+  width: 380%;
+  height: auto;
+  margin-bottom: 2px;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: map-pin-icon-in 0.25s ease both;
+}
+
+/* no room above: hangs off the pin's tip instead of being cut off */
+.map-pin-icon.is-below {
+  top: 100%;
+  bottom: auto;
+  margin-top: 2px;
+  margin-bottom: 0;
+}
+
+/* a crowded pin can put its icon beside the badge instead, level with the
+   balloon's head rather than its stem */
+.map-pin-icon.is-right,
+.map-pin-icon.is-left {
+  top: 22.5%;
+  bottom: auto;
+  margin-bottom: 0;
+  transform: translateY(-50%);
+}
+
+.map-pin-icon.is-right {
+  left: 100%;
+  margin-left: 8px;
+}
+
+.map-pin-icon.is-left {
+  right: 100%;
+  left: auto;
+  margin-right: 8px;
+}
+
+/* ICON_EXIT_MS in RoutePins.jsx must match this duration, so the icon stays
+   mounted for exactly as long as this needs to finish */
+.map-pin-icon.is-leaving {
+  animation: map-pin-icon-out 0.25s ease both;
 }
 
 /* and a hovered pin lifts over its neighbouring pins too */
@@ -338,6 +416,7 @@
   z-index: 1;
 }
 
+.map-pin:hover .map-pin-icon,
 .map-pin:hover svg {
   filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--ink) 35%, transparent));
 }

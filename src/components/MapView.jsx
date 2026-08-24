@@ -27,16 +27,34 @@ const ROUTES = [
     // pin is the site's dot on the idle artwork, as a fraction of its width
     // and height - detected from the dark markers drawn into the PNG
     sites: [
-      { id: "taxila-museum", name: "Taxila Museum", pin: [0.1902, 0.4704] },
+      {
+        id: "taxila-museum",
+        icon: "/paths/location_icons/Taxila_Museum_Icon.png",
+        name: "Taxila Museum",
+        pin: [0.1902, 0.4704],
+      },
       {
         id: "dharmarajika",
+        icon: "/paths/location_icons/Dharmarajika_Icon.png",
         name: "Dharmarajika Stupa & Monastery",
         pin: [0.4831, 0.5381],
       },
-      { id: "julian", name: "Julian", pin: [0.5387, 0.5534] },
-      { id: "bhamala-stupa", name: "Bhamala Stupa", pin: [0.6759, 0.4652] },
+      {
+        id: "julian",
+        iconSide: "above",
+        icon: "/paths/location_icons/Jaulian_Icon.png",
+        name: "Julian",
+        pin: [0.5387, 0.5534],
+      },
+      {
+        id: "bhamala-stupa",
+        icon: "/paths/location_icons/Bhamala_Icon.png",
+        name: "Bhamala Stupa",
+        pin: [0.6759, 0.4652],
+      },
       {
         id: "gurudwara-sri-panja-sahib",
+        icon: "/paths/location_icons/Gurudwara_Icon.png",
         name: "Gurudwara Sri Panja Sahib",
         pin: [0.809, 0.4427],
       },
@@ -58,20 +76,42 @@ const ROUTES = [
     offsetTablet: "translate(-14%, 6%) scale(0.70)",
     offsetMobile: "translate(-8%, 30%) scale(1)",
     sites: [
-      { id: "hund-museum", name: "Hund Museum", pin: [0.1911, 0.4854] },
-      { id: "aziz-dheri", name: "Aziz Dheri", pin: [0.2823, 0.5277] },
-      { id: "peshawar-museum", name: "Peshawar Museum", pin: [0.5242, 0.5534] },
+      {
+        id: "hund-museum",
+        icon: "/paths/location_icons/Hund_Museum_Icon.png",
+        name: "Hund Museum",
+        pin: [0.1911, 0.4854],
+      },
+      {
+        id: "aziz-dheri",
+        icon: "/paths/location_icons/Aziz_Dheri_Icon.png",
+        name: "Aziz Dheri",
+        pin: [0.2823, 0.5277],
+      },
+      {
+        id: "peshawar-museum",
+        icon: "/paths/location_icons/Peshawar_Museum_Icon.png",
+        name: "Peshawar Museum",
+        pin: [0.5242, 0.5534],
+      },
       {
         id: "gor-ghatri",
+        icon: "/paths/location_icons/Sethi_House_Icon.png",
         name: "Gor Ghatri, Heritage Trail, Sethi House",
         pin: [0.6016, 0.483],
       },
       {
         id: "khyber-pass",
+        icon: "/paths/location_icons/KhyberPass_Icon.png",
         name: "Khyber Pass, Jamrud Fort",
         pin: [0.6948, 0.4351],
       },
-      { id: "shapola-stupa", name: "Shapola Stupa", pin: [0.8081, 0.5425] },
+      {
+        id: "shapola-stupa",
+        icon: "/paths/location_icons/Shapola_Stupa_Icon.png",
+        name: "Shapola Stupa",
+        pin: [0.8081, 0.5425],
+      },
     ],
     glow:
       "radial-gradient(50% 50% at 50% 50%, rgba(57, 23, 1, 0.00) 0%, rgba(255, 210, 181, 0.10) 76.44%, rgba(255, 210, 181, 0.20) 87.02%, rgba(255, 170, 115, 0.30) 100%)",
@@ -89,28 +129,62 @@ const ROUTES = [
     offset: "translate(18%, -20%) scale(0.60)",
     offsetTablet: "translate(12%,-13%) scale(0.70)",
     offsetMobile: "translate(6%, 12%) scale(1)",
+    // this route's artwork is two and a half times taller than the other two,
+    // so fitting it into the same clear band leaves it noticeably smaller.
+    // It is allowed to spill into the top and bottom insets, which are empty
+    // in the middle of the frame where this route sits, to match their size.
+    zoomBoost: 1.32,
     sites: [
-      { id: "takht-i-bahi", name: "Takht I bahi", pin: [0.2037, 0.5372] },
+      {
+        id: "takht-i-bahi",
+        icon: "/paths/location_icons/Takht_I_Bahi_Icon.png",
+        name: "Takht I bahi",
+        pin: [0.2037, 0.5372],
+      },
       {
         id: "ashoka-rock-edicts",
+        iconSide: "above",
+        icon: "/paths/location_icons/Ashoka_Rock_Edicts_Icon.png",
         name: "Askoa rock edicts",
         pin: [0.3535, 0.6118],
       },
-      { id: "jamal-ghari", name: "Jamal Ghari", pin: [0.3977, 0.38] },
-      { id: "baziri-barikot", name: "Barikot Swat", pin: [0.4221, 0.3086] },
-      { id: "ghaznavi-mosque", name: "Swat Udegram mosque", pin: [0.5409, 0.6894] },
+      {
+        id: "jamal-ghari",
+        iconSide: "right",
+        icon: "/paths/location_icons/Jamal_Ghari__Icon.png",
+        name: "Jamal Ghari",
+        pin: [0.3977, 0.38],
+      },
+      {
+        id: "baziri-barikot",
+        iconSide: "right",
+        icon: "/paths/location_icons/Bazira_Barkikot_Icon.png",
+        name: "Barikot Swat",
+        pin: [0.4221, 0.3086],
+      },
+      {
+        id: "ghaznavi-mosque",
+        icon: "/paths/location_icons/Sultan_Mahmud_Ghaznavi_Icon.png",
+        name: "Swat Udegram mosque",
+        pin: [0.5409, 0.6894],
+      },
       {
         id: "saidu-stupa",
+        iconSide: "above",
+        icon: "/paths/location_icons/Saidu_Stupa_Icon.png",
         name: "Saidu Stupa",
         pin: [0.7014, 0.6698],
       },
       {
         id: "swat-museum",
+        icon: "/paths/location_icons/Swat_Museum_Icon.png",
         name: "Swat Museum",
         pin: [0.7878, 0.5926],
       },
       {
         id: "amluk-dara-stupa",
+        iconSide: "left",
+        icon: "/paths/location_icons/Amlukdara_Stupa_Icon.png",
         name: "Amluk dara Stupa Swat",
         pin: [0.7895, 0.4526],
       },
@@ -364,10 +438,18 @@ const FOCUS_INSET = {
   mobile: { x: 0.08, top: 0.14, bottom: 0.44 },
 };
 
+// breathing room between the open overlay's left edge and the route, on top
+// of whatever the overlay itself measures out at
+const OVERLAY_GAP_PX = 28;
+
 // keep in step with .map-pin in MapView.css - the zoom has to reserve room
 // above the path for the pins, which stand well clear of the artwork
 const PIN_WIDTH_RATIO = 0.04;
 const PIN_ASPECT = 178 / 80;
+
+// the gap between a pin's badge and the location icon above it - keep in step
+// with .map-pin-icon's margin in MapView.css
+const ICON_GAP_PX = 2;
 
 // must match the route-focus-out animation in MapView.css
 const FOCUS_UI_EXIT_MS = 350;
@@ -783,47 +865,98 @@ function MapView() {
     if (label) handleRoutePress(label);
   };
 
-  // scales/pans the whole path layer so the clicked route's drawn artwork
-  // fills the clear area of the frame
-  const computeFocusTransform = (label) => {
+  // Where the route's artwork actually sits, measured against the un-zoomed
+  // layout. This is the only part that has to touch the DOM, and it does not
+  // depend on the overlay, so it is cached and only redone when the frame
+  // itself changes - never while a zoom transition is in flight.
+  const focusMetrics = useRef({});
+
+  const measureRoute = (label) => {
     const container = pathsRef.current;
     const img = imgRefs.current[label];
     const alpha = alphaMaps.current[label];
-    if (!container || !img || !alpha) return IDENTITY_TRANSFORM;
+    if (!container || !img || !alpha) return null;
 
-    // measure against the un-zoomed layout, so the result doesn't compound
-    // with a transform that's already applied
-    const prevTransform = container.style.transform;
-    const prevTransition = container.style.transition;
-    container.style.transition = "none";
-    container.style.transform = IDENTITY_TRANSFORM;
+    // Read-only measurement. Resetting the transform to measure un-zoomed
+    // would mean writing to the DOM, and any write lands mid-transition and
+    // commits it instantly - which either skips the zoom or makes it restart
+    // from nothing. Instead, divide the current scale back out: with
+    // transform-origin at 0 0 and no rotation, every length is just scaled,
+    // and positions are scaled relative to the container's own rect. That is
+    // correct at any point during an animation.
+    const matrix = new DOMMatrix(getComputedStyle(container).transform);
+    const sx = matrix.a || 1;
+    const sy = matrix.d || 1;
+
     const containerRect = container.getBoundingClientRect();
     const imgRect = img.getBoundingClientRect();
-    container.style.transform = prevTransform;
-    container.style.transition = prevTransition;
+
+    const imgLeft = (imgRect.left - containerRect.left) / sx;
+    const imgTop = (imgRect.top - containerRect.top) / sy;
+    const imgWidth = imgRect.width / sx;
+    const imgHeight = imgRect.height / sy;
 
     const { bbox, width: aw, height: ah } = alpha;
-    const contentX =
-      imgRect.left + (bbox.minX / aw) * imgRect.width - containerRect.left;
-    const contentY =
-      imgRect.top + (bbox.minY / ah) * imgRect.height - containerRect.top;
-    const contentW = ((bbox.maxX - bbox.minX) / aw) * imgRect.width;
-    const contentH = ((bbox.maxY - bbox.minY) / ah) * imgRect.height;
-    if (!contentW || !contentH) return IDENTITY_TRANSFORM;
+    const metrics = {
+      W: containerRect.width / sx,
+      H: containerRect.height / sy,
+      contentX: imgLeft + (bbox.minX / aw) * imgWidth,
+      contentY: imgTop + (bbox.minY / ah) * imgHeight,
+      contentW: ((bbox.maxX - bbox.minX) / aw) * imgWidth,
+      contentH: ((bbox.maxY - bbox.minY) / ah) * imgHeight,
+      imgWidth,
+    };
+    focusMetrics.current[label] = metrics;
+    return metrics;
+  };
 
-    // the pins rise above the dots, so fit the path plus that headroom
-    const pinHeight = PIN_WIDTH_RATIO * imgRect.width * PIN_ASPECT;
+  // scales/pans the whole path layer so the clicked route's drawn artwork
+  // fills the clear area of the frame. Pure arithmetic over the cached
+  // measurement, so opening or closing an overlay never disturbs the DOM and
+  // the running transition just retargets smoothly.
+  const computeFocusTransform = (label, { remeasure = false } = {}) => {
+    const m = remeasure
+      ? measureRoute(label)
+      : (focusMetrics.current[label] ?? measureRoute(label));
+    if (!m || !m.contentW || !m.contentH) return IDENTITY_TRANSFORM;
+
+    const { W, H, contentX, contentY, contentW, contentH, imgWidth } = m;
+
+    // the pins rise above the dots, so fit the path plus that headroom. The
+    // location icons rise further still, but only one is ever up at a time
+    // and only while hovered, so they are left to use the inset above rather
+    // than pushing every route smaller to reserve room they rarely need.
+    const pinHeight = PIN_WIDTH_RATIO * imgWidth * PIN_ASPECT + ICON_GAP_PX;
     const fitY = contentY - pinHeight;
     const fitH = contentH + pinHeight;
 
     const inset = FOCUS_INSET[breakpoint] ?? FOCUS_INSET.desktop;
-    const { width: W, height: H } = containerRect;
     const availLeft = W * inset.x;
+    let availRight = W * inset.x;
+
+    // a site or path overlay covers the right side of the frame - reserve
+    // its width instead of the usual symmetric margin, so the route shifts
+    // left and shrinks just enough to stay clear of it. On mobile the overlay
+    // already spans edge to edge, so there is nowhere to shift to.
+    if (overlay && overlayRef.current && breakpoint !== "mobile") {
+      const panel = overlayRef.current;
+      // width and the `right` offset are unaffected by the panel's own
+      // slide-in transform, so this is correct at any point in that slide -
+      // reading its left edge instead would catch it still off-screen.
+      const style = getComputedStyle(panel);
+      const panelRight = parseFloat(style.right) || 0;
+      const panelWidth = parseFloat(style.width) || 0;
+      const reserve = panelRight + panelWidth + OVERLAY_GAP_PX;
+      availRight = Math.max(availRight, Math.min(reserve, W * 0.7));
+    }
+
     const availTop = H * inset.top;
-    const availW = W - availLeft * 2;
+    const availW = W - availLeft - availRight;
     const availH = H - availTop - H * inset.bottom;
 
-    const scale = Math.max(1, Math.min(availW / contentW, availH / fitH, 3));
+    const zoomBoost = ROUTES.find((r) => r.label === label)?.zoomBoost ?? 1;
+    const scale =
+      Math.max(1, Math.min(availW / contentW, availH / fitH, 3)) * zoomBoost;
     const tx = availLeft + availW / 2 - scale * (contentX + contentW / 2);
     const ty = availTop + availH / 2 - scale * (fitY + fitH / 2);
 
@@ -849,7 +982,7 @@ function MapView() {
     setFocusedRoute(label);
     setUiRoute(label);
     setUiExiting(false);
-    setFocusTransform(computeFocusTransform(label));
+    setFocusTransform(computeFocusTransform(label, { remeasure: true }));
   };
 
   const enterFocus = (label) => {
@@ -931,6 +1064,25 @@ function MapView() {
   // both at once: the open overlay's marker and whatever the pointer is on
   const focusItems = [restingFocus, focusItem].filter(Boolean);
 
+  // same shape, but built from the overlay's raw intent rather than its
+  // exit-delayed render. The badge deliberately stays lit for the overlay's
+  // whole slide-out above, but the location icon should start fading the
+  // instant the overlay starts closing, not ~320ms into it.
+  let restingFocusNow = null;
+  if (focusedRouteData && overlay?.type === "site") {
+    const index = focusedRouteData.sites.findIndex(
+      (site) => site.id === overlay.data.id,
+    );
+    if (index >= 0) restingFocusNow = { type: "site", index };
+  } else if (focusedRouteData && overlay?.type === "path") {
+    const [fromId] = overlay.data.id.split("--");
+    const index = focusedRouteData.sites.findIndex(
+      (site) => site.id === fromId,
+    );
+    if (index >= 0) restingFocusNow = { type: "segment", index };
+  }
+  const iconFocusItems = [restingFocusNow, focusItem].filter(Boolean);
+
   useEffect(() => {
     if (!focusedRoute && !pendingRoute) return undefined;
     const onKeyDown = (e) => {
@@ -941,16 +1093,28 @@ function MapView() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [focusedRoute, pendingRoute, overlay]);
 
-  // the zoom is measured in pixels, so it has to be recomputed whenever the
-  // frame or the routes' own per-breakpoint offsets change
+  // the zoom is measured in pixels, so the measurement has to be redone
+  // whenever the frame or the routes' own per-breakpoint offsets change
   useEffect(() => {
     if (!focusedRoute) return undefined;
     const onResize = () =>
-      setFocusTransform(computeFocusTransform(focusedRoute));
+      setFocusTransform(computeFocusTransform(focusedRoute, { remeasure: true }));
     onResize();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [focusedRoute, breakpoint]);
+
+  // opening or closing an overlay only changes how much room is left, not
+  // where the artwork is, so this re-runs the arithmetic against the cached
+  // measurement and lets the in-flight transition retarget. `overlay` alone
+  // makes closing revert immediately, in step with the overlay's own slide
+  // out - but on opening, the overlay panel (and its ref) hasn't mounted yet
+  // in the same render `overlay` flips true, so `shownOverlay` is here too,
+  // to catch the correction one render later once the ref is actually there.
+  useEffect(() => {
+    if (!focusedRoute) return;
+    setFocusTransform(computeFocusTransform(focusedRoute));
+  }, [focusedRoute, overlay, shownOverlay]);
 
   const { contextSafe } = useGSAP({ scope: ctaRef });
 
@@ -1079,6 +1243,7 @@ function MapView() {
                 route={route}
                 isExiting={uiExiting}
                 focusItems={focusItems}
+                iconFocusItems={iconFocusItems}
                 onFocus={setFocusItem}
                 onSelect={handlePinSelect}
               />
