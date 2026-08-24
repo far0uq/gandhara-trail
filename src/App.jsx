@@ -7,7 +7,7 @@ function App() {
 
   return (
     <>
-      {/* {isLoading && <LoadingScreen onComplete={() => setIsLoading(false)} />} */}
+      {isLoading && <LoadingScreen onComplete={() => setIsLoading(false)} />}
       <MapView />
     </>
   );
