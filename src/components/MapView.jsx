@@ -90,12 +90,14 @@ const ROUTES = [
       },
       {
         id: "peshawar-museum",
+        iconSide: "above",
         icon: "/paths/location_icons/Peshawar_Museum_Icon.png",
         name: "Peshawar Museum",
         pin: [0.5242, 0.5534],
       },
       {
         id: "gor-ghatri",
+        iconSide: "above",
         icon: "/paths/location_icons/Sethi_House_Icon.png",
         name: "Gor Ghatri, Heritage Trail, Sethi House",
         pin: [0.6016, 0.483],
@@ -177,6 +179,7 @@ const ROUTES = [
       },
       {
         id: "swat-museum",
+        iconSide: "left",
         icon: "/paths/location_icons/Swat_Museum_Icon.png",
         name: "Swat Museum",
         pin: [0.7878, 0.5926],
