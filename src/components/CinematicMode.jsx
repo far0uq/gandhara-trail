@@ -18,6 +18,10 @@ const NUDGE_AFTER_CLICKS = 4;
 const CLICK_WINDOW_MS = 1400;
 const NUDGE_MS = 2000;
 
+// the top-left timer ring: radius in its 48-unit viewBox, and circumference
+const RING_R = 21;
+const RING_C = 2 * Math.PI * RING_R;
+
 const holdFor = (text) =>
   HOLD_BASE_MS + text.split(/\s+/).length * HOLD_PER_WORD_MS;
 
@@ -67,6 +71,7 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
   const [paused, setPaused] = useState(false);
   const [nudged, setNudged] = useState(false);
   const fillRefs = useRef([]);
+  const ringRef = useRef(null);
   const clicks = useRef({ count: 0, reset: null, clear: null });
   const swapTimer = useRef(null);
 
@@ -128,6 +133,9 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
         fill.style.transform = `scaleX(${ratio})`;
         fill.dataset.elapsed = String(elapsed);
       }
+      if (ringRef.current) {
+        ringRef.current.style.strokeDashoffset = String(RING_C * (1 - ratio));
+      }
       if (ratio >= 1) {
         goTo(index + 1);
         return;
@@ -146,6 +154,10 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
       fill.style.transform = `scaleX(${i < index ? 1 : 0})`;
       fill.dataset.elapsed = "0";
     });
+    // a new passage starts its ring empty
+    if (ringRef.current) {
+      ringRef.current.style.strokeDashoffset = String(RING_C);
+    }
   }, [index]);
 
   const step = useCallback(
@@ -216,6 +228,27 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
       }`}
       onClick={handleStageClick}
     >
+      {/* the current passage's clock: the ring fills as it's read, with
+          where you are in the tour inside it */}
+      <div className="cinematic-timer" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <circle className="cinematic-timer-track" cx="24" cy="24" r={RING_R} />
+          <circle
+            ref={ringRef}
+            className="cinematic-timer-fill"
+            cx="24"
+            cy="24"
+            r={RING_R}
+            strokeDasharray={RING_C}
+            strokeDashoffset={RING_C}
+          />
+        </svg>
+        <span className="cinematic-timer-count">
+          {index + 1}
+          <span className="cinematic-timer-total">/{beats.length}</span>
+        </span>
+      </div>
+
       <div className={`cinematic-hint${nudged ? " is-nudged" : ""}`}>
         <span className="route-hint">
           <span className="route-hint-key">[X]</span> - Exit Cinematic Tour
