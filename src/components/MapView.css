@@ -767,3 +767,77 @@
     white-space: normal;
   }
 }
+
+/* ---------- intro (driven by LoadingScreen via App) ---------- */
+
+/* how far the soft-edged reveal has swept across a route. Registered so the
+   mask can animate it - an unregistered custom property only snaps. */
+@property --route-reveal {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 115%;
+}
+
+@keyframes route-draw {
+  from {
+    --route-reveal: -15%;
+  }
+  to {
+    --route-reveal: 115%;
+  }
+}
+
+/* while the loader holds, the map is just its paper: no routes, no chrome.
+   `transition: none` so nothing fades out on the way in */
+.map-view.is-intro-hold .map-legend,
+.map-view.is-intro-hold .map-cta {
+  opacity: 0;
+  transition: none;
+}
+
+/* the header is hidden with visibility rather than opacity: the loader's copy
+   of the logo and title lands exactly on top of it, and the swap has to be
+   instant. An opacity change would run the header's own fade and flash the
+   title out and back in. */
+.map-view.is-intro-hold .map-header,
+.map-view.is-intro-reveal .map-header {
+  visibility: hidden;
+}
+
+.map-view.is-intro-hold .map-path-group,
+.map-view.is-intro-reveal .map-path-group {
+  --route-reveal: -15%;
+  -webkit-mask-image: linear-gradient(
+    100deg,
+    #000 calc(var(--route-reveal) - 14%),
+    transparent var(--route-reveal)
+  );
+  mask-image: linear-gradient(
+    100deg,
+    #000 calc(var(--route-reveal) - 14%),
+    transparent var(--route-reveal)
+  );
+}
+
+/* each route sweeps in from the left, one after another, while the logo and
+   title travel up into the header */
+.map-view.is-intro-reveal .map-path-group {
+  animation: route-draw 1.1s cubic-bezier(0.55, 0, 0.25, 1)
+    calc(0.1s + var(--intro-order, 0) * 0.22s) both;
+}
+
+/* the legend and the ticket button follow once the routes are mostly in. The
+   header is left hidden: the loader's own copy lands exactly where it sits
+   and hands over to it when the intro ends. */
+.map-view.is-intro-reveal .map-legend,
+.map-view.is-intro-reveal .map-cta {
+  transition: opacity 0.5s ease 0.75s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-view.is-intro-reveal .map-path-group {
+    animation: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

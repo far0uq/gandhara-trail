@@ -476,7 +476,7 @@ const CINEMATIC_EXIT_MS = 1300;
 const CINEMATIC_ENTER_LOCK_MS = 550;
 const CINEMATIC_EXIT_LOCK_MS = 800;
 
-function MapView() {
+function MapView({ intro = "done" }) {
   const ctaRef = useRef(null);
   const arrowRef = useRef(null);
   const hoverTl = useRef(null);
@@ -1162,7 +1162,7 @@ function MapView() {
         uiExiting ? " is-focus-exiting" : ""
       }${cinematic ? " is-cinematic" : ""}${
         cinematicExiting ? " is-cinematic-exiting" : ""
-      }`}
+      }${intro !== "done" ? ` is-intro-${intro}` : ""}`}
       style={{
         // the focused route tints every piece of chrome; back on the full map
         // the token falls back to its default and eases home
@@ -1190,11 +1190,13 @@ function MapView() {
         onMouseDown={handleMapMouseDown}
         onClick={handleMapClick}
       >
-        {ROUTES.map((route) => (
+        {ROUTES.map((route, routeIndex) => (
           <div
             key={route.label}
             className="map-path-group"
             style={{
+              // staggers the intro's draw-in, one route after another
+              "--intro-order": routeIndex,
               transform: routeOffset(route, breakpoint),
               opacity:
                 focusedRoute && focusedRoute !== route.label ? 0 : 1,

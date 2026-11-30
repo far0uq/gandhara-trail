@@ -1,91 +1,258 @@
-import { useRef } from "react";
-import { useGSAP } from "@gsap/react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import GandharaLogo from "./GandharaLogo";
 import "./LoadingScreen.css";
 
-function LoadingScreen({ onComplete }) {
+// what the first view actually needs on screen. The route clips are left out
+// on purpose: they only matter on hover and stream in on their own afterwards.
+const CRITICAL_IMAGES = [
+  "/Map_Background.png",
+  "/paths/route-01/idle.png",
+  "/paths/route-02/idle.png",
+  "/paths/route-03/idle.png",
+];
+
+const TITLE = "The Gandhara Trail";
+const SEEN_KEY = "gandhara-intro-seen";
+
+// the "continue" prompt never shows before the logo and title have finished
+// coming in - on a first visit that includes the tagline. A repeat visit only
+// waits for the logo's sweep.
+const MIN_HOLD_FIRST_MS = 1900;
+const MIN_HOLD_REPEAT_MS = 1000;
+// an image that never settles doesn't leave anyone stuck: past this the
+// prompt shows anyway and the map fills in late
+const MAX_HOLD_MS = 6000;
+
+const readSeen = () => {
+  try {
+    return localStorage.getItem(SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const markSeen = () => {
+  try {
+    localStorage.setItem(SEEN_KEY, "1");
+  } catch {
+    // storage blocked - the next visit simply gets the full intro again
+  }
+};
+
+const prefersReducedMotion = () =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/** Resolves once an image has loaded or failed - either way it is settled. */
+const settle = (src) =>
+  new Promise((resolve) => {
+    const img = new Image();
+    img.onload = img.onerror = () => resolve();
+    img.src = src;
+    if (img.complete) resolve();
+  });
+
+/**
+ * The intro plays out on the map's own paper. The logo is revealed with a
+ * sweep, the title rises in letter by letter, and a thin line tracks how much
+ * of the map's artwork has really loaded. Once that's done (and the minimum
+ * hold has passed), it waits for the visitor: a "click / tap anywhere to
+ * continue" prompt comes up, and only a click, tap or key press after that
+ * moves on. The logo and title then travel up into the header while the map
+ * draws its routes in underneath (see `is-intro-*` in MapView.css). Input
+ * before the prompt is ignored, so nobody skips the loading itself.
+ *
+ * `onReveal` fires when the handover starts, `onComplete` when the loader can
+ * be taken away.
+ */
+function LoadingScreen({ onReveal, onComplete }) {
   const screenRef = useRef(null);
-  const bgRef = useRef(null);
-  const borderRef = useRef(null);
-  const titleRef = useRef(null);
   const logoRef = useRef(null);
+  const titleRef = useRef(null);
+  const [progress, setProgress] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [fontReady, setFontReady] = useState(false);
+  const [repeat] = useState(readSeen);
 
-  useGSAP(
-    () => {
-      const startDelay = 0.2;
-      // line 2's CSS fade-in (transparent -> #fff) completes at 78.034% of
-      // its 11.498296s keyframe loop
-      const loadDuration = 14 * 0.78034;
+  // the latest callbacks, so the timeline set up once on mount never calls a
+  // stale one
+  const callbacks = useRef({ onReveal, onComplete });
+  useEffect(() => {
+    callbacks.current = { onReveal, onComplete };
+  });
 
-      // fade each image in only once it has actually finished loading, so
-      // neither the background nor the logo ever shows a broken/blank flash
-      const fadeInWhenLoaded = (src, target) => {
-        const img = new Image();
-        img.onload = () =>
-          gsap.to(target, { opacity: 1, duration: 0.8, ease: "power2.out" });
-        img.src = src;
-        if (img.complete) img.onload();
+  useEffect(() => {
+    let cancelled = false;
+    let revealed = false;
+    let isReady = false;
+    let tl = null;
+    const reduced = prefersReducedMotion();
+    const startedAt = performance.now();
+
+    const reveal = () => {
+      if (!isReady || revealed || cancelled) return;
+      revealed = true;
+      markSeen();
+      callbacks.current.onReveal?.();
+
+      const screen = screenRef.current;
+      const logo = logoRef.current;
+      const title = titleRef.current;
+      const finish = () => !cancelled && callbacks.current.onComplete?.();
+
+      if (reduced) {
+        tl = gsap.to(screen, { opacity: 0, duration: 0.4, onComplete: finish });
+        return;
+      }
+
+      // fly each piece onto its twin in the header. Measured now, not on
+      // mount, so a resize while loading still lands in the right place.
+      const flyTo = (el, target) => {
+        const from = el.getBoundingClientRect();
+        const to = target.getBoundingClientRect();
+        return {
+          x: to.left - from.left,
+          y: to.top - from.top,
+          scale: to.width / from.width,
+        };
       };
-      fadeInWhenLoaded("/Loading_Screen.jpg", bgRef.current);
-      fadeInWhenLoaded("/gandhara_trail_logo.png", logoRef.current);
+      const headerLogo = document.querySelector(".map-header .map-logo");
+      const headerTitle = document.querySelector(".map-header .map-title");
 
-      const tl = gsap.timeline({
-        delay: startDelay,
-        onComplete: () => onComplete?.(),
+      gsap.set([logo, title], { transformOrigin: "0 0" });
+      tl = gsap.timeline({ onComplete: finish });
+      // the wrappers, not the items: each item's CSS entrance animation
+      // holds its end state, which would win over an inline opacity
+      tl.to(screen.querySelector(".loading-meta"), {
+        opacity: 0,
+        y: 8,
+        duration: 0.3,
+        ease: "power2.in",
       });
+      if (headerLogo && headerTitle) {
+        tl.to(
+          logo,
+          { ...flyTo(logo, headerLogo), duration: 0.9, ease: "power3.inOut" },
+          0.1,
+        ).to(
+          title,
+          { ...flyTo(title, headerTitle), duration: 0.9, ease: "power3.inOut" },
+          0.14,
+        );
+      }
+      // once landed, the copy sits exactly on the header's own logo and
+      // title - App swaps the header in as this unmounts, with no gap
+    };
 
-      // border traces the full perimeter like a snake, closing the loop
-      // right as loading finishes, then the screen slides away
-      const borderLength = borderRef.current.getTotalLength();
-      gsap.set(borderRef.current, {
-        strokeDasharray: borderLength,
-        strokeDashoffset: borderLength,
-      });
+    // the title's letters wait for its own font, so they never rise in a
+    // fallback face and then jump when Panchang swaps in. A font that never
+    // arrives only holds them back briefly.
+    const showTitle = () => !cancelled && setFontReady(true);
+    (document.fonts?.load("500 1em Panchang") ?? Promise.resolve()).then(
+      showTitle,
+      showTitle,
+    );
+    const fontCap = setTimeout(showTitle, 1500);
 
-      tl.to(
-        borderRef.current,
-        { strokeDashoffset: 0, duration: loadDuration, ease: "none" },
-        0,
-      )
-        // heading fades in once, right as the screen appears
-        .from(
-          titleRef.current,
-          { opacity: 0, duration: 0.9, ease: "power2.out" },
-          0,
-        )
-        .to(screenRef.current, {
-          yPercent: -100,
-          duration: 0.8,
-          ease: "power3.inOut",
-          delay: 0.5,
-        });
-    },
-    { scope: screenRef },
-  );
+    const markReady = () => {
+      if (isReady || cancelled) return;
+      isReady = true;
+      setReady(true);
+    };
+
+    // count each critical image in as it lands, then wait out the hold
+    let loaded = 0;
+    const assets = [
+      ...CRITICAL_IMAGES.map(settle),
+      document.fonts?.ready ?? Promise.resolve(),
+    ].map((p) =>
+      p.then(() => {
+        loaded += 1;
+        if (!cancelled) setProgress(loaded / (CRITICAL_IMAGES.length + 1));
+      }),
+    );
+
+    const minHold = reduced
+      ? 600
+      : repeat
+        ? MIN_HOLD_REPEAT_MS
+        : MIN_HOLD_FIRST_MS;
+
+    Promise.all(assets).then(() => {
+      const wait = Math.max(0, minHold - (performance.now() - startedAt));
+      setTimeout(markReady, wait);
+    });
+    const cap = setTimeout(markReady, MAX_HOLD_MS);
+
+    // once ready, any click, tap or key press continues. Modifier keys alone
+    // (e.g. reaching for cmd+R) don't count.
+    const onKey = (e) => {
+      if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+      reveal();
+    };
+    window.addEventListener("keydown", onKey);
+    const screen = screenRef.current;
+    screen.addEventListener("pointerdown", reveal);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(cap);
+      clearTimeout(fontCap);
+      tl?.kill();
+      window.removeEventListener("keydown", onKey);
+      screen.removeEventListener("pointerdown", reveal);
+    };
+  }, [repeat]);
 
   return (
-    <div className="loading-screen" ref={screenRef}>
-      <div className="loading-bg" ref={bgRef} />
-      <svg className="loading-border">
-        <rect ref={borderRef} x="0" y="0" width="100%" height="100%" />
-      </svg>
+    <div
+      className={`loading-screen${ready ? " is-ready" : ""}${
+        fontReady ? " is-font-ready" : ""
+      }`}
+      ref={screenRef}
+      role="status"
+      aria-label={
+        ready ? "The Gandhara Trail is ready" : "Loading The Gandhara Trail"
+      }
+    >
       <div className="loading-content">
-        <img
-          className="loading-logo"
-          ref={logoRef}
-          src="/gandhara_trail_logo.png"
-          alt="The Gandhara Trail"
-        />
-        <h1 ref={titleRef} className="loading-title">
-          The Gandhara Trail
+        <div className="loading-logo-wrap" ref={logoRef}>
+          <GandharaLogo className="loading-logo" />
+        </div>
+        <h1 className="loading-title" ref={titleRef} aria-label={TITLE}>
+          {[...TITLE].map((char, i) => (
+            <span
+              key={i}
+              className="loading-title-char"
+              style={{ "--char-index": i }}
+              aria-hidden="true"
+            >
+              {char === " " ? " " : char}
+            </span>
+          ))}
         </h1>
-        <div className="loading-info">
-          <p className="loading-info-line1">
-            The Gandhara Trail holds archaeological gems from ancient history.
+        <div className="loading-meta">
+          <p className="loading-tagline">
+            Archaeological gems from ancient history
           </p>
-          <p className="loading-info-line2">
-            Browse through ancient archaeological sites, discover their history
-            and book tickets for the whole experience.
+          <div className="loading-progress" aria-hidden="true">
+            <span
+              className="loading-progress-fill"
+              style={{ transform: `scaleX(${progress})` }}
+            />
+          </div>
+          {/* both wordings are rendered; CSS shows "tap" on touch screens */}
+          <p className="loading-continue" aria-live="polite">
+            {ready && (
+              <>
+                <span className="loading-continue-click">
+                  Click anywhere to continue
+                </span>
+                <span className="loading-continue-tap">
+                  Tap anywhere to continue
+                </span>
+              </>
+            )}
           </p>
         </div>
       </div>

@@ -1,4 +1,9 @@
+/* The loader is see-through: the map is already mounted underneath with its
+   routes and chrome held back (is-intro-hold in MapView.css), so the paper,
+   the border and the background art you see here are the map's own, and the
+   handover never cuts between two different screens. */
 .loading-screen {
+  --loader-ink: #391701;
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -6,181 +11,252 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #000;
+  color: var(--loader-ink);
 }
 
-.loading-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: url("/Loading_Screen.jpg") center / cover no-repeat;
-  opacity: 0;
-}
-
-.loading-border {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.loading-border rect {
-  fill: none;
-  stroke: #fcfbf2;
-  stroke-width: 10;
-  opacity: 0.2;
-}
-
+/* only the logo and title are centred. The tagline, progress line and prompt
+   hang below them out of flow, so their text arriving (or their font loading
+   in) can never re-centre the block and nudge the title */
 .loading-content {
   position: relative;
-  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: -100px;
-  gap: 24px;
+  gap: 22px;
   padding: 24px;
   text-align: center;
 }
 
-.loading-logo {
-  width: 282px;
-  height: 282px;
-  opacity: 0;
+/* ---------- logo: revealed by a clockwise sweep, like a sundial ---------- */
+
+@property --logo-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
 }
 
+@keyframes loading-logo-sweep {
+  from {
+    --logo-sweep: 0deg;
+  }
+  to {
+    --logo-sweep: 360deg;
+  }
+}
+
+@keyframes loading-logo-settle {
+  from {
+    rotate: -40deg;
+    scale: 0.86;
+  }
+  to {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+/* square, like the header's 38x38 box, so one uniform scale lands it */
+.loading-logo-wrap {
+  width: 148px;
+  height: 148px;
+  will-change: transform;
+}
+
+.loading-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--loader-ink);
+  -webkit-mask-image: conic-gradient(
+    #000 var(--logo-sweep),
+    transparent var(--logo-sweep)
+  );
+  mask-image: conic-gradient(
+    #000 var(--logo-sweep),
+    transparent var(--logo-sweep)
+  );
+  animation:
+    loading-logo-sweep 1s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both,
+    loading-logo-settle 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+/* ---------- title: letters rise in one after another ---------- */
+
+@keyframes loading-char-rise {
+  from {
+    opacity: 0;
+    translate: 0 0.45em;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* weight and letter-spacing (in em) match .map-title, so scaling this down
+   onto the header's title lines the two up letter for letter */
 .loading-title {
   margin: 0;
-  color: #fcfbf2;
+  color: var(--loader-ink);
   font-family: "Panchang", var(--heading, serif);
-  font-size: 50px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: normal;
-  letter-spacing: -1.92px;
+  font-size: clamp(20px, 6.4vw, 76px);
+  font-weight: 500;
+  /* Panchang's own "normal" line height, the one .map-title gets, written out
+     so the box is the same height in a fallback font and can't nudge the
+     logo when the real one swaps in */
+  line-height: 1.34;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  will-change: transform;
 }
 
-.loading-info {
+.loading-title-char {
+  display: inline-block;
+  animation: loading-char-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1)
+    calc(0.45s + var(--char-index) * 0.03s) both;
+}
+
+/* held on their first frame (invisible) until the title's font is in */
+.loading-screen:not(.is-font-ready) .loading-title-char {
+  animation-play-state: paused;
+}
+
+/* ---------- tagline, progress and continue prompt ---------- */
+
+@keyframes loading-fade-up {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.loading-meta {
+  position: absolute;
+  /* just under the title: the content's bottom padding less the gap */
+  top: calc(100% - 8px);
+  left: 0;
+  right: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 640px;
+  align-items: center;
+  gap: 18px;
 }
 
-.loading-info p {
-  color: #fff;
+.loading-tagline {
+  margin: 0;
+  color: color-mix(in srgb, var(--loader-ink) 72%, transparent);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 18px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: normal;
-  letter-spacing: -0.54px;
-  will-change: color, translate;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  animation: loading-fade-up 0.6s ease 1s both;
 }
 
-@keyframes loading-line1-color {
-  0% {
-    animation-timing-function: step-end;
-    color: rgba(255, 255, 255, 0);
-  }
-  4.239% {
-    animation-timing-function: cubic-bezier(0.7, -0.4, 0.4, 1.4);
-    color: rgba(255, 255, 255, 0);
-  }
-  41.334% {
-    color: #fff;
-  }
+/* real progress: one step per critical image (plus fonts) as it lands */
+.loading-progress {
+  width: 180px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--loader-ink) 14%, transparent);
+  animation: loading-fade-up 0.6s ease 1.1s both;
+}
+
+.loading-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--loader-ink);
+  transform-origin: 0 50%;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* waits, empty, until loading is done - holding its space so nothing shifts
+   when the prompt arrives */
+.loading-continue {
+  min-height: 1.5em;
+  margin: 6px 0 0;
+  color: var(--loader-ink);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@keyframes loading-continue-breathe {
+  0%,
   100% {
-    color: #fff;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
   }
 }
 
-@keyframes loading-line1-translate {
-  0% {
-    translate: 0px 0px;
-  }
-  4.284% {
-    translate: 0px 0px;
-  }
-  79.002% {
-    translate: 12px 0px;
-  }
-  100% {
-    translate: 12px 0px;
-  }
-}
-
-.loading-info-line1 {
-  margin-left: -50px;
+.loading-continue > span {
+  display: inline-block;
   animation:
-    loading-line1-color 13s linear,
-    loading-line1-translate 13s linear;
-  animation-iteration-count: infinite;
+    loading-fade-up 0.5s ease both,
+    loading-continue-breathe 2.4s ease-in-out 0.5s infinite;
 }
 
-@keyframes loading-line2-color {
-  0% {
-    animation-timing-function: step-end;
-    color: rgba(255, 255, 255, 0);
+.loading-continue-tap {
+  display: none !important;
+}
+
+/* touch screens get "tap" rather than "click" */
+@media (pointer: coarse) {
+  .loading-continue-click {
+    display: none !important;
   }
-  31.562% {
-    animation-timing-function: cubic-bezier(0.7, -0.4, 0.4, 1.4);
-    color: rgba(255, 255, 255, 0);
-  }
-  78.034% {
-    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
-    color: #fff;
-  }
-  85.089% {
-    color: #fcfbf2;
-  }
-  100% {
-    color: #fcfbf2;
+
+  .loading-continue-tap {
+    display: inline-block !important;
   }
 }
 
-@keyframes loading-line2-translate {
-  0% {
-    translate: 0px 0px;
-  }
-  31.707% {
-    translate: 0px 0px;
-  }
-  77.86% {
-    translate: 11px 0px;
-  }
-  100% {
-    translate: 11px 0px;
-  }
+/* only clickable once there's something to continue to */
+.loading-screen {
+  cursor: progress;
 }
 
-.loading-info-line2 {
-  margin-left: 30px;
-  animation:
-    loading-line2-color 13s linear,
-    loading-line2-translate 13s linear;
-  animation-iteration-count: infinite;
+.loading-screen.is-ready {
+  cursor: pointer;
 }
 
-@media (max-width: 1024px) {
-  .loading-logo {
-    width: 205px;
-    height: 205px;
+@media (max-width: 767px) {
+  .loading-logo-wrap {
+    width: 96px;
+    height: 96px;
   }
 
   .loading-title {
-    font-size: 44px;
-    letter-spacing: -1.32px;
+    letter-spacing: -0.03em;
   }
 
-  .loading-info {
-    max-width: 90%;
+  .loading-tagline {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-logo,
+  .loading-title-char,
+  .loading-tagline,
+  .loading-progress,
+  .loading-continue > span {
+    animation-name: loading-fade-up;
+    animation-duration: 0.3s;
+    animation-delay: 0s;
   }
 
-  .loading-info p {
-    font-size: 15px;
-    letter-spacing: -0.45px;
+  .loading-logo {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }
