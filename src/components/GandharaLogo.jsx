@@ -1,4 +1,10 @@
+import { useId } from "react";
+
 function GandharaLogo({ className = "map-logo" }) {
+  // each copy needs its own clip id: with a shared one, every copy clips
+  // through whichever <clipPath> comes first in the document - so hiding the
+  // header's logo also blanked the loader's
+  const clipId = `gandhara-logo-clip-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <svg
       className={className}
@@ -8,7 +14,7 @@ function GandharaLogo({ className = "map-logo" }) {
       viewBox="0 0 56 58"
       fill="none"
     >
-      <g clipPath="url(#clip0_742_5245)">
+      <g clipPath={`url(#${clipId})`}>
         <path
           d="M27.2312 2.64913C41.7216 2.0637 53.5033 13.9299 53.8389 28.0984C53.876 29.6614 53.8271 31.2298 53.6089 32.7794C52.8589 37.903 50.606 42.6921 47.1333 46.5453C43.1763 50.9501 37.8116 53.8565 31.9489 54.7716C31.0295 54.9137 30.0404 54.9902 29.1102 55.0388C27.4663 55.0731 26.0796 55.0244 24.4459 54.7901C19.4518 54.0463 14.7907 51.8461 11.0505 48.4675C6.85588 44.7048 3.99677 39.6908 2.90064 34.1755C2.64256 32.8046 2.48418 31.4173 2.42675 30.0238C2.15153 23.0314 4.6565 16.2131 9.39791 11.0489C13.9758 5.98709 20.3983 2.96198 27.2312 2.64913ZM28.6494 54.5634C35.6554 54.3237 41.7207 51.5617 46.5163 46.4554C51.141 41.4735 53.598 34.8709 53.3504 28.0905C53.1271 21.126 50.1257 14.5374 45.0104 9.78375C40.4048 5.51161 34.0216 2.94259 27.7015 3.17582L27.675 3.17691C20.9894 3.34815 14.6536 6.18989 10.0938 11.0625C5.29624 16.1208 2.71374 22.8706 2.91497 29.8261C3.10603 36.6531 6.03521 43.1195 11.0479 47.78C15.8013 52.2425 22.1182 54.677 28.6494 54.5634Z"
           fill="currentColor"
@@ -372,7 +378,7 @@ function GandharaLogo({ className = "map-logo" }) {
         />
       </g>
       <defs>
-        <clipPath id="clip0_742_5245">
+        <clipPath id={clipId}>
           <rect width="56" height="58" fill="white" />
         </clipPath>
       </defs>
