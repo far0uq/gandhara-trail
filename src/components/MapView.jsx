@@ -464,6 +464,19 @@ const DISTANCE_EXIT_MS = 260;
 // must match the glow / border transitions in Cinematic.css
 const CINEMATIC_EXIT_MS = 1300;
 
+// how much closer than the whole-route view the tour's camera goes when it
+// settles on a site, and the most it will ever magnify the artwork
+const CINEMATIC_SITE_ZOOM = 1.7;
+const CINEMATIC_MAX_SCALE = 4.5;
+
+// where on screen (as fractions of the frame) the site being told about is
+// held - centred, and low enough to leave the upper part to the narration
+const CINEMATIC_FOCAL = {
+  desktop: [0.5, 0.7],
+  tablet: [0.5, 0.72],
+  mobile: [0.5, 0.68],
+};
+
 // X stays inert until the chrome has finished getting out of the way, and
 // again until it has finished coming back
 // kept just under the visible transitions, so X is live again as soon as the
@@ -522,15 +535,58 @@ function MapView({ intro = "done" }) {
 
   useEffect(() => () => clearTimeout(cinematicLock.current), []);
 
+  // the tour's camera: null holds the whole route, otherwise a transform that
+  // brings one site up close
+  const [cinematicCamera, setCinematicCamera] = useState(null);
+
   const exitCinematic = useCallback(() => {
     setCinematic(null);
+    setCinematicCamera(null);
     setFocusItem(null);
   }, []);
 
-  // each beat focuses the pin it is describing, reusing the hover mechanism
-  const handleCinematicBeat = useCallback((siteIndex) => {
+  /**
+   * A transform that centres one site's dot at the tour's focal point, a
+   * step closer than the whole-route view. The dot is measured off its pin
+   * on screen and the current scale divided back out (as in measureRoute),
+   * so this is right even while the camera is still gliding from the last
+   * site.
+   */
+  const siteCameraTransform = (siteIndex) => {
+    const container = pathsRef.current;
+    const pin = container?.querySelector(
+      `.map-pin[data-site-index="${siteIndex}"]`,
+    );
+    if (!container || !pin) return null;
+
+    const matrix = new DOMMatrix(getComputedStyle(container).transform);
+    const s = matrix.a || 1;
+    const box = container.getBoundingClientRect();
+    const tip = pin.getBoundingClientRect();
+    // the stem's tip, which sits on the dot
+    const px = (tip.left + tip.width / 2 - box.left) / s;
+    const py = (tip.bottom - box.top) / s;
+    const W = box.width / s;
+    const H = box.height / s;
+
+    const routeScale =
+      parseFloat(/scale\(([^)]+)\)/.exec(focusTransform)?.[1]) || 1;
+    const scale = Math.min(
+      routeScale * CINEMATIC_SITE_ZOOM,
+      CINEMATIC_MAX_SCALE,
+    );
+    const [fx, fy] = CINEMATIC_FOCAL[breakpoint] ?? CINEMATIC_FOCAL.desktop;
+    const tx = W * fx - scale * px;
+    const ty = H * fy - scale * py;
+    return `translate(${tx}px, ${ty}px) scale(${scale})`;
+  };
+
+  // each beat focuses the pin it is describing, reusing the hover mechanism,
+  // and moves the camera onto it (or back out to the whole route)
+  const handleCinematicBeat = (siteIndex) => {
     setFocusItem(siteIndex == null ? null : { type: "site", index: siteIndex });
-  }, []);
+    setCinematicCamera(siteIndex == null ? null : siteCameraTransform(siteIndex));
+  };
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -1178,7 +1234,7 @@ function MapView({ intro = "done" }) {
           // the story crawls through the upper half, so the route drops down
           // out of its way while the tour is running
           transform: cinematic
-            ? `translateY(17%) ${focusTransform}`
+            ? (cinematicCamera ?? `translateY(17%) ${focusTransform}`)
             : focusTransform,
         }}
         onMouseMove={handleMapMouseMove}

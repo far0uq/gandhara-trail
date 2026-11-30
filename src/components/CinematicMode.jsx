@@ -1,88 +1,182 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DUOTONE_ID, trimmedIconSrc } from "./pinIcons";
 
-// the crawl moves at a constant speed, so each beat is on screen for a time
-// proportional to its own length without needing per-beat timings
-const PX_PER_SECOND = 15;
+// how long a passage stays up: a fixed beat to settle, then time to read it
+// at a comfortable pace
+const HOLD_BASE_MS = 2200;
+const HOLD_PER_WORD_MS = 230;
+// the old passage fades out before the next one comes in - must match
+// cinematic-caption-out in Cinematic.css
+const SWAP_MS = 380;
+// once the last passage has been read, the camera eases back out to the whole
+// route before the tour hands back
+const OUTRO_MS = 1400;
 
-// clicks land on the tour rather than the map, so after a few of them the
+// clicks on the map do nothing during the tour, so after a few of them the
 // exit hint calls attention to itself
 const NUDGE_AFTER_CLICKS = 4;
 const CLICK_WINDOW_MS = 1400;
 const NUDGE_MS = 2000;
 
+const holdFor = (text) =>
+  HOLD_BASE_MS + text.split(/\s+/).length * HOLD_PER_WORD_MS;
+
+function PrevIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15.5 5 8.5 12l7 7" />
+    </svg>
+  );
+}
+
+function NextIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m8.5 5 7 7-7 7" />
+    </svg>
+  );
+}
+
+function PauseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 5.5v13M15 5.5v13" />
+    </svg>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8.5 5.5v13l10-6.5z" className="is-filled" />
+    </svg>
+  );
+}
+
 /**
- * The storytelling pass over a route: chrome falls away, the narration crawls
- * up the frame as one continuous column, and whichever beat is passing the
- * focal line focuses the pin it is talking about.
+ * The storytelling pass over a route, told one passage at a time. Each
+ * passage fades in, holds for as long as it takes to read, and hands over to
+ * the next; meanwhile the camera glides in on the site it describes (or out
+ * to the whole route for the opening). The visitor can pause, step either
+ * way, or jump straight to any passage from the progress bar.
  */
 function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
-  const stageRef = useRef(null);
-  const columnRef = useRef(null);
-  const progressRef = useRef(null);
-  const [nudged, setNudged] = useState(false);
-  const clicks = useRef({ count: 0, reset: null, clear: null });
-
   const beats = story.beats;
+  const [index, setIndex] = useState(0);
+  const [phase, setPhase] = useState("in"); // "in" | "out"
+  const [paused, setPaused] = useState(false);
+  const [nudged, setNudged] = useState(false);
+  const fillRefs = useRef([]);
+  const clicks = useRef({ count: 0, reset: null, clear: null });
+  const swapTimer = useRef(null);
 
+  // the latest callbacks, so the timers below never call a stale one
+  const callbacks = useRef({ onBeat, onExit });
   useEffect(() => {
-    const stage = stageRef.current;
-    const column = columnRef.current;
-    if (!stage || !column) return undefined;
+    callbacks.current = { onBeat, onExit };
+  });
 
-    const stageHeight = stage.clientHeight;
-    const columnHeight = column.scrollHeight;
-    // the column starts fully below the stage and ends fully above it
-    const travel = stageHeight + columnHeight;
-    const duration = (travel / PX_PER_SECOND) * 1000;
+  const beat = beats[index];
+  const siteIndex = beat?.siteId
+    ? route.sites.findIndex((site) => site.id === beat.siteId)
+    : -1;
+  const site = siteIndex >= 0 ? route.sites[siteIndex] : null;
 
-    const centres = [...column.children].map(
-      (node) => node.offsetTop + node.offsetHeight / 2,
-    );
-    // the line a beat has to reach before it counts as the one being told
-    const focal = stageHeight * 0.42;
+  // point the camera (and the pin) at whatever this passage is about
+  useEffect(() => {
+    callbacks.current.onBeat(siteIndex >= 0 ? siteIndex : null);
+  }, [index, siteIndex]);
 
+  /** Fade the current passage out, then bring `next` in. */
+  const goTo = useCallback(
+    (next) => {
+      clearTimeout(swapTimer.current);
+      if (next >= beats.length) {
+        // past the end: ease back out to the whole route, then hand back
+        setPhase("out");
+        callbacks.current.onBeat(null);
+        swapTimer.current = setTimeout(() => callbacks.current.onExit(), OUTRO_MS);
+        return;
+      }
+      const target = Math.max(0, next);
+      setPhase("out");
+      swapTimer.current = setTimeout(() => {
+        setIndex(target);
+        setPhase("in");
+      }, SWAP_MS);
+    },
+    [beats.length],
+  );
+
+  useEffect(() => () => clearTimeout(swapTimer.current), []);
+
+  // the hold clock: fills the current segment, and moves on once it's full.
+  // It only counts while playing, so pausing freezes the bar where it is.
+  useEffect(() => {
+    if (phase !== "in" || paused || !beat) return undefined;
+    const hold = holdFor(beat.text);
+    const fill = fillRefs.current[index];
+    let elapsed = Number(fill?.dataset.elapsed) || 0;
+    let last = performance.now();
     let frame;
-    let lastBeat = -1;
-    const started = performance.now();
 
     const tick = (now) => {
-      const elapsed = now - started;
-      const ratio = Math.min(1, elapsed / duration);
-
-      const y = stageHeight - travel * ratio;
-      column.style.transform = `translate3d(0, ${y}px, 0)`;
-      if (progressRef.current) {
-        progressRef.current.style.transform = `scaleX(${ratio})`;
+      elapsed += now - last;
+      last = now;
+      const ratio = Math.min(1, elapsed / hold);
+      if (fill) {
+        fill.style.transform = `scaleX(${ratio})`;
+        fill.dataset.elapsed = String(elapsed);
       }
-
-      let nearest = 0;
-      let best = Infinity;
-      for (let i = 0; i < centres.length; i++) {
-        const distance = Math.abs(y + centres[i] - focal);
-        if (distance < best) {
-          best = distance;
-          nearest = i;
-        }
-      }
-      if (nearest !== lastBeat) {
-        lastBeat = nearest;
-        const siteId = beats[nearest]?.siteId ?? null;
-        const index = siteId
-          ? route.sites.findIndex((site) => site.id === siteId)
-          : -1;
-        onBeat(index >= 0 ? index : null);
-      }
-
-      if (elapsed >= duration) {
-        onExit();
+      if (ratio >= 1) {
+        goTo(index + 1);
         return;
       }
       frame = requestAnimationFrame(tick);
     };
-
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [beats, route, onBeat, onExit]);
+  }, [index, phase, paused, beat, goTo]);
+
+  // segments behind the current one read as done, ahead of it as not yet -
+  // so stepping back or jumping ahead leaves the bar telling the truth
+  useEffect(() => {
+    fillRefs.current.forEach((fill, i) => {
+      if (!fill || i === index) return;
+      fill.style.transform = `scaleX(${i < index ? 1 : 0})`;
+      fill.dataset.elapsed = "0";
+    });
+  }, [index]);
+
+  const step = useCallback(
+    (delta) => {
+      const fill = fillRefs.current[index];
+      if (fill) fill.dataset.elapsed = "0";
+      goTo(index + delta);
+    },
+    [index, goTo],
+  );
+
+  const jump = (i) => {
+    if (i === index) return;
+    const fill = fillRefs.current[index];
+    if (fill) fill.dataset.elapsed = "0";
+    goTo(i);
+  };
+
+  // arrows step, space pauses. X and Escape (exit) are handled by the map.
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isExiting) return;
+      if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === " ") setPaused((p) => !p);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [step, isExiting]);
 
   useEffect(() => {
     const timers = clicks.current;
@@ -92,7 +186,7 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
     };
   }, []);
 
-  const handleClick = () => {
+  const handleStageClick = () => {
     const state = clicks.current;
     clearTimeout(state.reset);
     state.count += 1;
@@ -112,11 +206,15 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
     }, CLICK_WINDOW_MS);
   };
 
+  const number = siteIndex >= 0 ? String(siteIndex + 1).padStart(2, "0") : null;
+
   return (
     // sits over the whole map so clicks land here and do nothing
     <div
-      className={`cinematic${isExiting ? " is-exiting" : ""}`}
-      onClick={handleClick}
+      className={`cinematic${isExiting ? " is-exiting" : ""}${
+        paused ? " is-paused" : ""
+      }`}
+      onClick={handleStageClick}
     >
       <div className={`cinematic-hint${nudged ? " is-nudged" : ""}`}>
         <span className="route-hint">
@@ -124,18 +222,93 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
         </span>
       </div>
 
-      <div ref={stageRef} className="cinematic-stage">
-        <div ref={columnRef} className="cinematic-column">
-          {beats.map((beat, i) => (
-            <p className="cinematic-text" key={beat.siteId ?? `intro-${i}`}>
-              {beat.text}
-            </p>
-          ))}
+      <div className="cinematic-stage" aria-live="polite">
+        <div
+          key={index}
+          className={`cinematic-caption${phase === "out" ? " is-out" : ""}`}
+        >
+          {site ? (
+            <div className="cinematic-kicker">
+              {site.icon && (
+                <img
+                  className="cinematic-icon"
+                  src={trimmedIconSrc(site.icon)}
+                  alt=""
+                  style={{ filter: `url(#${DUOTONE_ID})` }}
+                />
+              )}
+              <span className="cinematic-site">
+                <span className="cinematic-site-num">{number}</span>
+                <span className="cinematic-site-name">{site.name}</span>
+              </span>
+            </div>
+          ) : (
+            <div className="cinematic-kicker">
+              <span className="cinematic-site">
+                <span className="cinematic-site-name">{story.title}</span>
+                {story.subtitle && (
+                  <span className="cinematic-subtitle">{story.subtitle}</span>
+                )}
+              </span>
+            </div>
+          )}
+          <p className="cinematic-text">{beat?.text}</p>
         </div>
       </div>
 
-      <div className="cinematic-progress">
-        <span ref={progressRef} className="cinematic-progress-fill" />
+      <div
+        className="cinematic-controls"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="cinematic-button"
+          onClick={() => step(-1)}
+          disabled={index === 0}
+          aria-label="Previous passage"
+        >
+          <PrevIcon />
+        </button>
+        <button
+          type="button"
+          className="cinematic-button is-primary"
+          onClick={() => setPaused((p) => !p)}
+          aria-label={paused ? "Play" : "Pause"}
+        >
+          {paused ? <PlayIcon /> : <PauseIcon />}
+        </button>
+        <button
+          type="button"
+          className="cinematic-button"
+          onClick={() => step(1)}
+          aria-label={
+            index === beats.length - 1 ? "Finish the tour" : "Next passage"
+          }
+        >
+          <NextIcon />
+        </button>
+        <span className="cinematic-keys" aria-hidden="true">
+          ← → to skip · space to pause
+        </span>
+      </div>
+
+      <div className="cinematic-progress" onClick={(e) => e.stopPropagation()}>
+        {beats.map((b, i) => (
+          <button
+            type="button"
+            key={b.siteId ?? `intro-${i}`}
+            className={`cinematic-segment${i === index ? " is-current" : ""}`}
+            onClick={() => jump(i)}
+            aria-label={`Go to passage ${i + 1}`}
+          >
+            <span
+              ref={(el) => {
+                fillRefs.current[i] = el;
+              }}
+              className="cinematic-segment-fill"
+            />
+          </button>
+        ))}
       </div>
     </div>
   );

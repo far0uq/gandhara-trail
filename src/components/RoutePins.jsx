@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import useExitTransition from "../hooks/useExitTransition";
 import { PIN_HEAD_CENTRE, PIN_VIEW_H, PIN_VIEW_W } from "./pinGeometry";
+import { DUOTONE_ID, trimIcon, trimmed, trimmedIconSrc } from "./pinIcons";
 
 // must match map-pin-card-out's duration in MapView.css, so the card stays
 // mounted for exactly as long as its exit needs to finish
@@ -17,8 +18,6 @@ const CARD_ASPECT = 1.34;
 // tried in order - directly above reads best, so it only gives way when it
 // would bury a neighbouring pin or run off the frame
 const PLACEMENTS = ["above", "right", "left", "below"];
-
-const DUOTONE_ID = "map-pin-icon-duotone";
 
 const overlaps = (a, b) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -44,68 +43,6 @@ function cardBoxFor(placement, rect) {
       return { left: cx - w / 2, right: cx + w / 2,
                top: rect.top - gap - h, bottom: rect.top - gap };
   }
-}
-
-// ---------- icon trimming ----------
-//
-// the artwork files carry uneven transparent margins (some have a fifth of
-// their height empty), which left each drawing floating at a different
-// distance inside its card. Each icon is cropped to its visible pixels once,
-// in the browser, and the cropped copy is what the card shows.
-
-const trimmed = new Map(); // src -> cropped object URL, or the src on failure
-const pending = new Map(); // src -> Promise
-
-function trimIcon(src) {
-  if (trimmed.has(src)) return Promise.resolve(trimmed.get(src));
-  if (pending.has(src)) return pending.get(src);
-
-  const job = new Promise((resolve) => {
-    const done = (url) => {
-      trimmed.set(src, url);
-      pending.delete(src);
-      resolve(url);
-    };
-    const img = new Image();
-    img.onerror = () => done(src);
-    img.onload = () => {
-      try {
-        const { naturalWidth: w, naturalHeight: h } = img;
-        const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        ctx.drawImage(img, 0, 0);
-        const { data } = ctx.getImageData(0, 0, w, h);
-
-        let top = h, left = w, right = -1, bottom = -1;
-        for (let y = 0; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            if (data[(y * w + x) * 4 + 3] > 12) {
-              if (x < left) left = x;
-              if (x > right) right = x;
-              if (y < top) top = y;
-              if (y > bottom) bottom = y;
-            }
-          }
-        }
-        if (right < left) return done(src);
-
-        const cw = right - left + 1;
-        const ch = bottom - top + 1;
-        const out = document.createElement("canvas");
-        out.width = cw;
-        out.height = ch;
-        out.getContext("2d").drawImage(img, left, top, cw, ch, 0, 0, cw, ch);
-        out.toBlob((blob) => done(blob ? URL.createObjectURL(blob) : src));
-      } catch {
-        done(src);
-      }
-    };
-    img.src = src;
-  });
-  pending.set(src, job);
-  return job;
 }
 
 /**
@@ -228,6 +165,7 @@ function LocationPin({
         top: `${site.pin[1] * 100}%`,
       }}
       aria-label={site.name}
+      data-site-index={index}
       onMouseEnter={() => onFocus({ type: "site", index })}
       onMouseLeave={() => onFocus(null)}
       onMouseDown={(e) => e.stopPropagation()}
@@ -245,7 +183,7 @@ function LocationPin({
         >
           <span className="map-pin-card-art">
             <img
-              src={trimmed.get(icon) ?? icon}
+              src={trimmedIconSrc(icon)}
               alt=""
               draggable="false"
               style={{ filter: `url(#${DUOTONE_ID})` }}

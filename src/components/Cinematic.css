@@ -124,79 +124,295 @@
   }
 }
 
-/* only a narrow band is ever fully legible - text rises into it from below and
-   dissolves out of the top, with the next passage already on its way in */
+/* one passage at a time, in the upper part of the frame while the camera
+   holds the site below it */
 .cinematic-stage {
   position: absolute;
-  top: 6%;
+  top: 9%;
   left: 50%;
-  width: min(1320px, 88%);
-  height: 30%;
+  display: flex;
+  width: min(760px, 86%);
+  justify-content: center;
   transform: translateX(-50%);
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.35) 20%,
-    #000 40%,
-    #000 60%,
-    rgba(0, 0, 0, 0.35) 80%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.35) 20%,
-    #000 40%,
-    #000 60%,
-    rgba(0, 0, 0, 0.35) 80%,
-    transparent 100%
-  );
+  pointer-events: none;
 }
 
-/* one continuous column, scrolled as a whole, so passages overlap rather than
-   swapping in and out */
-.cinematic-column {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  will-change: transform;
+@keyframes cinematic-caption-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+
+/* SWAP_MS in CinematicMode.jsx must match this duration */
+@keyframes cinematic-caption-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+.cinematic-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+  animation: cinematic-caption-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cinematic-caption.is-out {
+  animation: cinematic-caption-out 0.38s ease both;
+}
+
+/* the kicker lands first, the passage a moment after */
+.cinematic-caption .cinematic-text {
+  animation: cinematic-caption-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s
+    both;
+}
+
+.cinematic-caption.is-out .cinematic-text {
+  animation: none;
+}
+
+.cinematic-kicker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cinematic-icon {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.cinematic-site {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.cinematic-kicker:not(:has(.cinematic-icon)) .cinematic-site {
+  align-items: center;
+  text-align: center;
+}
+
+.cinematic-site-num {
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.cinematic-site-name {
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: clamp(18px, 1.8vw, 26px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.cinematic-subtitle {
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 14px;
+  letter-spacing: 0.02em;
 }
 
 .cinematic-text {
-  margin: 0 0 2.6em;
+  margin: 0;
   color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: clamp(15px, 1.45vw, 23px);
+  font-size: clamp(15px, 1.25vw, 19px);
   font-weight: 500;
-  line-height: 1.55;
-  letter-spacing: -0.3px;
-  text-align: center;
-  text-wrap: balance;
+  line-height: 1.6;
+  letter-spacing: -0.2px;
+  text-wrap: pretty;
 }
 
-.cinematic-text:last-child {
-  margin-bottom: 0;
+/* the camera glides between sites more slowly than a normal zoom, so a move
+   reads as travelling rather than cutting */
+.map-view.is-cinematic .map-paths {
+  transition-duration: 1.7s;
+  transition-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
 }
 
+/* zoomed in, a pin's hover card would fill the screen - the passage above
+   carries the site's drawing instead */
+.map-view.is-cinematic .map-pin-card {
+  display: none;
+}
+
+/* ---------- controls ---------- */
+
+.cinematic-controls {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.cinematic-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, #fcfae9 80%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.15s ease;
+}
+
+.cinematic-button:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: #fcfae9;
+}
+
+.cinematic-button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.cinematic-button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.cinematic-button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.cinematic-button.is-primary {
+  width: 48px;
+  height: 48px;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fcfae9;
+}
+
+.cinematic-button.is-primary:hover {
+  background: var(--ink);
+}
+
+.cinematic-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cinematic-button svg .is-filled {
+  fill: currentColor;
+}
+
+.cinematic-keys {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-top: 8px;
+  transform: translateX(-50%);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* one segment per passage along the bottom edge; each fills in its route's
+   colour as it's read, and any of them can be clicked to jump there */
 .cinematic-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  gap: 4px;
+  height: 14px;
+  align-items: flex-end;
+}
+
+.cinematic-segment {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.cinematic-segment::before {
+  content: "";
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
   height: 5px;
   background: color-mix(in srgb, var(--ink) 12%, transparent);
+  transition: height 0.15s ease;
 }
 
-.cinematic-progress-fill {
-  display: block;
-  width: 100%;
-  height: 100%;
+.cinematic-segment:hover::before {
+  height: 8px;
+}
+
+.cinematic-segment-fill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 5px;
   transform: scaleX(0);
   transform-origin: 0 50%;
-  /* each route fills its bar in its own colour */
   background: var(--route-accent, var(--ink));
+  transition: height 0.15s ease;
+}
+
+.cinematic-segment:hover .cinematic-segment-fill {
+  height: 8px;
+}
+
+/* paused: the current segment breathes so it's clear time has stopped */
+@keyframes cinematic-paused {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.cinematic.is-paused .cinematic-segment.is-current .cinematic-segment-fill {
+  animation: cinematic-paused 1.6s ease-in-out infinite;
 }
 
 @media (max-width: 1024px) {
@@ -206,8 +422,7 @@
   }
 
   .cinematic-stage {
-    width: 90%;
-    height: 42%;
+    width: 88%;
   }
 }
 
@@ -217,12 +432,41 @@
   }
 
   .cinematic-stage {
+    top: 7%;
     width: 90%;
-    height: 40%;
+  }
+
+  .cinematic-caption {
+    gap: 10px;
+  }
+
+  .cinematic-icon {
+    width: 44px;
+    height: 44px;
   }
 
   .cinematic-text {
-    font-size: clamp(13px, 3.6vw, 17px);
-    margin-bottom: 2.2em;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .cinematic-keys {
+    display: none;
+  }
+
+  .cinematic-controls {
+    bottom: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-caption,
+  .cinematic-caption .cinematic-text,
+  .cinematic-caption.is-out {
+    animation-duration: 0.2s;
+  }
+
+  .map-view.is-cinematic .map-paths {
+    transition-duration: 0.01s;
   }
 }
