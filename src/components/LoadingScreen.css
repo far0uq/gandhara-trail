@@ -4,6 +4,8 @@
    handover never cuts between two different screens. */
 .loading-screen {
   --loader-ink: #391701;
+  /* the title's size, shared so the logo can scale with it */
+  --loader-title-size: clamp(20px, 6.4vw, 76px);
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -55,10 +57,12 @@
   }
 }
 
-/* square, like the header's 38x38 box, so one uniform scale lands it */
+/* square, like the header's 38x38 box, so one uniform scale lands it. Sized
+   off the title so the two keep their proportion at any width - with a floor
+   so it never shrinks to a speck on a phone */
 .loading-logo-wrap {
-  width: 148px;
-  height: 148px;
+  width: max(96px, calc(var(--loader-title-size) * 2.9));
+  height: max(96px, calc(var(--loader-title-size) * 2.9));
   will-change: transform;
 }
 
@@ -99,7 +103,7 @@
   margin: 0;
   color: var(--loader-ink);
   font-family: "Panchang", var(--heading, serif);
-  font-size: clamp(20px, 6.4vw, 76px);
+  font-size: var(--loader-title-size);
   font-weight: 500;
   /* Panchang's own "normal" line height, the one .map-title gets, written out
      so the box is the same height in a fallback font and can't nudge the
@@ -230,11 +234,6 @@
 }
 
 @media (max-width: 767px) {
-  .loading-logo-wrap {
-    width: 96px;
-    height: 96px;
-  }
-
   .loading-title {
     letter-spacing: -0.03em;
   }

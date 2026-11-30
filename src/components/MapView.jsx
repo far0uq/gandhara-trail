@@ -9,6 +9,7 @@ import OverlayPanel from "./OverlayPanel";
 import SiteOverlay from "./SiteOverlay";
 import PathOverlay from "./PathOverlay";
 import useExitTransition from "../hooks/useExitTransition";
+import { PIN_ASPECT, pinWidthRatio } from "./pinGeometry";
 import SITES from "../data/sites.json";
 import SEGMENTS from "../data/segments.json";
 import LEGS from "../data/legs.json";
@@ -445,13 +446,7 @@ const FOCUS_INSET = {
 // of whatever the overlay itself measures out at
 const OVERLAY_GAP_PX = 28;
 
-// keep in step with .map-pin in MapView.css - the zoom has to reserve room
-// above the path for the pins, which stand well clear of the artwork
-const PIN_WIDTH_RATIO = 0.04;
-const PIN_ASPECT = 178 / 80;
-
-// the gap between a pin's badge and the location icon above it - keep in step
-// with .map-pin-icon's margin in MapView.css
+// a little breathing room above the pins' heads when fitting a route
 const ICON_GAP_PX = 2;
 
 // must match the route-focus-out animation in MapView.css
@@ -929,7 +924,8 @@ function MapView({ intro = "done" }) {
     // location icons rise further still, but only one is ever up at a time
     // and only while hovered, so they are left to use the inset above rather
     // than pushing every route smaller to reserve room they rarely need.
-    const pinHeight = PIN_WIDTH_RATIO * imgWidth * PIN_ASPECT + ICON_GAP_PX;
+    const pinHeight =
+      pinWidthRatio(breakpoint) * imgWidth * PIN_ASPECT + ICON_GAP_PX;
     const fitY = contentY - pinHeight;
     const fitH = contentH + pinHeight;
 
@@ -1233,6 +1229,7 @@ function MapView({ intro = "done" }) {
             )}
             {shownDistances === route.label && (
               <RouteDistances
+                pinWidthRatio={pinWidthRatio(breakpoint)}
                 route={route}
                 segments={SEGMENTS}
                 legs={LEGS}
@@ -1354,8 +1351,21 @@ function MapView({ intro = "done" }) {
                     onMouseLeave={() => setFocusItem(null)}
                     onClick={() => handlePinSelect(site, i + 1)}
                   >
-                    <span className="route-site-num">{i + 1}.</span>
-                    <span className="route-site-name">{site.name}</span>
+                    <span className="route-site-num">
+                      <span className="route-site-label">{i + 1}.</span>
+                      <span className="route-site-sizer" aria-hidden="true">
+                        {i + 1}.
+                      </span>
+                    </span>
+                    {/* the name twice in one grid cell: an invisible bold copy
+                        holds the space, so bolding the visible one can't
+                        widen (or re-wrap) the list and jolt the panel */}
+                    <span className="route-site-name">
+                      <span className="route-site-label">{site.name}</span>
+                      <span className="route-site-sizer" aria-hidden="true">
+                        {site.name}
+                      </span>
+                    </span>
                   </li>
                 );
               })}

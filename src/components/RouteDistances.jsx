@@ -1,3 +1,5 @@
+import { PIN_ASPECT } from "./pinGeometry";
+
 // the artwork's own pixel size - pin fractions map straight onto it
 const ART_W = 977;
 const ART_H = 648;
@@ -65,19 +67,20 @@ function arcLength(points) {
 }
 
 // a pin balloon hangs above its dot, so it occupies a known box that the
-// labels have to keep out of - these must track .map-pin's width and aspect
-const PIN_W = 0.04 * ART_W;
-const PIN_H = PIN_W * (178 / 80);
+// labels have to keep out of - sized from the shared pin geometry
 
 const overlaps = (a, b) =>
   a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
 
-const pinBox = (pin) => ({
-  x1: pin[0] * ART_W - PIN_W / 2,
-  x2: pin[0] * ART_W + PIN_W / 2,
-  y1: pin[1] * ART_H - PIN_H,
-  y2: pin[1] * ART_H,
-});
+const pinBox = (pin, widthRatio) => {
+  const w = widthRatio * ART_W;
+  return {
+    x1: pin[0] * ART_W - w / 2,
+    x2: pin[0] * ART_W + w / 2,
+    y1: pin[1] * ART_H - w * PIN_ASPECT,
+    y2: pin[1] * ART_H,
+  };
+};
 
 // the ground a label covers: the pill itself plus the tick dropping to the leg
 const labelBox = (anchor, pillX, pillW) => ({
@@ -136,6 +139,7 @@ function labelPlacementOf(points, pinBoxes, pillW) {
  * that segment's details.
  */
 function RouteDistances({
+  pinWidthRatio,
   route,
   segments,
   legs,
@@ -157,7 +161,7 @@ function RouteDistances({
 
   const pinBoxes = route.sites
     .filter((site) => site.pin)
-    .map((site) => pinBox(site.pin));
+    .map((site) => pinBox(site.pin, pinWidthRatio));
 
   const drawn = [];
   for (let i = 0; i < route.sites.length - 1; i++) {

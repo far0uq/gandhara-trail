@@ -248,7 +248,7 @@
 .map-distance {
   cursor: pointer;
   pointer-events: auto;
-  transition: opacity 0.18s ease;
+  transition: color 0.18s ease;
 }
 
 /* hovering one leg pushes the rest back so it reads on its own */
@@ -294,28 +294,74 @@
   pointer-events: none;
 }
 
-/* PIN_WIDTH_RATIO in MapView.jsx must match this width. The button is only
-   as wide as the badge itself so its click target stays tight - the icon is
-   wider, but hangs out of the box rather than padding it out. */
+/* sizes are in cqw - percent of this pin layer's width, i.e. of the artwork -
+   so pins and cards stay locked to the map at any zoom. --pin-w must match
+   PIN_WIDTH_RATIO in pinGeometry.js, and the card multiples CARD_SCALE and
+   CARD_GAP in RoutePins.jsx. */
+.map-pins {
+  --pin-w: 2.6cqw;
+  --card-w: calc(var(--pin-w) * 5);
+  --card-gap: calc(var(--pin-w) * 0.3);
+  --pin-paper: #fcfae9;
+  container-type: inline-size;
+}
+
+@media (max-width: 1024px) {
+  .map-pins {
+    --pin-w: 3cqw;
+  }
+}
+
+@media (max-width: 767px) {
+  .map-pins {
+    --pin-w: 4cqw;
+  }
+}
+
+.map-pin-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* The button is only as wide as the badge itself so its click target stays
+   tight - the card is wider, but hangs out of the box rather than padding it
+   out. */
 .map-pin {
   color: var(--ink);
   position: absolute;
-  width: 4%;
+  width: var(--pin-w);
   border: none;
   background: none;
   cursor: pointer;
   padding: 0;
-  /* only the badge sits in normal flow - the icon floats above it out of
-     flow - so the anchor still lands on the stem tip exactly as before */
+  /* only the badge sits in normal flow - the card floats out of flow - so
+     the anchor lands on the stem tip, right on the site's dot */
   transform: translate(-50%, -100%);
   transform-origin: 50% 100%;
   pointer-events: auto;
   transition: opacity 0.18s ease;
 }
 
-/* focusing one pin pushes the rest back, matching the distance legs */
+/* an invisible margin around the badge that counts as hovering it, so the
+   card doesn't flicker on and off at the edge of a small pin. It reaches up
+   past the card's gap, so moving from the pin onto its card never drops
+   the hover. */
+.map-pin::before {
+  content: "";
+  position: absolute;
+  top: -28%;
+  right: -45%;
+  bottom: -6%;
+  left: -45%;
+}
+
+/* focusing one pin pushes the rest back by fading their ink toward the
+   paper. The balloon stays solid paper - turning the whole pin see-through
+   let the route's colour wash through it */
 .map-pin.is-dimmed {
-  opacity: 0.22;
+  color: color-mix(in srgb, var(--ink) 32%, var(--pin-paper));
 }
 
 .map-pin-drop {
@@ -335,90 +381,221 @@
   overflow: visible;
 }
 
-/* the location icon: hidden until this pin (or its row in the site list, or
-   its overlay being open, all of which drive the same focus state) is in
-   focus, then it simply fades in and back out */
-@keyframes map-pin-icon-in {
+/* at rest: a paper balloon with an ink ring. In focus it fills solid ink
+   with the number knocked out, so focus reads at a glance */
+.map-pin-balloon {
+  fill: var(--pin-paper);
+  stroke: currentColor;
+  stroke-width: 5;
+  transition: fill 0.2s ease;
+}
+
+.map-pin-stem {
+  fill: currentColor;
+}
+
+.map-pin-number {
+  fill: currentColor;
+  transition: fill 0.2s ease;
+}
+
+.map-pin.is-focused .map-pin-balloon,
+.map-pin:hover .map-pin-balloon {
+  fill: currentColor;
+}
+
+.map-pin.is-focused .map-pin-number,
+.map-pin:hover .map-pin-number {
+  fill: var(--pin-paper);
+}
+
+/* and a hovered pin lifts over its neighbouring pins too */
+.map-pin:hover,
+.map-pin.is-focused {
+  z-index: 1;
+}
+
+.map-pin:hover svg {
+  filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--ink) 30%, transparent));
+}
+
+/* ---------- location card ---------- */
+
+/* springs out of the badge: starts small and tucked toward the pin, then
+   settles with a little overshoot. Individual scale/translate so the
+   placement transform underneath is left alone. */
+@keyframes map-pin-card-in {
   from {
     opacity: 0;
+    scale: 0.88;
+    translate: var(--card-from, 0 8px);
   }
   to {
     opacity: 1;
+    scale: 1;
+    translate: 0 0;
   }
 }
 
-/* its own keyframes rather than map-pin-icon-in in reverse - same reason
-   map-pin-lift is separate from map-pin-drop: an animation only replays when
-   its name actually changes, so the exit needs a name of its own */
-@keyframes map-pin-icon-out {
+/* its own keyframes rather than the entrance in reverse - an animation only
+   replays when its name actually changes, so the exit needs a name of its
+   own (the same reason map-pin-lift is separate from map-pin-drop) */
+@keyframes map-pin-card-out {
   from {
     opacity: 1;
+    scale: 1;
+    translate: 0 0;
   }
   to {
     opacity: 0;
+    scale: 0.94;
+    translate: var(--card-from, 0 8px);
   }
 }
 
-/* ICON_SCALE in RoutePins.jsx must match this width */
-.map-pin-icon {
+.map-pin-card {
   position: absolute;
   bottom: 100%;
   left: 50%;
   display: block;
-  /* deliberately far wider than the button it hangs off - the artwork needs
-     the size to be legible, and it overflows rather than widening the pin's
-     click target. Sits in the frame's top inset, which is empty. */
-  width: 380%;
-  height: auto;
-  margin-bottom: 2px;
-  pointer-events: none;
+  box-sizing: border-box;
+  width: var(--card-w);
+  margin-bottom: var(--card-gap);
+  padding: calc(var(--card-w) * 0.06);
+  border: max(1px, calc(var(--card-w) * 0.008)) solid
+    color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: calc(var(--card-w) * 0.07);
+  background: var(--pin-paper);
+  box-shadow:
+    0 calc(var(--card-w) * 0.03) calc(var(--card-w) * 0.09)
+      color-mix(in srgb, var(--ink) 18%, transparent),
+    0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent);
+  /* hoverable: it lives inside the pin's button, so resting on the card
+     keeps its pin in focus, and clicking it opens the site like the pin */
+  pointer-events: auto;
   transform: translateX(-50%);
-  animation: map-pin-icon-in 0.25s ease both;
+  transform-origin: 50% 100%;
+  animation: map-pin-card-in 0.32s cubic-bezier(0.34, 1.45, 0.64, 1) both;
 }
 
-/* no room above: hangs off the pin's tip instead of being cut off */
-.map-pin-icon.is-below {
+/* ICON_EXIT_MS in RoutePins.jsx must match this duration, so the card stays
+   mounted for exactly as long as this needs to finish */
+.map-pin-card.is-leaving {
+  pointer-events: none;
+  animation: map-pin-card-out 0.25s ease both;
+}
+
+/* bridges the gap between the card and its pin on every side, whichever
+   side the card opened on */
+.map-pin-card::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--card-gap) - 4px);
+  z-index: -1;
+}
+
+/* the little pointer that ties the card to its pin: a rotated square with
+   the card's own paper and border, half tucked under the card */
+.map-pin-card::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: calc(var(--card-w) * 0.07);
+  height: calc(var(--card-w) * 0.07);
+  border: inherit;
+  border-top: none;
+  border-left: none;
+  background: var(--pin-paper);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.map-pin-card-art {
+  display: block;
+  aspect-ratio: 1;
+}
+
+.map-pin-card-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.map-pin-card-name {
+  display: -webkit-box;
+  margin-top: calc(var(--card-w) * 0.05);
+  overflow: hidden;
+  color: var(--ink);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: calc(var(--card-w) * 0.068);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* no room above: hangs off the pin's tip instead */
+.map-pin-card.is-below {
+  --card-from: 0 -8px;
   top: 100%;
   bottom: auto;
-  margin-top: 2px;
+  margin-top: var(--card-gap);
   margin-bottom: 0;
+  transform-origin: 50% 0;
 }
 
-/* a crowded pin can put its icon beside the badge instead, level with the
-   balloon's head rather than its stem */
-.map-pin-icon.is-right,
-.map-pin-icon.is-left {
-  top: 22.5%;
+.map-pin-card.is-below::after {
+  top: 0;
+  transform: translate(-50%, -50%) rotate(225deg);
+}
+
+/* a crowded pin can put its card beside the badge instead, level with the
+   balloon's head rather than its stem (PIN_HEAD_CENTRE in pinGeometry.js) */
+.map-pin-card.is-right,
+.map-pin-card.is-left {
+  top: 25.66%;
   bottom: auto;
   margin-bottom: 0;
   transform: translateY(-50%);
 }
 
-.map-pin-icon.is-right {
+.map-pin-card.is-right {
+  --card-from: -8px 0;
   left: 100%;
-  margin-left: 8px;
+  margin-left: var(--card-gap);
+  transform-origin: 0 50%;
 }
 
-.map-pin-icon.is-left {
+.map-pin-card.is-right::after {
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%) rotate(135deg);
+}
+
+.map-pin-card.is-left {
+  --card-from: 8px 0;
   right: 100%;
   left: auto;
-  margin-right: 8px;
+  margin-right: var(--card-gap);
+  transform-origin: 100% 50%;
 }
 
-/* ICON_EXIT_MS in RoutePins.jsx must match this duration, so the icon stays
-   mounted for exactly as long as this needs to finish */
-.map-pin-icon.is-leaving {
-  animation: map-pin-icon-out 0.25s ease both;
+.map-pin-card.is-left::after {
+  top: 50%;
+  left: 100%;
+  transform: translate(-50%, -50%) rotate(-45deg);
 }
 
-/* and a hovered pin lifts over its neighbouring pins too */
-.map-pin:hover {
-  z-index: 1;
-}
-
-.map-pin:hover .map-pin-icon,
-.map-pin:hover svg {
-  filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--ink) 35%, transparent));
+@media (prefers-reduced-motion: reduce) {
+  .map-pin-card,
+  .map-pin-card.is-leaving {
+    animation-duration: 0.15s;
+    animation-timing-function: ease;
+  }
 }
 
 /* ---------- route focus view ---------- */
@@ -589,7 +766,24 @@
   opacity: 1;
 }
 
+.route-site-name {
+  display: inline-grid;
+  align-items: start;
+}
+
+.route-site-label,
+.route-site-sizer {
+  grid-area: 1 / 1;
+}
+
+.route-site-sizer {
+  font-weight: 700;
+  visibility: hidden;
+}
+
+/* the number gets the same two-copy treatment */
 .route-site-num {
+  display: inline-grid;
   flex-shrink: 0;
   opacity: 0.75;
   transition: opacity 0.2s ease;
