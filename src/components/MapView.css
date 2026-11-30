@@ -248,12 +248,33 @@
 .map-distance {
   cursor: pointer;
   pointer-events: auto;
-  transition: color 0.18s ease;
+  transition:
+    color 0.18s ease,
+    opacity 0.2s ease;
 }
 
-/* hovering one leg pushes the rest back so it reads on its own */
+/* a focused leg keeps only its two end pins. Hidden pins also stop taking
+   the pointer, so nothing invisible can light up under it */
+.map-pin.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.map-distance {
+  transition:
+    color 0.18s ease,
+    opacity 0.2s ease;
+}
+
+/* a focused pin pushes the legs back */
 .map-distance.is-dimmed {
   opacity: 0.22;
+}
+
+/* a focused leg clears every other leg and label away entirely. Still
+   hoverable, so sliding from one leg onto the next keeps working */
+.map-distance.is-hidden {
+  opacity: 0;
 }
 
 /* ---------- location pins ---------- */

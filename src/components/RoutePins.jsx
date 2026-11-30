@@ -142,7 +142,15 @@ function DuotoneFilter() {
  * site list, or its overlay is the one currently open - then it springs out
  * of the badge, and tucks back in once none of that is true any more.
  */
-function LocationPin({ site, index, dimmed, focused, onFocus, onSelect }) {
+function LocationPin({
+  site,
+  index,
+  dimmed,
+  hidden,
+  focused,
+  onFocus,
+  onSelect,
+}) {
   const [icon, iconLeaving] = useExitTransition(
     focused && site.icon ? site.icon : null,
     ICON_EXIT_MS,
@@ -212,7 +220,7 @@ function LocationPin({ site, index, dimmed, focused, onFocus, onSelect }) {
     <button
       ref={buttonRef}
       type="button"
-      className={`map-pin${dimmed ? " is-dimmed" : ""}${
+      className={`map-pin${hidden ? " is-hidden" : dimmed ? " is-dimmed" : ""}${
         focused ? " is-focused" : ""
       }`}
       style={{
@@ -347,6 +355,8 @@ function RoutePins({
         : focus.index === index,
     );
 
+  const legFocused = focusItems.some((focus) => focus.type === "segment");
+
   return (
     <div className={`map-pins${isExiting ? " is-exiting" : ""}`}>
       <DuotoneFilter />
@@ -357,6 +367,8 @@ function RoutePins({
             site={site}
             index={i}
             dimmed={focusItems.length > 0 && !matches(focusItems, i)}
+            // a leg in focus keeps only its two end pins on the map
+            hidden={legFocused && !matches(focusItems, i)}
             focused={settled && matches(iconFocusItems, i)}
             onFocus={onFocus}
             onSelect={onSelect}

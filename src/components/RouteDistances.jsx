@@ -151,12 +151,16 @@ function RouteDistances({
 }) {
   // a leg's line and its label live in separate groups so the labels can all
   // paint last, which rules out :hover for this
-  const dimmed = (index) => {
-    if (!focusItems.length) return false;
-    // a pin in focus covers no leg, so every leg falls back
-    return !focusItems.some(
+  // a leg in focus hides every other leg and label outright, so it reads on
+  // its own; a pin in focus covers no leg, so every leg just falls back
+  const legFocused = focusItems.some((focus) => focus.type === "segment");
+  const covered = (index) =>
+    focusItems.some(
       (focus) => focus.type === "segment" && focus.index === index,
     );
+  const legState = (index) => {
+    if (!focusItems.length || covered(index)) return "";
+    return legFocused ? " is-hidden" : " is-dimmed";
   };
 
   const pinBoxes = route.sites
@@ -206,7 +210,7 @@ function RouteDistances({
         return (
           <g
             key={key}
-            className={`map-distance${dimmed(index) ? " is-dimmed" : ""}`}
+            className={`map-distance${legState(index)}`}
             onMouseEnter={() => onFocus({ type: "segment", index })}
             onMouseLeave={() => onFocus(null)}
             onMouseDown={(e) => e.stopPropagation()}
@@ -247,7 +251,7 @@ function RouteDistances({
         return (
           <g
             key={key}
-            className={`map-distance${dimmed(index) ? " is-dimmed" : ""}`}
+            className={`map-distance${legState(index)}`}
             onMouseEnter={() => onFocus({ type: "segment", index })}
             onMouseLeave={() => onFocus(null)}
             onMouseDown={(e) => e.stopPropagation()}
