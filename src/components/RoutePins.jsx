@@ -5,7 +5,7 @@ import { DUOTONE_ID, trimIcon, trimmed, trimmedIconSrc } from "./pinIcons";
 
 // must match map-pin-card-out's duration in MapView.css, so the card stays
 // mounted for exactly as long as its exit needs to finish
-const ICON_EXIT_MS = 250;
+const ICON_EXIT_MS = 160;
 
 // the card's width, its gap from the badge and its height, all as multiples
 // of the badge's width - must match --card-w and --card-gap in MapView.css.
