@@ -474,23 +474,18 @@
   }
 }
 
+/* No box: the drawing floats free over a soft halo of paper, its edges
+   feathered into the map like a vignette printed on the page, with the
+   site's name in a small ink label beneath that points down at the pin. */
 .map-pin-card {
   position: absolute;
   bottom: 100%;
   left: 50%;
-  display: block;
-  box-sizing: border-box;
+  display: flex;
   width: var(--card-w);
   margin-bottom: var(--card-gap);
-  padding: calc(var(--card-w) * 0.06);
-  border: max(1px, calc(var(--card-w) * 0.008)) solid
-    color-mix(in srgb, var(--ink) 30%, transparent);
-  border-radius: calc(var(--card-w) * 0.07);
-  background: var(--pin-paper);
-  box-shadow:
-    0 calc(var(--card-w) * 0.03) calc(var(--card-w) * 0.09)
-      color-mix(in srgb, var(--ink) 18%, transparent),
-    0 1px 2px color-mix(in srgb, var(--ink) 10%, transparent);
+  flex-direction: column;
+  align-items: center;
   /* hoverable: it lives inside the pin's button, so resting on the card
      keeps its pin in focus, and clicking it opens the site like the pin */
   pointer-events: auto;
@@ -515,25 +510,19 @@
   z-index: -1;
 }
 
-/* the little pointer that ties the card to its pin: a rotated square with
-   the card's own paper and border, half tucked under the card */
-.map-pin-card::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  width: calc(var(--card-w) * 0.07);
-  height: calc(var(--card-w) * 0.07);
-  border: inherit;
-  border-top: none;
-  border-left: none;
-  background: var(--pin-paper);
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
+/* the paper halo lifts the drawing off the route and the map's own
+   doodles; the mask feathers the drawing's edges into it, which also
+   softens the few drawings that came with a rectangular backdrop */
 .map-pin-card-art {
   display: block;
+  width: 100%;
   aspect-ratio: 1;
+  background: radial-gradient(
+    closest-side,
+    var(--pin-paper) 55%,
+    color-mix(in srgb, var(--pin-paper) 70%, transparent) 78%,
+    transparent 100%
+  );
 }
 
 .map-pin-card-art img {
@@ -541,47 +530,90 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  -webkit-mask-image: radial-gradient(
+    closest-side,
+    #000 66%,
+    rgba(0, 0, 0, 0.6) 84%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    #000 66%,
+    rgba(0, 0, 0, 0.6) 84%,
+    transparent 100%
+  );
 }
 
 .map-pin-card-name {
+  position: relative;
   display: -webkit-box;
-  margin-top: calc(var(--card-w) * 0.05);
+  max-width: 100%;
+  margin-top: calc(var(--card-w) * -0.04);
   overflow: hidden;
-  color: var(--ink);
+  box-sizing: border-box;
+  padding: calc(var(--card-w) * 0.028) calc(var(--card-w) * 0.065);
+  border-radius: calc(var(--card-w) * 0.2);
+  background: var(--ink);
+  box-shadow: 0 calc(var(--card-w) * 0.02) calc(var(--card-w) * 0.06)
+    color-mix(in srgb, var(--ink) 25%, transparent);
+  color: var(--pin-paper);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: calc(var(--card-w) * 0.068);
+  font-size: calc(var(--card-w) * 0.062);
   font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
   text-align: center;
   text-wrap: balance;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-/* no room above: hangs off the pin's tip instead */
+/* the label's pointer: a small ink notch under it, aimed at the pin */
+.map-pin-card::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-top: calc(var(--card-w) * 0.035) solid var(--ink);
+  border-right: calc(var(--card-w) * 0.035) solid transparent;
+  border-left: calc(var(--card-w) * 0.035) solid transparent;
+}
+
+/* no room above: hangs off the pin's tip instead, label first so it stays
+   next to the pin, notch pointing up */
 .map-pin-card.is-below {
   --card-from: 0 -8px;
   top: 100%;
   bottom: auto;
   margin-top: var(--card-gap);
   margin-bottom: 0;
+  flex-direction: column-reverse;
   transform-origin: 50% 0;
 }
 
+.map-pin-card.is-below .map-pin-card-name {
+  margin-top: 0;
+  margin-bottom: calc(var(--card-w) * -0.04);
+}
+
 .map-pin-card.is-below::after {
-  top: 0;
-  transform: translate(-50%, -50%) rotate(225deg);
+  border-top: none;
+  border-bottom: calc(var(--card-w) * 0.035) solid var(--ink);
 }
 
 /* a crowded pin can put its card beside the badge instead, level with the
-   balloon's head rather than its stem (PIN_HEAD_CENTRE in pinGeometry.js) */
+   balloon's head rather than its stem (PIN_HEAD_CENTRE in pinGeometry.js).
+   No notch here: the label sits under the drawing, not beside the pin. */
 .map-pin-card.is-right,
 .map-pin-card.is-left {
   top: 25.66%;
   bottom: auto;
   margin-bottom: 0;
   transform: translateY(-50%);
+}
+
+.map-pin-card.is-right::after,
+.map-pin-card.is-left::after {
+  display: none;
 }
 
 .map-pin-card.is-right {
@@ -591,24 +623,12 @@
   transform-origin: 0 50%;
 }
 
-.map-pin-card.is-right::after {
-  top: 50%;
-  left: 0;
-  transform: translate(-50%, -50%) rotate(135deg);
-}
-
 .map-pin-card.is-left {
   --card-from: 8px 0;
   right: 100%;
   left: auto;
   margin-right: var(--card-gap);
   transform-origin: 100% 50%;
-}
-
-.map-pin-card.is-left::after {
-  top: 50%;
-  left: 100%;
-  transform: translate(-50%, -50%) rotate(-45deg);
 }
 
 @media (prefers-reduced-motion: reduce) {

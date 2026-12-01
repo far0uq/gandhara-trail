@@ -273,31 +273,41 @@
   display: none;
 }
 
-/* paused: the map behind the tour - routes, pins and the warm glow - drains
-   of colour and dims a touch, so the whole scene reads as stopped. Filters
-   on the layers themselves rather than a backdrop-filter overlay, which the
-   tour's own fade-in animation cuts off from what's behind it. */
-.map-view .map-paths,
+/* paused: everything turns black and white except the route itself and
+   the passage, so the story is the one thing still in colour.
+   - the paper and its drawings (the map-view's own background) go grey
+     through a backdrop-filter on a layer just above them and below the
+     routes. It lives on the map-view rather than inside the tour, whose
+     fade-in would cut a backdrop-filter off from what's behind it.
+   - the pins and the warm glow are filtered directly. */
+.map-view::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  -webkit-backdrop-filter: grayscale(0);
+  backdrop-filter: grayscale(0);
+  transition:
+    backdrop-filter 0.6s ease,
+    -webkit-backdrop-filter 0.6s ease;
+}
+
+.map-view:has(.cinematic.is-paused)::before {
+  -webkit-backdrop-filter: grayscale(1);
+  backdrop-filter: grayscale(1);
+}
+
+.map-view .map-pins,
 .map-view::after {
   transition:
-    transform 0.85s cubic-bezier(0.65, 0, 0.35, 1),
     filter 0.6s ease,
     opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.map-view:has(.cinematic.is-paused) .map-paths,
+.map-view:has(.cinematic.is-paused) .map-pins,
 .map-view:has(.cinematic.is-paused)::after {
-  filter: saturate(0.12) brightness(0.97);
-}
-
-/* the passage text eases back too, leaving the controls as the brightest
-   thing on screen */
-.cinematic-stage {
-  transition: opacity 0.6s ease;
-}
-
-.cinematic.is-paused .cinematic-stage {
-  opacity: 0.7;
+  filter: grayscale(1);
 }
 
 /* ---------- paused label ---------- */
@@ -393,8 +403,10 @@
   animation-play-state: paused;
 }
 
-.cinematic.is-paused .cinematic-sand {
-  filter: saturate(0.12);
+.cinematic.is-paused .cinematic-sand,
+.cinematic.is-paused .cinematic-timer,
+.cinematic.is-paused .cinematic-progress {
+  filter: grayscale(1);
 }
 
 /* ---------- timer ring (top left, where the header usually sits) ---------- */
