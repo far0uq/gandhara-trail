@@ -99,6 +99,21 @@
   padding: 7px 16px;
 }
 
+/* out of the way while the tour plays: it only fades up when the mouse
+   moves (or when repeated clicks nudge it), and is never fully loud */
+.cinematic-hint {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.cinematic-hint.is-shown {
+  opacity: 0.6;
+}
+
+.cinematic-hint.is-nudged {
+  opacity: 1;
+}
+
 .cinematic-hint.is-nudged {
   animation: cinematic-nudge 2s cubic-bezier(0.33, 1, 0.68, 1) both;
 }
@@ -283,6 +298,103 @@
 
 .cinematic.is-paused .cinematic-stage {
   opacity: 0.7;
+}
+
+/* ---------- paused label ---------- */
+
+.cinematic-paused-label {
+  position: absolute;
+  bottom: 40px;
+  left: 44px;
+  color: color-mix(in srgb, var(--ink) 25%, #8a8580);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.cinematic-paused-label:not(:empty) {
+  animation: cinematic-caption-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---------- sand vignette ---------- */
+
+/* Two oversized layers turning slowly in opposite directions - soft bands of
+   the route's colour, and a fine grain over them - masked so they only
+   show toward the edges of the frame. Together they read as sand drifting
+   around the map. */
+.cinematic-sand {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(
+    ellipse 70% 68% at 50% 52%,
+    transparent 40%,
+    rgba(0, 0, 0, 0.55) 72%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 70% 68% at 50% 52%,
+    transparent 40%,
+    rgba(0, 0, 0, 0.55) 72%,
+    #000 100%
+  );
+  transition: filter 0.6s ease;
+}
+
+.cinematic-sand::before,
+.cinematic-sand::after {
+  content: "";
+  position: absolute;
+  /* square and large enough that rotating it never shows a corner */
+  top: 50%;
+  left: 50%;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax 0 0 -80vmax;
+  will-change: transform;
+}
+
+@keyframes cinematic-sand-swirl {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.cinematic-sand::before {
+  background: conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--route-accent, #e3a94a) 34%, transparent),
+    color-mix(in srgb, var(--route-accent, #e3a94a) 10%, transparent) 12%,
+    color-mix(in srgb, var(--route-accent, #e3a94a) 40%, transparent) 26%,
+    color-mix(in srgb, var(--route-accent, #e3a94a) 8%, transparent) 41%,
+    color-mix(in srgb, var(--route-accent, #e3a94a) 30%, transparent) 58%,
+    color-mix(in srgb, var(--route-accent, #e3a94a) 12%, transparent) 73%,
+    color-mix(in srgb, var(--route-accent, #e3a94a) 38%, transparent) 88%,
+    color-mix(in srgb, var(--route-accent, #e3a94a) 34%, transparent)
+  );
+  filter: blur(40px);
+  animation: cinematic-sand-swirl 80s linear infinite;
+}
+
+.cinematic-sand::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.27 0 0 0 0 0.1 0 0 0 0.9 -0.32'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  opacity: 0.55;
+  animation: cinematic-sand-swirl 140s linear infinite reverse;
+}
+
+/* paused: the sand stops where it is and greys with the rest of the map */
+.cinematic.is-paused .cinematic-sand::before,
+.cinematic.is-paused .cinematic-sand::after {
+  animation-play-state: paused;
+}
+
+.cinematic.is-paused .cinematic-sand {
+  filter: saturate(0.12);
 }
 
 /* ---------- timer ring (top left, where the header usually sits) ---------- */
@@ -531,6 +643,14 @@
     font-size: 13px;
   }
 
+  /* beside the ring, which takes the corner on a phone */
+  .cinematic-paused-label {
+    bottom: auto;
+    top: 20px;
+    left: 20px;
+    font-size: 14px;
+  }
+
   .cinematic-stage {
     top: 7%;
     width: 90%;
@@ -560,6 +680,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cinematic-sand::before,
+  .cinematic-sand::after {
+    animation: none;
+  }
+
   .cinematic-caption,
   .cinematic-caption .cinematic-text,
   .cinematic-caption.is-out {

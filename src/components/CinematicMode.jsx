@@ -18,6 +18,11 @@ const NUDGE_AFTER_CLICKS = 4;
 const CLICK_WINDOW_MS = 1400;
 const NUDGE_MS = 2000;
 
+// the exit hint keeps out of the way: it shows for a moment when the tour
+// starts and whenever the mouse moves, then fades once the mouse is still
+const HINT_INTRO_MS = 2600;
+const HINT_IDLE_MS = 1800;
+
 // the top-left timer ring: radius in its 48-unit viewBox, and circumference
 const RING_R = 21;
 const RING_C = 2 * Math.PI * RING_R;
@@ -70,6 +75,23 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
   const [phase, setPhase] = useState("in"); // "in" | "out"
   const [paused, setPaused] = useState(false);
   const [nudged, setNudged] = useState(false);
+  const [hintShown, setHintShown] = useState(true);
+
+  useEffect(() => {
+    let timer = setTimeout(() => setHintShown(false), HINT_INTRO_MS);
+    const onMove = (e) => {
+      // touch screens never show the hint, so taps shouldn't wake it
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      setHintShown(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setHintShown(false), HINT_IDLE_MS);
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointermove", onMove);
+    };
+  }, []);
   const fillRefs = useRef([]);
   const ringRef = useRef(null);
   const clicks = useRef({ count: 0, reset: null, clear: null });
@@ -228,6 +250,13 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
       }`}
       onClick={handleStageClick}
     >
+      {/* drifting sand at the edges of the frame, under everything else */}
+      <div className="cinematic-sand" aria-hidden="true" />
+
+      <span className="cinematic-paused-label" aria-live="polite">
+        {paused ? "Paused" : ""}
+      </span>
+
       {/* the current passage's clock: the ring fills as it's read, with
           where you are in the tour inside it */}
       <div className="cinematic-timer" aria-hidden="true">
@@ -249,7 +278,11 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
         </span>
       </div>
 
-      <div className={`cinematic-hint${nudged ? " is-nudged" : ""}`}>
+      <div
+        className={`cinematic-hint${nudged ? " is-nudged" : ""}${
+          hintShown || nudged ? " is-shown" : ""
+        }`}
+      >
         <span className="route-hint">
           <span className="route-hint-key">[X]</span> - Exit Cinematic Tour
         </span>
