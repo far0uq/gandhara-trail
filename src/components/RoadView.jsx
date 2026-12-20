@@ -69,6 +69,7 @@ function RoadView({
     () => ({
       travelTo: travel.goToStop,
       travelToStart: () => travel.travelTo(road.min),
+      step: travel.stepTo,
       nudge: travel.nudge,
     }),
     [travel, road],

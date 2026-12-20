@@ -335,6 +335,7 @@ function MapView({ intro = "done" }) {
         onHoverRoute={setHoveredRoute}
         onPickRoute={openRoute}
         onPickStop={(i) => roadRef.current?.travelTo(i)}
+        onStep={(dir) => roadRef.current?.step(dir)}
         onExpand={closeRoute}
       />
 

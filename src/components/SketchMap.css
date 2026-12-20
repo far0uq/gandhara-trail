@@ -211,6 +211,37 @@
   outline-offset: 1px;
 }
 
+/* phones only */
+.sketch-step {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  display: none;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  translate: 0 -50%;
+}
+
+.sketch-step.is-next {
+  right: auto;
+  left: 100%;
+}
+
+.sketch-step svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2.4;
+}
+
 /* where you are: a ring of paper round a dot of ink */
 .sketch-marker {
   position: absolute;
@@ -227,9 +258,9 @@
 }
 
 @media (max-width: 767px) {
-  /* a strip across the top, with the way back at its end */
+  /* a strip across the top: back, the map, on, and the way out */
   .sketch-expand {
-    right: -96px;
+    right: -134px;
     font-size: 25px;
   }
 
@@ -243,12 +274,11 @@
   }
 
   .sketch-stop {
-    width: 44px;
-    height: 44px;
+    pointer-events: none;
   }
 
-  .sketch-stop span {
-    display: none;
+  .sketch-step {
+    display: grid;
   }
 }
 

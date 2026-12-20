@@ -24,7 +24,7 @@ const LETTER = 0.4;
 
 /** The corner's box: bottom left, or a strip across the top on a phone. */
 function cornerBox(breakpoint, w, h) {
-  if (breakpoint === "mobile") return { x: 6, y: 4, w: w - 104, h: 76, pad: 16 };
+  if (breakpoint === "mobile") return { x: 52, y: 4, w: w - 192, h: 72, pad: 11 };
   const size = { w: 240, h: 150, pad: 16 };
   return { x: 26, y: h - size.h - 22, ...size };
 }
@@ -45,6 +45,7 @@ function SketchMap({
   onHoverRoute,
   onPickRoute,
   onPickStop,
+  onStep,
   onExpand,
 }) {
   const boxRef = useRef(null);
@@ -211,6 +212,20 @@ function SketchMap({
               </button>
             );
           })}
+          {/* a phone's dots sit too close together to tap, so it steps */}
+          {[-1, 1].map((dir) => (
+            <button
+              key={dir}
+              type="button"
+              className={`sketch-step${dir > 0 ? " is-next" : ""}`}
+              aria-label={dir > 0 ? "Next stop" : "Previous stop"}
+              onClick={() => onStep(dir)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={dir > 0 ? "M8.4 4.6C11 7.4 13.6 9.6 16 12.2 13.4 14.4 11 17 8.6 19.4" : "M15.6 4.6C13 7.4 10.4 9.6 8 12.2 10.6 14.4 13 17 15.4 19.4"} />
+              </svg>
+            </button>
+          ))}
           <div ref={markerRef} className="sketch-marker" />
         </div>
       )}

@@ -65,12 +65,14 @@ export default function useTravel({ road, stageRef, locked }) {
       return pos.current;
     };
     const goToStop = (index) => travelTo(road.stops[index].s - LOOK);
+    /** To the next stop in a direction, counting from where it's headed. */
+    const stepTo = (dir) => goToStop(neighbourStop(road, target.current, dir));
     const stopTrip = () => {
       if (!trip.current) return;
       trip.current = null;
       target.current = pos.current;
     };
-    return { pos, dragged, travelTo, goToStop, nudge, step, stopTrip };
+    return { pos, dragged, travelTo, goToStop, stepTo, nudge, step, stopTrip };
   }, [road]);
 
   useEffect(() => {
@@ -110,15 +112,13 @@ export default function useTravel({ road, stageRef, locked }) {
 
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
-      const jump = (dir) =>
-        controls.goToStop(neighbourStop(road, target.current, dir));
       const actions = {
         ArrowUp: () => controls.nudge(KEY_STEP),
         ArrowDown: () => controls.nudge(-KEY_STEP),
         PageUp: () => controls.nudge(KEY_STEP * 5),
         PageDown: () => controls.nudge(-KEY_STEP * 5),
-        ArrowRight: () => jump(1),
-        ArrowLeft: () => jump(-1),
+        ArrowRight: () => controls.stepTo(1),
+        ArrowLeft: () => controls.stepTo(-1),
         Home: () => controls.travelTo(road.min),
         End: () => controls.travelTo(road.max),
       };
