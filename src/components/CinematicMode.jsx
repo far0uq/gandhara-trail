@@ -6,7 +6,9 @@ const HOLD_BASE_MS = 2200;
 const HOLD_PER_WORD_MS = 230;
 // the old passage fades out before the next one comes in - must match
 // cinematic-caption-out in Cinematic.css
-const SWAP_MS = 380;
+const SWAP_MS = 250;
+// the words start coming in just before the road gets there
+const EARLY_MS = 350;
 // a breath after the last passage before the tour hands back
 const OUTRO_MS = 500;
 
@@ -133,12 +135,13 @@ function CinematicMode({
       callbacks.current.onTell({
         stop: siteIndex >= 0 ? siteIndex : null,
         top: caption.parentElement.offsetTop + caption.offsetHeight,
+        paused,
       });
     tell();
     const watcher = new ResizeObserver(tell);
     watcher.observe(caption);
     return () => watcher.disconnect();
-  }, [index, siteIndex]);
+  }, [index, siteIndex, paused]);
 
   /** Travel to what a passage is about, and bring its words in on arrival. */
   const arriveAt = useCallback(
@@ -147,7 +150,10 @@ function CinematicMode({
       const ms = callbacks.current.onBeat(at >= 0 ? at : null);
       setPhase("travel");
       clearTimeout(swapTimer.current);
-      swapTimer.current = setTimeout(() => setPhase("in"), ms);
+      swapTimer.current = setTimeout(
+        () => setPhase("in"),
+        Math.max(0, ms - EARLY_MS),
+      );
     },
     [beats, route],
   );
@@ -287,14 +293,11 @@ function CinematicMode({
     <div
       className={`cinematic${isExiting ? " is-exiting" : ""}${
         paused ? " is-paused" : ""
-      }${site && phase === "in" ? " is-at-site" : ""}`}
+      }${phase === "in" ? " is-telling" : ""}`}
       onClick={handleStageClick}
     >
-      {/* the vignette breathes a little brighter while a site is being told */}
-      <div className="cinematic-glow" aria-hidden="true" />
-
-      {/* drifting sand at the edges of the frame, under everything else */}
-      <div className="cinematic-sand" aria-hidden="true" />
+      {/* the edges of the page breathe, in time with the road (RoadView) */}
+      <div className="cinematic-vignette" aria-hidden="true" />
 
       <span className="cinematic-paused-label" aria-live="polite">
         {paused ? "Paused" : ""}

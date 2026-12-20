@@ -13,8 +13,8 @@ const WALK_BACK = 40;
 const APPROACH = 46;
 
 // how long the paper takes to close over the view, and to clear
-const CLOSE_MS = 380;
-const CLEAR_MS = 800;
+const CLOSE_MS = 260;
+const CLEAR_MS = 650;
 
 export const clampPos = (road, pos) => Math.max(road.min, Math.min(road.max, pos));
 
@@ -41,14 +41,14 @@ export function planTrip(road, pos, to, { quick = false } = {}) {
   const effort = road.effort(to) - road.effort(pos);
   if (effort > WALK || effort < -WALK_BACK) {
     const from = Math.max(road.min, road.atEffort(road.effort(to) - APPROACH));
-    const walkMs = from === to ? 200 : quick ? 650 : 1700;
+    const walkMs = from === to ? 200 : quick ? 650 : 1200;
     const closeMs = quick ? 180 : CLOSE_MS;
     const clearMs = quick ? 420 : CLEAR_MS;
     return { cut: true, from, to, walkMs, closeMs, clearMs, ms: closeMs + walkMs };
   }
   const walkMs = quick
     ? 300 + Math.abs(effort) * 3.5
-    : 700 + Math.abs(effort) * 14;
+    : 500 + Math.abs(effort) * 9;
   return { cut: false, from: pos, to, walkMs, clearMs: CLEAR_MS, ms: walkMs };
 }
 

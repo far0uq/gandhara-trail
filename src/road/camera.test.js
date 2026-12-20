@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROADS } from "./fixtures.js";
 import { LOOK } from "./path.js";
-import { STOP_W, besidePanel, cameraAt, lookout, panelShift, project, spotlight, toView } from "./camera.js";
+import { STOP_W, besidePanel, cameraAt, lookout, panelShift, passThrough, project, spotlight, toView } from "./camera.js";
 
 for (const { route, road } of ROADS) {
   test(`${route.label}: a halted traveller sees the stop in front, on its own side`, () => {
@@ -77,4 +77,16 @@ test("the tour's drawing stands mid-screen, clear of the words and controls", ()
     }
   const roomy = spotlight({ w: 1440, h: 900, top: 240, bottom: 780, aspect: 0.8 });
   assert.ok(Math.abs(roomy.y + roomy.h / 2 - 450) < 0.01, "dead centre when there's room");
+});
+
+test("walking on from a drawing it only grows and fades, and is gone in time", () => {
+  assert.deepEqual(passThrough(0), { grow: 1, alpha: 1 });
+  let last = passThrough(0);
+  for (let d = 1; d <= 45; d++) {
+    const now = passThrough(d);
+    assert.ok(now.grow >= last.grow && now.alpha <= last.alpha);
+    last = now;
+  }
+  // before the traveller is level with the place it stood
+  assert.equal(passThrough(LOOK - 10).alpha, 0);
 });

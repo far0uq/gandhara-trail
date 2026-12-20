@@ -323,7 +323,8 @@ function linesFor(ctx, name, room) {
 }
 
 function drawStop(pen, cam, stop, X, Z, room, named, along) {
-  const gone = along * smoothstep(9, 17, Z);
+  const { alpha = 1, grow = 1 } = stop.passed ?? {};
+  const gone = stop.passed ? alpha : along * smoothstep(9, 17, Z);
   if (gone <= 0 || Z > SEE_THINGS) return null;
   const { ctx, ink } = pen;
   const { art, name, age, glow } = stop;
@@ -337,6 +338,10 @@ function drawStop(pen, cam, stop, X, Z, room, named, along) {
     if (stop.spot > 0) {
       // the tour lifts the drawing off the roadside to the middle of the page
       const box = stop.spotAt(bh / bw);
+      box.x -= (box.w * (grow - 1)) / 2;
+      box.y -= (box.h * (grow - 1)) / 2;
+      box.w *= grow;
+      box.h *= grow;
       const mix = (from, to) => from + (to - from) * stop.spot;
       x = mix(x, box.x + box.w / 2);
       y = mix(y - h * 0.93, box.y) + stop.hover;
@@ -440,6 +445,10 @@ export function drawRoad(ctx, frame) {
   const queue = [];
   const enqueue = (item, range, draw, lift = 0) => {
     const [X, Z] = toView(cam, item.x, item.z);
+    if (lift) {
+      queue.push({ Z: Z - lift, draw: () => draw(X, Z) });
+      return;
+    }
     if (Z < 2.5 || Z > range) return;
     const halfView = (Math.max(cam.cx, w - cam.cx) / cam.focal) * Z;
     if (Math.abs(X) > halfView + 14) return;

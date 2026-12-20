@@ -47,8 +47,8 @@ test("no trip ever rushes or drags", () => {
     for (const a of road.stops)
       for (const b of road.stops) {
         const trip = planTrip(road, a.s - LOOK, b.s - LOOK);
-        assert.ok(trip.ms <= 5000, `${a.id} to ${b.id}: ${trip.ms}`);
-        if (!trip.cut) assert.ok((b.s - a.s) / (trip.ms / 1000) < 75);
+        assert.ok(trip.ms <= 3000, `${a.id} to ${b.id}: ${trip.ms}`);
+        if (!trip.cut) assert.ok((b.s - a.s) / (trip.ms / 1000) < 100);
       }
 });
 

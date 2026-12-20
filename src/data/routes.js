@@ -43,8 +43,8 @@ export const ROUTES = [
         pin: [0.809, 0.4427],
       },
     ],
-    glow:
-      "radial-gradient(50% 50% at 50% 50%, rgba(57, 23, 1, 0.00) 0%, rgba(255, 236, 181, 0.10) 76.44%, rgba(255, 236, 181, 0.20) 87.02%, rgba(255, 214, 115, 0.30) 100%)",
+    // the tour's vignette: the route's colour, muted until it sits on paper
+    vignette: "#C49A62",
   },
   {
     label: "Route#02",
@@ -93,8 +93,8 @@ export const ROUTES = [
         pin: [0.8081, 0.5425],
       },
     ],
-    glow:
-      "radial-gradient(50% 50% at 50% 50%, rgba(57, 23, 1, 0.00) 0%, rgba(255, 210, 181, 0.10) 76.44%, rgba(255, 210, 181, 0.20) 87.02%, rgba(255, 170, 115, 0.30) 100%)",
+    // the tour's vignette: the route's colour, muted until it sits on paper
+    vignette: "#CF8C62",
   },
   {
     label: "Route#03",
@@ -155,7 +155,7 @@ export const ROUTES = [
         pin: [0.7895, 0.4526],
       },
     ],
-    glow:
-      "radial-gradient(50% 50% at 50% 50%, rgba(57, 23, 1, 0.00) 0%, rgba(255, 190, 181, 0.10) 76.44%, rgba(255, 190, 181, 0.20) 87.02%, rgba(255, 128, 115, 0.30) 100%)",
+    // the tour's vignette: the route's colour, muted until it sits on paper
+    vignette: "#CB7768",
   },
 ];

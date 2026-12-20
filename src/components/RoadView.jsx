@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import useTravel, { prefersStill } from "../hooks/useTravel";
-import { besidePanel, cameraAt, clamp, smoothstep, spotlight } from "../road/camera";
+import { besidePanel, cameraAt, clamp, passThrough, smoothstep, spotlight } from "../road/camera";
 import { LOOK } from "../road/path";
 import { drawRoad } from "../road/drawRoad";
 import { roadFor } from "../road/roads";
@@ -19,11 +19,17 @@ const HIGH_UP = 40;
 // on the tour, a drawing starts for the middle of the screen this close to
 // its stop, takes this long, and then hovers very slightly
 const SPOT_REACH = 10;
-const SPOT_MS = 1100;
+const SPOT_MS = 850;
 const HOVER_PX = 5;
 const HOVER_MS = 14000;
 // what the tour's controls take up along the bottom
 const CONTROLS_H = 104;
+// on the tour the page breathes: it swells this much and sinks back. The
+// vignette in Cinematic.css keeps the same time
+const BREATH = 1.016;
+const BREATH_MS = 3400;
+// the most pixels worth redrawing every frame
+const MAX_PIXELS = 4.5e6;
 
 /** Lays a button over where something was drawn, or hides it. */
 function placeButton(button, box, viewW, viewH) {
@@ -50,8 +56,8 @@ function placeButton(button, box, viewW, viewH) {
  *
  * `panel` is the open details panel, as { left, stop }: its left edge on
  * screen, and the stop it belongs to (null for a leg). `tour` is what the
- * cinematic tour is telling, as { stop, top }: the stop's index or null, and
- * where its words end on screen.
+ * cinematic tour is telling, as { stop, top, paused }: the stop's index or
+ * null, and where its words end on screen.
  */
 function RoadView({
   ref,
@@ -112,6 +118,7 @@ function RoadView({
       glow: 0,
       spot: 0,
       raised: 0,
+      passed: null,
       hover: 0,
     }));
     let alive = true;
@@ -124,12 +131,19 @@ function RoadView({
     let w = 0;
     let h = 0;
     let resized = true;
+    // what the last drawing showed, so an unchanged view isn't drawn again
+    let drawn = "";
     // resizing clears the canvas, so it waits for the frame that redraws it
     const resize = () => {
       resized = false;
-      const density = Math.min(window.devicePixelRatio || 1, 2);
       w = Math.max(1, canvas.clientWidth);
       h = Math.max(1, canvas.clientHeight);
+      const density = Math.min(
+        window.devicePixelRatio || 1,
+        2,
+        Math.max(1, Math.sqrt(MAX_PIXELS / (w * h))),
+      );
+      drawn = "";
       canvas.width = Math.round(w * density);
       canvas.height = Math.round(h * density);
       ctx.setTransform(density, 0, 0, density, 0, 0);
@@ -140,6 +154,8 @@ function RoadView({
     watcher.observe(canvas);
 
     let last = performance.now();
+    // runs the shimmer and the hovering, and stops while the tour is paused
+    let clock = 0;
     let altitude = prefersStill() ? 0 : HIGH_UP;
     let shift = 0;
     let zoom = 1;
@@ -158,6 +174,7 @@ function RoadView({
       if (resized) resize();
       const { panel: open, leaving: rising, drop: lower, tour: told, onTravel: report } = live.current;
       const still = prefersStill();
+      if (!told?.paused) clock += dt * 1000;
       const glide = (from, to) => (still ? to : ease(from, to, dt));
 
       const pos = travel.step(dt);
@@ -184,14 +201,37 @@ function RoadView({
 
         const held =
           told?.stop === i && Math.abs(pos - (stop.s - LOOK)) < SPOT_REACH;
+        // walking on leaves the drawing where it is and goes through it; it
+        // only returns to the roadside once out of sight, or off the tour
+        const beyond = pos - (stop.s - LOOK);
+        if (held || !told) stop.passed = null;
+        else if (stop.raised > 0) {
+          const gone = beyond < -1 || beyond > LOOK + 8;
+          stop.passed = gone ? null : passThrough(beyond);
+          if (gone) stop.raised = 0;
+        }
         const change = still ? 1 : (dt * 1000) / SPOT_MS;
-        stop.raised = clamp(stop.raised + (held ? change : -change));
+        if (!stop.passed)
+          stop.raised = clamp(stop.raised + (held ? change : -change));
         stop.spot = smoothstep(0, 1, stop.raised);
         stop.hover = still
           ? 0
-          : Math.sin((now / HOVER_MS) * Math.PI * 2) * HOVER_PX * stop.spot;
+          : Math.sin((clock / HOVER_MS) * Math.PI * 2) * HOVER_PX * stop.spot;
         if (told?.stop === i) spotTop = told.top;
       });
+
+      report?.(pos);
+      const boil = still ? 0 : Math.floor(clock / BOIL_MS) % 3;
+      const view = [
+        pos, altitude, dropped, shift, zoom, room, boil, spotTop,
+        travel.veil.current, lit.current.stone, document.fonts.status,
+        ...stops.flatMap((s) => [s.glow, s.spot, !!s.art, s.passed?.alpha]),
+        ...stops.map((s) => s.hover.toFixed(1)),
+      ]
+        .map((v) => (typeof v === "number" ? v.toFixed(3) : v))
+        .join();
+      if (view === drawn) return;
+      drawn = view;
 
       const cam = cameraAt(road, pos, {
         w,
@@ -210,7 +250,7 @@ function RoadView({
         litStone: lit.current.stone,
         colour: route.color,
         ink: route.ink,
-        boil: still ? 0 : Math.floor(now / BOIL_MS) % 3,
+        boil,
         seed: routeIndex,
         room: room * w,
         veil: travel.veil.current,
@@ -228,7 +268,6 @@ function RoadView({
       road.milestones.forEach((_, i) =>
         placeButton(stoneButtons.current[i], placed.milestones[i], w, h),
       );
-      report?.(pos);
     };
 
     const start = () => {
@@ -246,6 +285,33 @@ function RoadView({
       document.removeEventListener("visibilitychange", start);
     };
   }, [road, route, routeIndex, scenery, travel]);
+
+  const touring = !!tour;
+  const breathing = useRef(null);
+  useEffect(() => {
+    if (!touring || prefersStill()) return undefined;
+    const canvas = canvasRef.current;
+    const breath = canvas.animate([{ scale: 1 }, { scale: BREATH }], {
+      duration: BREATH_MS,
+      direction: "alternate",
+      easing: "ease-in-out",
+      iterations: Infinity,
+    });
+    breathing.current = breath;
+    return () => {
+      breathing.current = null;
+      // let the last breath out rather than snapping back
+      const { scale } = getComputedStyle(canvas);
+      breath.cancel();
+      canvas.animate([{ scale }, { scale: 1 }], { duration: 900, easing: "ease-out" });
+    };
+  }, [touring]);
+
+  const held = !!tour?.paused;
+  useEffect(() => {
+    if (held) breathing.current?.pause();
+    else breathing.current?.play();
+  }, [held, touring]);
 
   const light = (kind, i) => ({
     onPointerEnter: (e) => {

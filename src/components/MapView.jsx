@@ -59,7 +59,7 @@ const ROAD_EXIT_MS = 900;
 // must match the overlay-slide-out animation in Overlay.css
 const OVERLAY_EXIT_MS = 380;
 
-// must match the glow / border transitions in Cinematic.css
+// must match the border transition in Cinematic.css
 const CINEMATIC_EXIT_MS = 1300;
 
 // X stays inert until the chrome has finished getting out of the way, and
@@ -110,7 +110,7 @@ function MapView({ intro = "done" }) {
 
   // the route currently playing its story, or null
   const [cinematic, setCinematic] = useState(null);
-  // the tour unmounts a beat later than the class comes off, so the glow and
+  // the tour unmounts a beat later than the class comes off, so its words and
   // the border have something to transition back from
   const [shownCinematic, cinematicExiting] = useExitTransition(
     cinematic,
@@ -304,7 +304,7 @@ function MapView({ intro = "done" }) {
         ...(focusedRoute && focusRoute ? { "--ink": focusRoute.ink } : {}),
         ...(cinematicRoute
           ? {
-              "--cinematic-glow": cinematicRoute.glow,
+              "--vignette": cinematicRoute.vignette,
               "--route-accent": cinematicRoute.color,
             }
           : {}),

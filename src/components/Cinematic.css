@@ -1,65 +1,41 @@
 /* ---------- cinematic mode ---------- */
 
-/* the glow sits over the map but under the narration. Route 2 uses the tone
-   from the design; 1 and 3 are tinted toward their own path colours.
-   It is always mounted and simply fades, so leaving the tour eases out
-   instead of snapping. */
-.map-view::after {
-  content: "";
-  position: absolute;
-  z-index: 4;
-  inset: 0;
-  background: var(--cinematic-glow, transparent);
-  opacity: 0;
-  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: none;
-}
-
-.map-view.is-cinematic::after {
-  opacity: 0.65;
-}
-
-/* a deeper glow in the route's own colour that swells and sinks while a site
-   is being told. The fade and the pulse live on separate elements so neither ever snaps */
-.cinematic-glow {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 1.4s ease;
-  pointer-events: none;
-}
-
-.cinematic.is-at-site .cinematic-glow {
-  opacity: 1;
-}
-
-.cinematic-glow::after {
-  content: "";
+/* a warm shade at the edges that swells inwards and sinks back, slowly, so the
+   page seems to breathe. Only opacity and scale move: anything that has to be
+   repainted at this size makes the whole tour stutter. BREATH_MS in RoadView.jsx
+   must match the duration. */
+.cinematic-vignette {
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 72% 72% at 50% 50%,
-    transparent 48%,
-    color-mix(in srgb, var(--route-accent, #e3a94a) 30%, transparent) 78%,
-    color-mix(in srgb, var(--route-accent, #e3a94a) 72%, transparent) 100%
+    ellipse 74% 74% at 50% 50%,
+    transparent 52%,
+    color-mix(in srgb, var(--vignette, #c49a62) 13%, transparent) 78%,
+    color-mix(in srgb, var(--vignette, #c49a62) 42%, transparent) 100%
   );
-  animation: cinematic-glow 2.6s ease-in-out infinite alternate;
+  pointer-events: none;
+  animation: cinematic-breath 3.4s ease-in-out infinite alternate;
+  will-change: opacity, scale;
 }
 
-@keyframes cinematic-glow {
+/* it starts larger than the page, so breathing in closes it around you */
+@keyframes cinematic-breath {
   from {
-    opacity: 0;
+    opacity: 0.3;
+    scale: 1.22;
   }
   to {
     opacity: 1;
+    scale: 1;
   }
 }
 
-.cinematic.is-paused .cinematic-glow {
+.cinematic.is-paused .cinematic-vignette {
+  animation-play-state: paused;
   filter: grayscale(1);
 }
 
-/* border-width animates, so the frame thickens and thins with the glow */
+/* border-width animates, so the frame thickens and thins with the tour */
 .map-view {
   transition:
     border-width 0.7s cubic-bezier(0.4, 0, 0.2, 1),
@@ -74,10 +50,6 @@
   transition:
     border-width 1.25s cubic-bezier(0.22, 1, 0.36, 1),
     --ink 0.6s ease;
-}
-
-.map-view.is-cinematic-exiting::after {
-  transition: opacity 1.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .map-view.is-cinematic {
@@ -196,12 +168,10 @@
   from {
     opacity: 0;
     translate: 0 14px;
-    filter: blur(3px);
   }
   to {
     opacity: 1;
     translate: 0 0;
-    filter: blur(0);
   }
 }
 
@@ -227,7 +197,7 @@
 }
 
 .cinematic-caption.is-out {
-  animation: cinematic-caption-out 0.38s ease both;
+  animation: cinematic-caption-out 0.25s ease both;
 }
 
 /* the kicker lands first, the passage a moment after */
@@ -304,17 +274,13 @@
   text-wrap: pretty;
 }
 
-/* paused: the road and the warm glow turn black and white, so the passage is
-   the one thing still in colour */
-.map-view .road-canvas,
-.map-view::after {
-  transition:
-    filter 0.6s ease,
-    opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+/* paused: the road turns black and white, so the passage is the one thing
+   still in colour */
+.map-view .road-canvas {
+  transition: filter 0.6s ease;
 }
 
-.map-view:has(.cinematic.is-paused) .road-canvas,
-.map-view:has(.cinematic.is-paused)::after {
+.map-view:has(.cinematic.is-paused) .road-canvas {
   filter: grayscale(1);
 }
 
@@ -337,81 +303,6 @@
   animation: cinematic-caption-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* ---------- sand vignette ---------- */
-
-/* Two oversized layers turning slowly in opposite directions - soft bands of
-   the route's colour, and a fine grain over them - masked so they only
-   show toward the edges of the frame. Together they read as sand drifting
-   around the map. */
-.cinematic-sand {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask-image: radial-gradient(
-    ellipse 70% 68% at 50% 52%,
-    transparent 40%,
-    rgba(0, 0, 0, 0.55) 72%,
-    #000 100%
-  );
-  mask-image: radial-gradient(
-    ellipse 70% 68% at 50% 52%,
-    transparent 40%,
-    rgba(0, 0, 0, 0.55) 72%,
-    #000 100%
-  );
-  transition: filter 0.6s ease;
-}
-
-.cinematic-sand::before,
-.cinematic-sand::after {
-  content: "";
-  position: absolute;
-  /* square and large enough that rotating it never shows a corner */
-  top: 50%;
-  left: 50%;
-  width: 160vmax;
-  height: 160vmax;
-  margin: -80vmax 0 0 -80vmax;
-  will-change: transform;
-}
-
-@keyframes cinematic-sand-swirl {
-  to {
-    rotate: 360deg;
-  }
-}
-
-.cinematic-sand::before {
-  background: conic-gradient(
-    from 0deg,
-    color-mix(in srgb, var(--route-accent, #e3a94a) 34%, transparent),
-    color-mix(in srgb, var(--route-accent, #e3a94a) 10%, transparent) 12%,
-    color-mix(in srgb, var(--route-accent, #e3a94a) 40%, transparent) 26%,
-    color-mix(in srgb, var(--route-accent, #e3a94a) 8%, transparent) 41%,
-    color-mix(in srgb, var(--route-accent, #e3a94a) 30%, transparent) 58%,
-    color-mix(in srgb, var(--route-accent, #e3a94a) 12%, transparent) 73%,
-    color-mix(in srgb, var(--route-accent, #e3a94a) 38%, transparent) 88%,
-    color-mix(in srgb, var(--route-accent, #e3a94a) 34%, transparent)
-  );
-  filter: blur(40px);
-  animation: cinematic-sand-swirl 80s linear infinite;
-}
-
-.cinematic-sand::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.27 0 0 0 0 0.1 0 0 0 0.9 -0.32'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
-  opacity: 0.55;
-  animation: cinematic-sand-swirl 140s linear infinite reverse;
-}
-
-/* paused: the sand stops where it is and greys with the rest of the map */
-.cinematic.is-paused .cinematic-sand::before,
-.cinematic.is-paused .cinematic-sand::after {
-  animation-play-state: paused;
-}
-
-.cinematic.is-paused .cinematic-sand,
 .cinematic.is-paused .cinematic-timer,
 .cinematic.is-paused .cinematic-progress {
   filter: grayscale(1);
@@ -695,14 +586,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cinematic-glow::after {
-    opacity: 0.4;
-  }
-
-  .cinematic-sand::before,
-  .cinematic-sand::after,
-  .cinematic-glow::after {
+  .cinematic-vignette {
     animation: none;
+    opacity: 0.6;
   }
 
   .cinematic-caption,
@@ -710,5 +596,4 @@
   .cinematic-caption.is-out {
     animation-duration: 0.2s;
   }
-
 }

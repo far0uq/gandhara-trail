@@ -104,3 +104,12 @@ export function spotlight({ w, h, top, bottom, aspect }) {
   const wide = high / aspect;
   return { x: (w - wide) / 2, y, w: wide, h: high };
 }
+
+/**
+ * How a drawing held mid-screen looks once the traveller has walked `d` units
+ * on from it: closer, then gone, as if passing straight through.
+ */
+export const passThrough = (d) => ({
+  grow: 1 / (1 - clamp(d / LOOK, 0, 0.7)),
+  alpha: 1 - smoothstep(3, 24, d),
+});
