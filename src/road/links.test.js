@@ -42,6 +42,20 @@ for (const page of PAGES) {
     });
   });
 
+  test(`${name}: nothing bends sharply, least of all where it leaves a route`, () => {
+    const bend = (line, i, d) => {
+      const way = (j) => Math.atan2(line[j + d][1] - line[j][1], line[j + d][0] - line[j][0]);
+      const turn = way(i) - way(i - d);
+      return Math.abs(turn - Math.round(turn / (Math.PI * 2)) * Math.PI * 2);
+    };
+    const through = [...links[1].line, ...links[0].line.toReversed().slice(1)];
+    for (const line of [through, ...roads.map((road) => road.line)]) {
+      for (let i = 10; i < line.length - 10; i++) assert.ok(bend(line, i, 10) < 0.42, `${i}`);
+      // straight on until it's out from under the painted end
+      assert.ok(bend(line, 8, 7) < 0.03);
+    }
+  });
+
   test(`${name}: a road leaves every open end and runs off the page`, () => {
     assert.equal(roads.length, 4);
     for (const { line } of roads) {

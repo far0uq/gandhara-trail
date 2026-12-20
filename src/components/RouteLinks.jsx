@@ -2,18 +2,16 @@ import { useEffect, useMemo, useRef } from "react";
 import LEGS from "../data/legs.json";
 import { prefersStill } from "../hooks/useTravel";
 import { spread } from "../road/chart";
-import { drawJoins, joinRoutes } from "../road/links";
+import { drawJoins, joinRoutes, paintJoins } from "../road/links";
 
 // once the three routes have drawn themselves in (route-draw in RouteMap.css),
-// the strands grow out of them until they meet, and then the grey roads set off
-const LINKS_AT = 2050;
-const LINKS_MS = 900;
-const ROADS_AT = LINKS_AT + LINKS_MS - 100;
-const ROADS_MS = 1500;
+// every road grows out of their ends at once: in to where they meet, and off
+// the page
+const LINKS_AT = 1200;
+const LINKS_MS = 1200;
 
-const part = (now, from, ms) => Math.max(0, Math.min(1, (now - from) / ms));
-const easeInOut = (t) => t * t * (3 - 2 * t);
-const easeOut = (t) => 1 - (1 - t) ** 3;
+// off at once, then a long, soft landing
+const settle = (t) => 1 - (1 - t ** 1.35) ** 4;
 
 /**
  * The roads between the painted routes and on from them, on a canvas with the
@@ -28,6 +26,7 @@ function RouteLinks({ routes, breakpoint, w, h, phase, onDrawn }) {
     () => joinRoutes(routes, LEGS, breakpoint, w, h),
     [routes, breakpoint, w, h],
   );
+  const painted = useRef({ joins: null, junction: null });
   const view = spread(breakpoint, w, h);
   const { left, top, scale } = view;
   const width = Math.ceil(view.right - left);
@@ -35,25 +34,26 @@ function RouteLinks({ routes, breakpoint, w, h, phase, onDrawn }) {
 
   useEffect(() => {
     const ctx = canvasRef.current.getContext("2d");
-    const draw = (links, roads) => {
+    if (painted.current.joins !== joins)
+      painted.current = { joins, junction: paintJoins(joins) };
+    const draw = (grown) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, width, height);
       ctx.translate(-left, -top);
-      drawJoins(ctx, joins, links, roads);
+      drawJoins(ctx, joins, painted.current.junction, grown);
     };
     if (phase === "hold") return undefined;
     if (phase === "done") {
-      draw(1, 1);
+      draw(1);
       return undefined;
     }
     let request = null;
     const frame = (time) => {
       startedAt.current ??= time;
       const now = prefersStill() ? Infinity : time - startedAt.current;
-      const links = part(now, LINKS_AT, LINKS_MS);
-      const roads = part(now, ROADS_AT, ROADS_MS);
-      if (links > 0) draw(easeInOut(links), easeOut(roads));
-      if (roads < 1) request = requestAnimationFrame(frame);
+      const t = Math.max(0, Math.min(1, (now - LINKS_AT) / LINKS_MS));
+      if (t > 0) draw(settle(t));
+      if (t < 1) request = requestAnimationFrame(frame);
       else onDrawn();
     };
     request = requestAnimationFrame(frame);

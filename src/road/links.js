@@ -1,6 +1,7 @@
 // The roads on the full map that aren't part of the painted artwork: the
 // strands that join the three routes, and the grey roads that carry on from
 // their open ends. Everything is in artwork pixels, as laid out by `spread`.
+import { smoothstep } from "./camera.js";
 import { chartPoints, spread } from "./chart.js";
 import { hash } from "./noise.js";
 
@@ -11,9 +12,18 @@ export const LINE = 29.5;
 const ROUGH = 1.45;
 // the painted lines run on this far past their last dot, in a round end
 const PAST = 24;
+const UNDER = 18;
+// how round the inside corners are where one road meets another
+const CORNER = 42;
+
+// how tight a road turns back on itself
+const TURN = 34;
+
+const DASH = 20;
+const GAP = 19;
 
 const GREY = "128,120,108";
-const GREY_SHOWS = 0.42;
+const GREY_SHOWS = 0.26;
 // how far a route's colour runs on into a grey road, and how much of a short one
 const RUN_OUT = 150;
 const RUN_SHARE = 0.5;
@@ -52,35 +62,66 @@ function ending(line, atStart) {
   return { at, way: [(at[0] - back[0]) / len, (at[1] - back[1]) / len] };
 }
 
+/** A curve that first goes straight on, out from under a painted end. */
+const setOff = ({ at, way }, bend, c, d) => {
+  const clear = on(at, way, UNDER);
+  return [...trace([at, clear]), ...curve(clear, on(clear, way, bend), c, d).slice(1)];
+};
+
 /**
- * `links` are the strands, one from each route in turn, to where they all
- * meet. `roads` run from the routes' open ends to off the page, `seen` being
- * how much of each is on it, and `run` how much of that has the route's colour.
+ * One road runs from Route 2 to Route 1, and Route 3's comes down to it.
+ * `links` are the three strands of that, one from each route in turn, to where
+ * they all meet. `roads` run from the routes' open ends to off the page, `seen`
+ * being how much of each is on it, and `run` how much of that has the route's
+ * colour. `joined` is the part of Route 3 that its strand sets out from.
  */
 export function joinRoutes(routes, legs, breakpoint, w, h) {
-  const { shape, hub, side, left, right, top } = spread(breakpoint, w, h);
+  const { shape, corner, left, right, top } = spread(breakpoint, w, h);
   const lines = routes.map((route) =>
     trace(chartPoints(route, legs).map((p) => on(p, route.place[shape], 1))),
   );
   const [taxila, hund, takht] = lines.map((line) => ending(line, true));
   const [hasanAbdal, shapola, amluk] = lines.map((line) => ending(line, false));
+
+  let strands;
+  if (corner) {
+    // round in a half circle first, as Route 1 starts out facing the other way
+    const clear = on(hasanAbdal.at, hasanAbdal.way, UNDER);
+    const facing = Math.atan2(hasanAbdal.way[1], hasanAbdal.way[0]);
+    const middle = on(clear, [-Math.sin(facing), Math.cos(facing)], TURN);
+    const turned = Array.from({ length: 30 }, (_, i) => {
+      const a = facing + (i / 29) * 2.45;
+      return on(middle, [Math.sin(a), -Math.cos(a)], TURN);
+    });
+    const onward = [Math.cos(facing + 2.45), Math.sin(facing + 2.45)];
+    strands = [
+      [
+        ...trace([hasanAbdal.at, ...turned]),
+        ...curve(turned.at(-1), on(turned.at(-1), onward, 90), on(corner, [0, 1], 62), corner).slice(1),
+      ],
+      setOff(hund, 26, on(corner, [0, -1], 30), corner),
+    ];
+  } else {
+    const bend = apart(hund.at, hasanAbdal.at) * 0.3;
+    const to = on(hasanAbdal.at, hasanAbdal.way, UNDER);
+    const through = trace([
+      ...setOff(hund, bend, on(to, hasanAbdal.way, bend), to),
+      hasanAbdal.at,
+    ]);
+    const half = through.length >> 1;
+    strands = [through.slice(half).reverse(), through.slice(0, half + 1)];
+  }
+  const hub = strands[0].at(-1);
   // Route 3 is joined wherever it comes nearest
   const junction = lines[2].reduce((a, b) => (apart(b, hub) < apart(a, hub) ? b : a));
-
-  const reach = ({ at }) => apart(at, hub) * 0.45;
-  const links = [
-    curve(hasanAbdal.at, on(hasanAbdal.at, hasanAbdal.way, reach(hasanAbdal)), on(hub, side, 1), hub),
-    curve(hund.at, on(hund.at, hund.way, reach(hund)), on(hub, side, shape === "wide" ? -0.6 : -0.1), hub),
-    [...trace([junction, hub]), hub],
-  ];
+  strands.push([...trace([junction, hub]), hub]);
 
   const off = 40;
-  const leave = ({ at, way }, to, bend, level) =>
-    curve(at, on(at, way, bend), on(to, level, 1), to);
+  const leave = (end, to, bend, level) => setOff(end, bend, on(to, level, 1), to);
   const roads = [
     [0, leave(taxila, [right + off, taxila.at[1] - 24], 45, [-40, 0])],
     [1, leave(shapola, [left - off, shapola.at[1] + 4], 45, [40, 0])],
-    [2, leave(takht, [left - off, takht.at[1] - 50], shape === "wide" ? 130 : 90, [150, 30])],
+    [2, leave(takht, [left - off, takht.at[1] - 62], shape === "wide" ? 95 : 70, [150, 30])],
     [
       2,
       shape === "wide"
@@ -90,13 +131,104 @@ export function joinRoutes(routes, legs, breakpoint, w, h) {
   ];
 
   return {
-    links: links.map((line, i) => ({ line, color: routes[i].color, to: routes[1].color, seed: i + 1 })),
+    joined: lines[2].filter((p) => apart(p, junction) < 110),
+    links: strands.map((line, i) => ({ line, color: routes[i].color, seed: i + 1 })),
     roads: roads.map(([i, line], k) => {
       const seen = line.filter(([x, y]) => x > left && x < right && y > top).length;
       const run = Math.round(Math.min(RUN_OUT, Math.max(PAST * 2, seen * RUN_SHARE)));
       return { line, run, seen, color: routes[i].color, seed: k + 5 };
     }),
   };
+}
+
+/** How far a point is from a line: less than nothing on its left-hand side. */
+const reachOf = (line, x, y) => {
+  let least = Infinity;
+  let at = 0;
+  for (let i = 0; i < line.length; i += 2) {
+    const d = (line[i][0] - x) ** 2 + (line[i][1] - y) ** 2;
+    if (d < least) [least, at] = [d, i];
+  }
+  const a = line[Math.max(0, at - 2)];
+  const b = line[Math.min(line.length - 1, at + 2)];
+  const left = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+  return Math.sqrt(least) * (left < 0 ? -1 : 1);
+};
+/** Two distances as one, as if the roads ran together with a rounded corner. */
+const merge = (a, b, round) => {
+  const near = Math.max(0, round - Math.abs(a - b));
+  return Math.min(a, b) - (round ? (near * near) / round / 4 : 0);
+};
+
+/** How far along its strand a route's colour goes. */
+const runOf = (line) => Math.min(RUN_OUT, line.length * 0.8);
+
+/**
+ * A picture of the whole junction, as one piece of road with rounded corners.
+ * Each route's colour thins out along its strand, as it does on the roads off
+ * the page, so where they meet is grey. Painted once; then it's only uncovered.
+ */
+export function paintJoins({ links, joined }) {
+  const [one, two, three] = links.map(({ line }) => line);
+  const through = [...two, ...one.toReversed()];
+  const all = [...through, ...three];
+  const room = LINE * 2;
+  const x0 = Math.floor(Math.min(...all.map(([x]) => x)) - room);
+  const y0 = Math.floor(Math.min(...all.map(([, y]) => y)) - room);
+  const wide = Math.ceil(Math.max(...all.map(([x]) => x)) + room) - x0;
+  const high = Math.ceil(Math.max(...all.map(([, y]) => y)) + room) - y0;
+  const picture = new ImageData(wide, high);
+  const inks = links.map(({ color }) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)));
+  const grey = GREY.split(",").map(Number);
+  const runs = links.map(({ line }) => runOf(line));
+  // corners only round off on the side of each road that the strand is on
+  const inward = (line) => Math.sign(reachOf(line, ...three[three.length >> 1]));
+  const [above, below] = [inward(joined), inward(through)];
+  const corner = (far) => CORNER * smoothstep(0, LINE / 2, far);
+  for (let n = 0; n < wide * high; n++) {
+    const [x, y] = [(n % wide) + x0, Math.floor(n / wide) + y0];
+    const toThrough = reachOf(through, x, y);
+    const toThird = Math.abs(reachOf(three, x, y));
+    if (Math.min(Math.abs(toThrough), toThird) > LINE / 2 + CORNER) continue;
+    const toJoined = reachOf(joined, x, y);
+    // Route 3 itself is the artwork's to draw
+    if (Math.abs(toThrough) > LINE && toJoined * above < LINE / 4) continue;
+    const leaving = merge(toThird, Math.abs(toJoined), corner(toJoined * above));
+    const gap = merge(leaving, Math.abs(toThrough), corner(toThrough * below));
+    const rough = (hash(x * 3.1 + y * 57.7) - 0.5) * ROUGH;
+    const shows = Math.max(0, Math.min(1, LINE / 2 + 0.5 + rough - gap));
+    if (!shows) continue;
+    // how much of each route's paint has got this far, and the grey for the rest
+    const far = [apart(one[0], [x, y]), apart(two[0], [x, y]), Math.abs(toJoined)];
+    const paints = far.map((d, i) => smoothstep(runs[i], PAST, d));
+    const bare = paints.reduce((left, paint) => left * (1 - paint), 1) * GREY_SHOWS;
+    const sum = paints.reduce((a, b) => a + b, bare);
+    for (let k = 0; k < 3; k++)
+      picture.data[n * 4 + k] =
+        inks.reduce((v, ink, i) => v + ink[k] * paints[i], grey[k] * bare) / sum;
+    picture.data[n * 4 + 3] = shows * Math.min(1, sum) * 255;
+  }
+  const sheet = () => Object.assign(document.createElement("canvas"), { width: wide, height: high });
+  const whole = sheet();
+  whole.getContext("2d").putImageData(picture, 0, 0);
+  return { whole, uncovered: sheet(), x0, y0 };
+}
+
+/** As much of the junction as the strands have grown over. The corners between
+ *  them come in softly as they meet. */
+function uncover({ whole, uncovered, x0, y0 }, links, counts, grown) {
+  const ctx = uncovered.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.clearRect(0, 0, uncovered.width, uncovered.height);
+  ctx.fillStyle = `rgba(0,0,0,${smoothstep(0.86, 1, grown)})`;
+  ctx.fillRect(0, 0, uncovered.width, uncovered.height);
+  ctx.translate(-x0, -y0);
+  links.forEach(({ line, seed }, i) => fill(ctx, outline(line, counts[i], seed), "#000"));
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "source-in";
+  ctx.drawImage(whole, 0, 0);
+  return uncovered;
 }
 
 /**
@@ -133,55 +265,64 @@ function fill(ctx, shape, style) {
   ctx.fill();
 }
 
-/** Dashes like the artwork's: a darker shade of whatever they're on. */
-function dashes(ctx, line, count, from, style = "rgba(0,0,0,0.3)") {
-  if (count <= from + 2) return;
-  ctx.beginPath();
-  line.slice(from, count).forEach(([x, y]) => ctx.lineTo(x, y));
-  ctx.setLineDash([20, 19]);
+/** Dashes like the artwork's: a darker shade of whatever they're on. Only
+ *  whole ones, spaced to fill what's between `from` and `to`, shown as far as
+ *  `seen` says and as dark as `shade` says, by how far along they are. */
+function dashes(ctx, line, from, to, seen, shade) {
+  const count = Math.max(1, Math.round((to - from + GAP) / (DASH + GAP)));
+  const step = (to - from + GAP) / count;
+  const long = (step * DASH) / (DASH + GAP);
   ctx.lineWidth = 5;
-  ctx.strokeStyle = style;
-  ctx.stroke();
-  ctx.setLineDash([]);
+  for (let n = 0; n < count; n++) {
+    const start = from + n * step;
+    const dash = line.filter((_, i) => i >= start && i <= start + long && seen(i));
+    if (dash.length < 5) continue;
+    ctx.beginPath();
+    dash.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.strokeStyle = `rgba(0,0,0,${shade(start + long / 2)})`;
+    ctx.stroke();
+  }
 }
+/** How dark a dash is, from on the paint to where only the grey is left. */
+const shadeOf = (far, run) => 0.3 - 0.17 * smoothstep(PAST, run, far);
 
 const faint = (hex, alpha) => `${hex}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`;
 
-/** Draws as much of it all as has grown so far, each from 0 to 1. */
-export function drawJoins(ctx, { links, roads }, grownLinks, grownRoads) {
-  if (grownRoads > 0)
-    for (const { line, run, seen, color, seed } of roads) {
-      // it's fainter the further it goes, and gone by the edge of the page
-      const fading = (tint, alpha) => {
-        const fade = ctx.createLinearGradient(...line[0], ...line[seen - 1]);
-        fade.addColorStop(Math.min(0.5, PAST / seen), `rgba(${tint},${alpha})`);
-        fade.addColorStop(1, `rgba(${tint},0)`);
-        return fade;
-      };
-      const count = Math.max(2, Math.round(line.length * grownRoads));
-      const shape = outline(line, count, seed);
-      fill(ctx, shape, fading(GREY, GREY_SHOWS));
-      // the paint thins out along the road until only the grey is left
-      const end = line[Math.min(line.length - 1, run)];
-      const paint = ctx.createLinearGradient(...line[0], ...end);
-      const solid = PAST / run;
-      for (const [t, alpha] of [[0, 1], [0.25, 0.84], [0.5, 0.5], [0.75, 0.16], [1, 0]])
-        paint.addColorStop(solid + (1 - solid) * t, faint(color, alpha));
-      fill(ctx, outline(line, Math.min(count, run), seed), paint);
-      dashes(ctx, line, count, PAST, fading("0,0,0", 0.3));
-    }
-  if (grownLinks > 0) {
-    const parts = links.map((link) => ({
-      ...link,
-      count: Math.max(2, Math.round(link.line.length * grownLinks)),
-    }));
-    for (const { line, color, to, seed, count } of parts) {
-      const paint = ctx.createLinearGradient(...line[0], ...line.at(-1));
-      // each is all one colour by the time it meets the others
-      paint.addColorStop(Math.min(0.45, PAST / line.length), color);
-      paint.addColorStop(Math.max(0.55, 1 - LINE / 2 / line.length), to);
-      fill(ctx, outline(line, count, seed), paint);
-    }
-    for (const { line, count } of parts) dashes(ctx, line, Math.min(count, line.length - 14), PAST);
+/** Draws as much of it all as has `grown` so far, from 0 to 1. `junction`
+ *  is from `paintJoins`. */
+export function drawJoins(ctx, { links, roads }, junction, grown) {
+  if (grown <= 0) return;
+  for (const { line, run, seen, color, seed } of roads) {
+    // it's fainter the further it goes, and gone by the edge of the page
+    const grey = ctx.createLinearGradient(...line[0], ...line[seen - 1]);
+    grey.addColorStop(Math.min(0.5, PAST / seen), `rgba(${GREY},${GREY_SHOWS})`);
+    grey.addColorStop(1, `rgba(${GREY},0)`);
+    const count = Math.max(2, Math.round(line.length * grown));
+    fill(ctx, outline(line, count, seed), grey);
+    // the paint thins out along the road until only the grey is left
+    const end = line[Math.min(line.length - 1, run)];
+    const paint = ctx.createLinearGradient(...line[0], ...end);
+    const solid = PAST / run;
+    for (const [t, alpha] of [[0, 1], [0.25, 0.84], [0.5, 0.5], [0.75, 0.16], [1, 0]])
+      paint.addColorStop(solid + (1 - solid) * t, faint(color, alpha));
+    fill(ctx, outline(line, Math.min(count, run), seed), paint);
+    dashes(
+      ctx, line, PAST, line.length,
+      (i) => i < count,
+      (i) => shadeOf(i, run) * smoothstep(seen, PAST, i),
+    );
   }
+  const [one, two, three] = links.map(({ line }) => line);
+  const counts = links.map(({ line }) => Math.max(2, Math.round(line.length * grown)));
+  const picture =
+    grown === 1 ? junction.whole : uncover(junction, links, counts, grown);
+  ctx.drawImage(picture, junction.x0, junction.y0);
+
+  const through = [...two, ...one.toReversed().slice(1)];
+  const back = through.length - counts[0];
+  dashes(ctx, through, PAST, through.length - PAST, (i) => i < counts[1] || i >= back, (i) => {
+    const first = i > two.length;
+    return shadeOf(first ? through.length - i : i, runOf(first ? one : two));
+  });
+  dashes(ctx, three, PAST, three.length - PAST, (i) => i < counts[2], (i) => shadeOf(i, runOf(three)));
 }

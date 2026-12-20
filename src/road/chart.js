@@ -7,15 +7,14 @@ export const ART_W = 977;
 export const ART_H = 648;
 
 // the three routes are laid out together: by which of their `place`s, around
-// what point in artwork pixels, how big, and how far down the page. Their
-// connections meet at `hub`, Route 1's coming in from the `side` given
+// what point in artwork pixels, how big, and how far down the page. On tall
+// screens the road from Route 2 to Route 1 turns back on itself at `corner`
 const WIDE = {
   shape: "wide", middle: [865, 226], zoom: 0.6, down: 0.44,
-  hub: [868, 330], side: [40, 12],
 };
 const TALL = {
   shape: "tall", middle: [710, 270], zoom: 0.85, down: 0.47,
-  hub: [856, 336], side: [0, 130],
+  corner: [874, 356],
 };
 const LAYOUT = { desktop: WIDE, tablet: TALL, mobile: TALL };
 
