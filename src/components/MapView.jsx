@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import GandharaLogo from "./GandharaLogo";
-import RoutePins from "./RoutePins";
-import RouteDistances from "./RouteDistances";
+import RoadView from "./RoadView";
 import CinematicMode from "./CinematicMode";
 import OverlayPanel from "./OverlayPanel";
 import SiteOverlay from "./SiteOverlay";
@@ -451,6 +450,8 @@ function MapView({ intro = "done" }) {
     OVERLAY_EXIT_MS,
   );
   const overlayRef = useRef(null);
+  const roadRef = useRef(null);
+  const roadPanel = null;
 
   // the preview shape is derived from where the two pins sit, so each leg's
   // thumbnail leans the way the real one does
@@ -1086,43 +1087,24 @@ function MapView({ intro = "done" }) {
                   : {}
               }
             />
-            {/* covers the dashed centre line while the legs are drawn over
-                it, so the two sets of markings don't fight each other */}
-            {shownDistances === route.label && (
-              <img
-                className={`map-path map-path-dashless${
-                  distancesExiting || uiExiting ? " is-exiting" : ""
-                }`}
-                src={route.dashless}
-                alt=""
-              />
-            )}
-            {shownDistances === route.label && (
-              <RouteDistances
-                pinWidthRatio={pinWidthRatio(breakpoint)}
-                route={route}
-                segments={SEGMENTS}
-                legs={LEGS}
-                isExiting={distancesExiting || uiExiting}
-                focusItems={focusItems}
-                hoverItem={focusItem}
-                onFocus={setFocusItem}
-                onSelect={(index) => handleSegmentSelect(route, index)}
-              />
-            )}
-            {uiRoute === route.label && (
-              <RoutePins
-                route={route}
-                isExiting={uiExiting}
-                focusItems={focusItems}
-                iconFocusItems={iconFocusItems}
-                onFocus={setFocusItem}
-                onSelect={handlePinSelect}
-              />
-            )}
           </div>
         ))}
       </div>
+
+      {focusedRouteData && (
+        <RoadView
+          key={focusedRouteData.label}
+          ref={roadRef}
+          route={focusedRouteData}
+          locked={!!cinematic}
+          leaving={uiExiting}
+          panel={overlay ? roadPanel : null}
+          onSelectStop={(i) =>
+            handlePinSelect(focusedRouteData.sites[i], i + 1)
+          }
+          onSelectLeg={(i) => handleSegmentSelect(focusedRouteData, i)}
+        />
+      )}
 
       <header className="map-header">
         <GandharaLogo />
@@ -1182,64 +1164,6 @@ function MapView({ intro = "done" }) {
             <span className="route-hint">
               <span className="route-hint-key">[X]</span> - Route Cinematic Tour
             </span>
-          </div>
-
-          <div className="route-panel">
-            <button
-              type="button"
-              className={`route-toggle${showDistances ? " is-on" : ""}`}
-              onClick={() => setShowDistances((v) => !v)}
-              aria-pressed={showDistances}
-            >
-              <span className="route-toggle-track">
-                <span className="route-toggle-thumb" />
-              </span>
-              <span className="route-toggle-label">Toggle Distances</span>
-            </button>
-
-            <ol
-              className="route-sites"
-              style={{
-                gridTemplateRows: `repeat(${Math.ceil(
-                  focusedRouteData.sites.length / 2,
-                )}, auto)`,
-              }}
-            >
-              {focusedRouteData.sites.map((site, i) => {
-                const focused = focusItems.some((focus) =>
-                  focus.type === "segment"
-                    ? i === focus.index || i === focus.index + 1
-                    : focus.index === i,
-                );
-                return (
-                  <li
-                    className={`route-site${focused ? " is-focused" : ""}`}
-                    key={site.id}
-                    onMouseEnter={() =>
-                      setFocusItem({ type: "site", index: i })
-                    }
-                    onMouseLeave={() => setFocusItem(null)}
-                    onClick={() => handlePinSelect(site, i + 1)}
-                  >
-                    <span className="route-site-num">
-                      <span className="route-site-label">{i + 1}.</span>
-                      <span className="route-site-sizer" aria-hidden="true">
-                        {i + 1}.
-                      </span>
-                    </span>
-                    {/* the name twice in one grid cell: an invisible bold copy
-                        holds the space, so bolding the visible one can't
-                        widen (or re-wrap) the list and jolt the panel */}
-                    <span className="route-site-name">
-                      <span className="route-site-label">{site.name}</span>
-                      <span className="route-site-sizer" aria-hidden="true">
-                        {site.name}
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
           </div>
 
         </>

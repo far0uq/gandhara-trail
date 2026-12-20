@@ -1,0 +1,66 @@
+/* the road fills the frame, under the page's own controls */
+.road {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: #fdf9e3;
+  touch-action: none;
+  user-select: none;
+  animation: road-in 0.7s ease both;
+}
+
+.road.is-leaving {
+  pointer-events: none;
+  animation: road-out 0.7s ease both;
+}
+
+@keyframes road-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes road-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.road-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.road-buttons {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* invisible: the drawing underneath is what you see */
+.road-button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.road-button:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road,
+  .road.is-leaving {
+    animation-duration: 0.15s;
+  }
+}
