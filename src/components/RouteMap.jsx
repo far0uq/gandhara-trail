@@ -13,8 +13,16 @@ import "./RouteMap.css";
 
 const OFFSET = { desktop: "offset", tablet: "offsetTablet", mobile: "offsetMobile" };
 
-/** The corner's box: bottom right, or a strip across the top of small screens. */
-function cornerBox(strip, w, h) {
+/**
+ * The corner's box: bottom right, or a strip across the top of small screens.
+ * The tour's words are up there, so then it goes beside the tour's controls.
+ */
+function cornerBox(strip, touring, w, h) {
+  if (strip && touring) {
+    // what's left of the bottom row, beyond the buttons in its middle
+    const width = Math.min(w / 2 - 88, 100);
+    return { x: w - width - 8, y: h - 85, w: width, h: 66, pad: 10 };
+  }
   if (strip) {
     const width = Math.min(w - 192, 260);
     return { x: (w - width) / 2 - 44, y: 4, w: width, h: 72, pad: 11 };
@@ -28,7 +36,8 @@ function cornerBox(strip, w, h) {
  * routes; with one, that same artwork slides and shrinks into the corner and
  * marks where the traveller is. Clicking anywhere on the corner map calls
  * `onPickPoint` with that place on the road; only its "full map" link calls
- * `onExpand`.
+ * `onExpand`. While `touring` it's only there to follow along on: no names, no
+ * links.
  */
 function RouteMap({
   ref,
@@ -36,6 +45,7 @@ function RouteMap({
   breakpoint,
   strip,
   activeRoute,
+  touring,
   hoveredRoute,
   pressedRoute,
   inert,
@@ -74,7 +84,7 @@ function RouteMap({
 
   const { w, h } = size;
   const active = routes.find((route) => route.label === activeRoute) ?? null;
-  const box = cornerBox(strip, w, h);
+  const box = cornerBox(strip, touring, w, h);
   const chart = useMemo(
     () => active && fitChart(chartPoints(active, LEGS), box.w, box.h, box.pad),
     [active, box.w, box.h, box.pad],

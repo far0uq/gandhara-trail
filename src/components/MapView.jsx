@@ -340,6 +340,7 @@ function MapView({ intro = "done" }) {
         breakpoint={breakpoint}
         strip={strip}
         activeRoute={focusedRoute}
+        touring={!!cinematic}
         hoveredRoute={hoveredRoute}
         pressedRoute={pressedRoute}
         inert={!!cinematic || intro !== "done"}

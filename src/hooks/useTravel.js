@@ -6,6 +6,7 @@ import {
   neighbourStop,
   nudged,
   planTrip,
+  tripOnMap,
   wheelToUnits,
 } from "../road/travel";
 
@@ -26,6 +27,8 @@ const isTyping = (el) => el?.closest?.("input, textarea, select, [role=dialog]")
  */
 export default function useTravel({ road, stageRef, locked }) {
   const pos = useRef(road.min);
+  // where the map shows them, which never leaps as the view does in a cut
+  const onMap = useRef(road.min);
   const target = useRef(road.min);
   const trip = useRef(null);
   // how far the paper has closed over the view, while cutting a journey short
@@ -41,12 +44,15 @@ export default function useTravel({ road, stageRef, locked }) {
       if (prefersStill()) {
         trip.current = null;
         pos.current = end;
+        onMap.current = end;
         return 0;
       }
       trip.current = {
         ...planTrip(road, pos.current, end, options),
         start: pos.current,
+        mapStart: onMap.current,
         elapsed: 0,
+        total: 0,
       };
       clearMs.current = trip.current.clearMs;
       return trip.current.ms;
@@ -62,7 +68,11 @@ export default function useTravel({ road, stageRef, locked }) {
         const [a, b] = [road.effort(from), road.effort(to)];
         return k >= 1 ? to : road.atEffort(a + (b - a) * k);
       };
-      if (t) t.elapsed += dt * 1000;
+      if (t) {
+        t.elapsed += dt * 1000;
+        t.total += dt * 1000;
+        onMap.current = tripOnMap(road, t.mapStart, t, t.total);
+      }
       if (t?.cut) {
         // gathering pace into the fade, and slowing out of it below
         const k = Math.min(1, t.elapsed / t.leaveMs);
@@ -90,6 +100,7 @@ export default function useTravel({ road, stageRef, locked }) {
           ease(road.effort(pos.current), road.effort(target.current), dt),
         );
       }
+      if (!t) onMap.current = pos.current;
       return pos.current;
     };
     const goToStop = (index, options) =>
@@ -102,7 +113,7 @@ export default function useTravel({ road, stageRef, locked }) {
       trip.current = null;
       target.current = pos.current;
     };
-    return { pos, veil, dragged, travelTo, goToStop, stepTo, nudge, step, stopTrip };
+    return { pos, onMap, veil, dragged, travelTo, goToStop, stepTo, nudge, step, stopTrip };
   }, [road]);
 
   useEffect(() => {

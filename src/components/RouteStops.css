@@ -7,6 +7,7 @@
   background: color-mix(in srgb, #fdf9e3 90%, transparent);
   box-shadow: 0 0 18px 16px color-mix(in srgb, #fdf9e3 90%, transparent);
   pointer-events: auto;
+  transition: opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease);
   animation: corner-in 0.4s ease 0.7s backwards;
 }
 

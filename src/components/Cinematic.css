@@ -1,19 +1,40 @@
 /* ---------- cinematic mode ---------- */
 
-/* a warm shade at the edges that swells inwards and sinks back, slowly, so the
-   page seems to breathe. Only opacity and scale move: anything that has to be
-   repainted at this size makes the whole tour stutter. BREATH_MS in RoadView.jsx
-   must match the duration. */
+/* the edges fall into shadow, as in a dark room: open while the road is moving,
+   and closing in around each site as it's told. Inside that, the shade swells
+   and sinks slowly, so the page seems to breathe. Only opacity and scale move:
+   anything that has to be repainted at this size makes the whole tour stutter.
+   BREATH_MS in RoadView.jsx must match the breath's duration. */
 .cinematic-vignette {
+  --deep: color-mix(in srgb, var(--vignette, #c49a62) 38%, #2e0a06);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.88;
+  pointer-events: none;
+  scale: 1.07;
+  transition:
+    opacity 1.6s cubic-bezier(0.4, 0, 0.2, 1),
+    scale 1.6s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity, scale;
+}
+
+.cinematic.is-telling .cinematic-vignette {
+  opacity: 1;
+  scale: 1;
+}
+
+.cinematic-vignette::before {
+  content: "";
   position: absolute;
   inset: 0;
   background: radial-gradient(
-    ellipse 74% 74% at 50% 50%,
-    transparent 52%,
-    color-mix(in srgb, var(--vignette, #c49a62) 13%, transparent) 78%,
-    color-mix(in srgb, var(--vignette, #c49a62) 42%, transparent) 100%
+    ellipse 76% 76% at 50% 50%,
+    transparent 46%,
+    color-mix(in srgb, var(--vignette, #c49a62) 20%, transparent) 64%,
+    color-mix(in srgb, var(--deep) 42%, transparent) 82%,
+    color-mix(in srgb, var(--deep) 82%, transparent) 100%
   );
-  pointer-events: none;
   animation: cinematic-breath 3.4s ease-in-out infinite alternate;
   will-change: opacity, scale;
 }
@@ -21,8 +42,8 @@
 /* it starts larger than the page, so breathing in closes it around you */
 @keyframes cinematic-breath {
   from {
-    opacity: 0.3;
-    scale: 1.22;
+    opacity: 0.66;
+    scale: 1.12;
   }
   to {
     opacity: 1;
@@ -31,8 +52,11 @@
 }
 
 .cinematic.is-paused .cinematic-vignette {
-  animation-play-state: paused;
   filter: grayscale(1);
+}
+
+.cinematic.is-paused .cinematic-vignette::before {
+  animation-play-state: paused;
 }
 
 /* border-width animates, so the frame thickens and thins with the tour */
@@ -63,9 +87,18 @@
 .map-view.is-cinematic .map-legend,
 .map-view.is-cinematic .map-cta,
 .map-view.is-cinematic .route-hints,
-.map-view.is-cinematic .route-map {
+.map-view.is-cinematic .stops,
+.map-view.is-cinematic .corner-patch,
+.map-view.is-cinematic .corner-expand,
+.map-view.is-cinematic .corner-step {
   opacity: 0;
   pointer-events: none;
+}
+
+/* all but the little map, which comes out in front of the shadows to show the
+   way being travelled */
+.map-view.is-cinematic .route-map {
+  z-index: 7;
 }
 
 /* deliberately takes pointer events: while the tour runs, clicking the map
@@ -587,8 +620,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cinematic-vignette {
+    transition: none;
+  }
+
+  .cinematic-vignette::before {
     animation: none;
-    opacity: 0.6;
   }
 
   .cinematic-caption,

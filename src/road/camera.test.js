@@ -7,7 +7,7 @@ import { STOP_W, besidePanel, cameraAt, lookout, midScreen, panelShift, project,
 for (const { route, road } of ROADS) {
   test(`${route.label}: a halted traveller sees the stop in front, on its own side`, () => {
     road.stops.forEach((stop) => {
-      const cam = cameraAt(road, stop.s - LOOK, { w: 1440, h: 900, bob: false });
+      const cam = cameraAt(road, stop.s - LOOK, { w: 1440, h: 900, bob: 0 });
       const [X, Z] = toView(cam, stop.x, stop.z);
       assert.ok(Z > 20 && Z < 50, `${stop.id} is ${Z} ahead`);
       assert.equal(Math.sign(X), stop.side, stop.id);
@@ -17,7 +17,7 @@ for (const { route, road } of ROADS) {
 
   test(`${route.label}: phones centre the stop`, () => {
     road.stops.forEach((stop) => {
-      const cam = cameraAt(road, stop.s - LOOK, { w: 390, h: 844, bob: false });
+      const cam = cameraAt(road, stop.s - LOOK, { w: 390, h: 844, bob: 0 });
       const [X, Z] = toView(cam, stop.x, stop.z);
       assert.ok(Math.abs(project(cam, X, 0, Z)[0] - 195) < 12, stop.id);
     });
@@ -40,7 +40,7 @@ test("the whole drawing fits beside an open panel, at any width", () => {
     for (const [w, h, left] of [[1440, 900, 890], [1100, 800, 630], [800, 900, 302]])
       road.stops.forEach((stop, i) => {
         const { shift, zoom } = besidePanel(road, i, { w, h, left });
-        const cam = cameraAt(road, stop.s - LOOK, { w, h, shift, zoom, bob: false });
+        const cam = cameraAt(road, stop.s - LOOK, { w, h, shift, zoom, bob: 0 });
         const [X, Z] = toView(cam, stop.x, stop.z);
         const x = project(cam, X, 0, Z)[0];
         const half = (STOP_W * cam.focal) / Z / 2;
@@ -52,7 +52,7 @@ test("the whole drawing is in view at every stop, at any width", () => {
   for (const { road } of ROADS)
     for (const [w, h] of [[1440, 900], [1024, 768], [800, 1000], [390, 844], [320, 568]])
       road.stops.forEach((stop) => {
-        const cam = cameraAt(road, stop.s - LOOK, { w, h, bob: false });
+        const cam = cameraAt(road, stop.s - LOOK, { w, h, bob: 0 });
         const [X, Z] = toView(cam, stop.x, stop.z);
         const x = project(cam, X, 0, Z)[0];
         const half = (STOP_W * cam.focal) / Z / 2;
@@ -91,22 +91,51 @@ test("the tour's drawing comes up in the middle on the way in, and is all there 
 });
 
 test("walking on from a drawing it only grows and fades, and is gone in time", () => {
-  let last = midScreen(0, true);
+  const left = { at: 0, ...midScreen(0) };
+  let last = midScreen(0, left);
   for (let d = 1; d <= 45; d++) {
-    const now = midScreen(d, true);
+    const now = midScreen(d, left);
     assert.ok(now.grow >= last.grow && now.alpha <= last.alpha);
     last = now;
   }
   // before the traveller is level with the place it stands
-  assert.equal(midScreen(LOOK - 10, true).alpha, 0);
+  assert.equal(midScreen(LOOK - 10, left).alpha, 0);
   // stepping back from one shrinks it away instead
-  assert.ok(midScreen(-10, true).grow < 1);
-  assert.equal(midScreen(-LOOK + 10, true).alpha, 0);
+  assert.ok(midScreen(-10, left).grow < 1);
+  assert.equal(midScreen(-LOOK + 10, left).alpha, 0);
 });
 
 test("two neighbouring drawings are never mid-screen together", () => {
   for (const { road } of ROADS)
     for (const leg of road.legs)
       for (let s = leg.from; s <= leg.to; s++)
-        assert.ok(midScreen(s - leg.from, true).alpha === 0 || midScreen(s - leg.to).alpha === 0);
+        assert.ok(midScreen(s - leg.from, { at: 0, alpha: 1, ink: 1 }).alpha === 0 || midScreen(s - leg.to).alpha === 0);
+});
+
+test("a drawing left before the traveller got to it goes from just as it was", () => {
+  for (const at of [-45, -20, -5]) {
+    const was = midScreen(at);
+    const left = { at, ...was };
+    assert.deepEqual(midScreen(at, left), was);
+    let last = was;
+    for (let d = at + 1; d < at + 30; d++) {
+      const now = midScreen(d, left);
+      assert.ok(now.alpha <= last.alpha); // never brightens again on the way out
+      last = now;
+    }
+    assert.equal(last.alpha, 0);
+  }
+});
+
+test("the tour faces along the road, not round to the roadside drawings", () => {
+  for (const { road } of ROADS)
+    for (let pos = road.min; pos <= road.max; pos += 3)
+      assert.equal(cameraAt(road, pos, { w: 1200, h: 750, aside: 0 }).cx, 600);
+});
+
+test("the walking bob can be stilled by degrees", () => {
+  const { road } = ROADS[2];
+  const h = (bob) => cameraAt(road, 50, { w: 1200, h: 750, bob }).h;
+  assert.ok(Math.abs(h(0.5) - (h(0) + h(1)) / 2) < 1e-9);
+  assert.notEqual(h(1), h(0));
 });

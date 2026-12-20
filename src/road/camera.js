@@ -38,10 +38,14 @@ export const project = (cam, X, Y, Z) => [
   cam.horizon + (cam.focal * (cam.h - Y)) / Z,
 ];
 
+/**
+ * The view from `pos`. `bob` is how much of the walking bob shows, and `aside`
+ * how far the view turns to take in the drawings by the road, both 0 to 1.
+ */
 export function cameraAt(
   road,
   pos,
-  { w, h, altitude = 0, shift = 0, zoom = 1, drop = 0, bob = true },
+  { w, h, altitude = 0, shift = 0, zoom = 1, drop = 0, bob = 1, aside = 1 },
 ) {
   const [x, z] = road.at(pos);
   const yaw = road.gaze(pos);
@@ -57,7 +61,7 @@ export function cameraAt(
     fx,
     fz,
     yaw,
-    h: EYE + up * CLIMB + altitude + (bob ? Math.sin(pos * 1.1) * 0.05 : 0),
+    h: EYE + up * CLIMB + altitude + bob * Math.sin(pos * 1.1) * 0.05,
     horizon: h * (0.45 - up * 0.17) + drop,
     focal: Math.min(h * 0.95, w * (phone ? 1.35 : 0.85)) * zoom,
     cx: w / 2 + shift,
@@ -66,7 +70,7 @@ export function cameraAt(
   // turn just enough to take in the whole drawing at each stop. A phone has
   // no width to spare, so it faces each one squarely
   for (const stop of road.stops) {
-    const near = rise(stop.s - LOOK, pos);
+    const near = aside * rise(stop.s - LOOK, pos);
     if (!near) continue;
     const [X, Z] = toView(cam, stop.x, stop.z);
     const size = cam.focal / Math.max(Z, 20);
@@ -86,7 +90,7 @@ export const panelShift = (stopX, w, panelLeft) =>
 export function besidePanel(road, index, { w, h, left }) {
   const stop = road.stops[index];
   const halted = (zoom) => {
-    const cam = cameraAt(road, stop.s - LOOK, { w, h, zoom, bob: false });
+    const cam = cameraAt(road, stop.s - LOOK, { w, h, zoom, bob: 0 });
     const [X, Z] = toView(cam, stop.x, stop.z);
     return { x: project(cam, X, 0, Z)[0], width: (STOP_W * cam.focal) / Z };
   };
@@ -108,11 +112,15 @@ export function spotlight({ w, h, top, bottom, aspect }) {
 /**
  * How a drawing held mid-screen looks from `d` units past the place it's seen
  * from. It comes up out of the distance, pencil first, and is full size at 0;
- * one the traveller is `leaving` is gone within a few steps either way.
+ * one that has been `left` fades from how it looked then, as { at, alpha, ink },
+ * and is gone within a few steps either way.
  */
-export const midScreen = (d, leaving = false) => ({
+export const midScreen = (d, left = null) => ({
   grow: 1 / (1 - clamp(d / LOOK, -2, 0.7)),
-  alpha:
-    d > 0 || leaving ? 1 - smoothstep(3, 24, Math.abs(d)) : smoothstep(-50, -16, d),
-  ink: leaving ? 1 : smoothstep(-36, -6, d),
+  alpha: left
+    ? left.alpha * (1 - smoothstep(3, 24, Math.abs(d - left.at)))
+    : d > 0
+      ? 1 - smoothstep(3, 24, d)
+      : smoothstep(-50, -16, d),
+  ink: left ? left.ink : smoothstep(-36, -6, d),
 });

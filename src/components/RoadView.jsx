@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import useTravel, { prefersStill } from "../hooks/useTravel";
-import { besidePanel, cameraAt, clamp, midScreen, spotlight } from "../road/camera";
+import { besidePanel, cameraAt, clamp, midScreen, smoothstep, spotlight } from "../road/camera";
 import { LOOK } from "../road/path";
 import { drawRoad } from "../road/drawRoad";
 import { roadFor } from "../road/roads";
@@ -25,7 +25,7 @@ const HOVER_MS = 14000;
 const CONTROLS_H = 104;
 // on the tour the page breathes: it swells this much and sinks back. The
 // vignette in Cinematic.css keeps the same time
-const BREATH = 1.016;
+const BREATH = 1.026;
 const BREATH_MS = 3400;
 // the most pixels worth redrawing every frame
 const MAX_PIXELS = 4.5e6;
@@ -116,8 +116,11 @@ function RoadView({
       art: null,
       glow: 0,
       centred: 0,
-      leaving: false,
+      // how it looked when the tour moved on from it
+      left: null,
       middle: null,
+      // where the words above it end
+      top: 0,
       hover: 0,
     }));
     let alive = true;
@@ -161,10 +164,13 @@ function RoadView({
     let dropped = live.current.drop ?? 0;
     let room = 1;
     let request;
-    let spotTop = 0;
-    const spotAt = (aspect) =>
-      spotlight({ w, h, top: spotTop + 18, bottom: h - CONTROLS_H, aspect });
-    for (const stop of stops) stop.spotAt = spotAt;
+    let bob = 1;
+    let aside = 1;
+    let lastPos = travel.pos.current;
+    // each drawing keeps to its own words' place, even as the next ones load
+    for (const stop of stops)
+      stop.spotAt = (aspect) =>
+        spotlight({ w, h, top: stop.top + 18, bottom: h - CONTROLS_H, aspect });
 
     const frame = (now) => {
       request = requestAnimationFrame(frame);
@@ -179,6 +185,12 @@ function RoadView({
       const pos = travel.step(dt);
       altitude = glide(altitude, rising ? HIGH_UP : 0);
       dropped = glide(dropped, lower);
+      // the bob is in the steps, so at any speed it would only judder
+      const speed = dt > 0 ? Math.abs(pos - lastPos) / dt : 0;
+      lastPos = pos;
+      bob = still ? 0 : glide(bob, told ? 0 : 1 - smoothstep(4, 16, speed));
+      // the tour holds its drawings mid-screen, so it needn't turn to them
+      aside = glide(aside, told ? 0 : 1);
 
       // beside an open panel, slide the view so its stop stays in sight
       let want = { shift: 0, zoom: 1 };
@@ -202,29 +214,33 @@ function RoadView({
         // its stop gets near, and is walked through on the way to the next
         const beyond = pos - (stop.s - LOOK);
         const telling = told?.stop === i;
-        stop.leaving =
-          !!told && !telling && stop.centred > 0 && Math.abs(beyond) < 26;
+        if (telling) stop.top = told.top;
+        if (!told || telling) stop.left = null;
+        else if (stop.middle && !stop.left)
+          stop.left = { at: beyond, ...stop.middle };
+        const leaving = stop.left && Math.abs(beyond - stop.left.at) < 26;
         const change = still ? 1 : (dt * 1000) / CENTRE_MS;
         if (telling) stop.centred = Math.min(1, stop.centred + change);
         else if (!told) stop.centred = Math.max(0, stop.centred - change);
-        else if (!stop.leaving) stop.centred = 0;
+        else if (!leaving) stop.centred = 0;
         stop.middle = null;
         if (stop.centred > 0) {
-          const look = midScreen(beyond, stop.leaving);
-          stop.middle = { ...look, alpha: look.alpha * stop.centred };
+          const look = midScreen(beyond, stop.left);
+          // one that's been left already has this in its alpha
+          const alpha = look.alpha * (stop.left ? 1 : stop.centred);
+          stop.middle = { ...look, alpha };
         }
         stop.hover = still
           ? 0
           : Math.sin((clock / HOVER_MS) * Math.PI * 2) * HOVER_PX;
-        if (told?.stop === i) spotTop = told.top;
       });
 
-      report?.(pos);
+      report?.(travel.onMap.current);
       const boil = still ? 0 : Math.floor(clock / BOIL_MS) % 3;
       const view = [
-        pos, altitude, dropped, shift, zoom, room, boil, spotTop,
+        pos, altitude, dropped, shift, zoom, room, boil, bob, aside,
         travel.veil.current, lit.current.stone, document.fonts.status,
-        ...stops.flatMap((s) => [s.glow, !!s.art, s.middle?.alpha]),
+        ...stops.flatMap((s) => [s.glow, !!s.art, s.middle?.alpha, s.top]),
         ...stops.map((s) => s.hover.toFixed(1)),
       ]
         .map((v) => (typeof v === "number" ? v.toFixed(3) : v))
@@ -239,7 +255,8 @@ function RoadView({
         shift,
         zoom,
         drop: dropped * h,
-        bob: !still,
+        bob,
+        aside,
       });
       const placed = drawRoad(ctx, {
         cam,

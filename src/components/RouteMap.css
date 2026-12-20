@@ -49,6 +49,7 @@
   background: #fdf9e3;
   box-shadow: 0 0 18px 16px #fdf9e3;
   opacity: 0.88;
+  transition: opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease);
   animation: corner-in 0.4s ease 0.5s backwards;
 }
 
@@ -87,6 +88,7 @@
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
+  transition: opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease);
 }
 
 /* on a short screen the space above belongs to the site's name */

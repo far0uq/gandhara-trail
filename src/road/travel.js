@@ -69,6 +69,17 @@ export function planTrip(road, pos, to, { quick = false } = {}) {
   return { cut: false, from: pos, to, walkMs, clearMs: CLEAR_MS, ms: walkMs };
 }
 
+/**
+ * Where the map shows the traveller, `elapsed` ms into a trip: it glides the
+ * whole way from `start`, even while the view itself is cutting ahead.
+ */
+export function tripOnMap(road, start, { to, ms }, elapsed) {
+  const k = Math.min(1, elapsed / ms);
+  if (k === 1) return to;
+  const a = road.effort(start);
+  return road.atEffort(a + (road.effort(to) - a) * k * k * (3 - 2 * k));
+}
+
 /** The stop the traveller is at, or closest to. */
 export function nearestStop(road, pos) {
   const gap = (stop) => Math.abs(road.effort(stop.s - LOOK) - road.effort(pos));

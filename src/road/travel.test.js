@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROADS } from "./fixtures.js";
 import { LOOK } from "./path.js";
-import { clampPos, ease, nearestStop, neighbourStop, nudged, planTrip, wheelToUnits } from "./travel.js";
+import { clampPos, ease, nearestStop, neighbourStop, nudged, planTrip, tripOnMap, wheelToUnits } from "./travel.js";
 
 const { road } = ROADS[2];
 
@@ -114,4 +114,20 @@ test("going back sets off backwards", () => {
     const trip = planTrip(road, b, a);
     assert.ok(trip.leaveTo < b && trip.leaveTo >= road.min);
   }
+});
+
+test("the map follows a journey all the way, with no leap where the view fades", () => {
+  for (const { road } of ROADS)
+    for (const leg of road.legs) {
+      const [start, to] = [leg.from - LOOK, leg.to - LOOK];
+      const trip = planTrip(road, start, to);
+      assert.ok(Math.abs(tripOnMap(road, start, trip, 0) - start) < 0.5);
+      assert.equal(tripOnMap(road, start, trip, trip.ms), to);
+      let last = start;
+      for (let ms = 16; ms <= trip.ms; ms += 16) {
+        const now = tripOnMap(road, start, trip, ms);
+        assert.ok(now >= last - 0.5 && now - last < (to - start) * 0.03 + 1, leg.key);
+        last = now;
+      }
+    }
 });
