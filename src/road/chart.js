@@ -73,29 +73,55 @@ export function sketchPath(points) {
   return `${d}L${at(points.at(-1))}`;
 }
 
+// clear space between a name and the line it belongs to
+const LINE_MARGIN = 8;
+
 /**
- * Finds room for each stop's name around its dot. Returns each name's
- * centre; below reads best, and it only moves further out when it must.
+ * Finds room for each stop's name around its dot, clear of the other names,
+ * the dots and the route's own `line`. Returns each name's centre, as near
+ * its dot as it can be.
  */
-export function placeNames(stops, [w, h]) {
+export function placeNames(stops, [w, h], line = []) {
   const settled = stops.map((s) => ({ x: s.x, y: s.y, w: 22, h: 16 }));
+  const trail = line.slice(1).flatMap((b, i) => {
+    const a = line[i];
+    const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4) || 1;
+    return Array.from({ length: steps + 1 }, (_, n) => [
+      a[0] + ((b[0] - a[0]) * n) / steps,
+      a[1] + ((b[1] - a[1]) * n) / steps,
+    ]);
+  });
   const clash = (a, b) =>
     Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+  const onLine = (b) =>
+    trail.some(
+      ([x, y]) =>
+        Math.abs(x - b.x) < b.w / 2 + LINE_MARGIN &&
+        Math.abs(y - b.y) < b.h / 2 + LINE_MARGIN,
+    );
 
   return stops.map((stop) => {
     const spots = [];
-    for (let out = 0; out < 6; out++) {
-      const dy = 34 + out * 14;
-      const dx = stop.w / 2 + 22;
-      spots.push([0, dy], [0, -dy], [dx, out * 14], [-dx, out * 14], [dx, -out * 14], [-dx, -out * 14]);
-    }
-    const boxes = spots.map(([dx, dy]) => ({
-      x: Math.max(stop.w / 2 + 6, Math.min(w - stop.w / 2 - 6, stop.x + dx)),
-      y: Math.max(stop.h, Math.min(h - stop.h, stop.y + dy)),
-      w: stop.w,
-      h: stop.h,
-    }));
-    const box = boxes.find((b) => !settled.some((s) => clash(b, s))) ?? boxes[0];
+    const reach = stop.w / 2 + 22;
+    for (let dy = -110; dy <= 110; dy += 5)
+      for (const t of [0, -0.5, 0.5, -1, 1]) {
+        const dx = t * reach;
+        // the gap from the dot to the name's nearest edge; below reads best
+        const gap = Math.hypot(
+          Math.max(0, Math.abs(dx) - stop.w / 2),
+          Math.max(0, Math.abs(dy) - stop.h / 2),
+        );
+        spots.push({ dx, dy, cost: gap + Math.abs(t) * 6 + (dy < 0 ? 3 : 0) });
+      }
+    const boxes = spots
+      .sort((a, b) => a.cost - b.cost)
+      .map(({ dx, dy }) => ({ x: stop.x + dx, y: stop.y + dy, w: stop.w, h: stop.h }))
+      .filter(
+        (b) =>
+          b.x - b.w / 2 >= 4 && b.x + b.w / 2 <= w - 4 && b.y >= b.h && b.y <= h - b.h,
+      );
+    const free = boxes.filter((b) => !settled.some((s) => clash(b, s)));
+    const box = free.find((b) => !onLine(b)) ?? free[0] ?? boxes[0] ?? stop;
     settled.push(box);
     return { x: box.x, y: box.y };
   });

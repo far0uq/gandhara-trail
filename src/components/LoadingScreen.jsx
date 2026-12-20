@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import GandharaLogo from "./GandharaLogo";
+import { ROUTES } from "../data/routes";
 import "./LoadingScreen.css";
 
-// what the first view actually needs on screen. The route clips are left out
-// on purpose: they only matter on hover and stream in on their own afterwards.
+// the map's paper, and every site's drawing: they are what the road is made
+// of, so a route can open at full strength the moment it's picked
 const CRITICAL_IMAGES = [
   "/Map_Background.png",
-  "/paths/route-01/idle.png",
-  "/paths/route-02/idle.png",
-  "/paths/route-03/idle.png",
+  ...ROUTES.flatMap((route) => route.sites.map((site) => site.icon)),
 ];
 
 const TITLE = "The Gandhara Trail";

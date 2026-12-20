@@ -7,24 +7,18 @@
   background: #fdf9e3;
   touch-action: none;
   user-select: none;
-  animation: road-in 0.7s ease both;
+  transition: opacity 0.7s ease;
+}
+
+@starting-style {
+  .road {
+    opacity: 0;
+  }
 }
 
 .road.is-leaving {
+  opacity: 0;
   pointer-events: none;
-  animation: road-out 0.7s ease both;
-}
-
-@keyframes road-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes road-out {
-  to {
-    opacity: 0;
-  }
 }
 
 .road-canvas {
@@ -59,8 +53,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .road,
-  .road.is-leaving {
-    animation-duration: 0.15s;
+  .road {
+    transition-duration: 0.15s;
   }
 }

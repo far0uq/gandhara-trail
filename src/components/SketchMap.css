@@ -1,0 +1,290 @@
+/* above the road, so the line can travel between its two sizes over it */
+.sketch {
+  --move: 0.9s cubic-bezier(0.6, 0, 0.25, 1);
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease);
+}
+
+.sketch-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+
+.sketch-sheet {
+  transform-origin: 0 0;
+  transition: transform var(--move);
+}
+
+.sketch-route {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.5s ease;
+}
+
+.sketch-route.is-away {
+  opacity: 0;
+}
+
+.sketch-line,
+.sketch-ink {
+  fill: none;
+  stroke: var(--route);
+  stroke-width: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke-width var(--move),
+    opacity 0.25s ease;
+}
+
+.sketch-line {
+  opacity: 0.72;
+}
+
+.sketch-line.is-loose {
+  stroke-width: calc(var(--line) * 0.55);
+  opacity: 0.35;
+}
+
+/* the pen line that darkens a route when it's pointed at */
+.sketch-ink {
+  stroke: var(--route-ink);
+  stroke-width: 2;
+  opacity: 0;
+}
+
+.sketch-route.is-lit .sketch-line {
+  opacity: 0.95;
+}
+
+.sketch-route.is-lit .sketch-ink {
+  opacity: 0.85;
+}
+
+.sketch-dot {
+  r: var(--dot);
+  fill: var(--route-ink);
+  transition: r var(--move);
+}
+
+.sketch-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 64;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+}
+
+.sketch-names {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.sketch-route.is-lit .sketch-names {
+  opacity: 1;
+}
+
+.sketch-names text {
+  fill: var(--route-ink);
+  stroke: #fdfae0;
+  stroke-width: 7;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-family: "Reenie Beanie", cursive;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* ---------- in the corner ---------- */
+
+/* a soft patch of bare paper, so the road never tangles with the map */
+.sketch-patch {
+  position: absolute;
+  border-radius: 40px;
+  background: #fdf9e3;
+  box-shadow: 0 0 18px 16px #fdf9e3;
+  opacity: 0.88;
+  animation: sketch-in 0.4s ease 0.5s backwards;
+}
+
+.sketch-corner {
+  position: absolute;
+  pointer-events: auto;
+  animation: sketch-in 0.4s ease 0.7s backwards;
+}
+
+@keyframes sketch-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* the whole patch opens the full map; its label sits above the line */
+.sketch-expand {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  font-family: "Reenie Beanie", cursive;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.sketch-expand span {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: 4px;
+  padding: 4px 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.sketch-expand:hover span {
+  text-decoration-thickness: 3px;
+}
+
+.sketch-stop {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  translate: -50% -50%;
+}
+
+.sketch-stop span {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 50%;
+  border-radius: 8px;
+  background: #fdf9e3;
+  color: var(--ink);
+  font-family: "Reenie Beanie", cursive;
+  font-size: 27px;
+  line-height: 1;
+  opacity: 0;
+  padding: 3px 8px;
+  pointer-events: none;
+  translate: -50% 0;
+  transition: opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.sketch-stop.is-start span {
+  left: 0;
+  translate: 0 0;
+}
+
+.sketch-stop.is-end span {
+  right: 0;
+  left: auto;
+  translate: 0 0;
+}
+
+.sketch-stop:hover,
+.sketch-stop:focus-visible {
+  z-index: 1;
+}
+
+.sketch-stop:hover span,
+.sketch-stop:focus-visible span {
+  opacity: 1;
+}
+
+.sketch-expand:focus-visible,
+.sketch-stop:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 1px;
+}
+
+/* where you are: a ring of paper round a dot of ink */
+.sketch-marker {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #fdf9e3;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .sketch-expand span {
+    display: none;
+  }
+
+  .sketch-stop {
+    width: 30px;
+    height: 44px;
+  }
+
+  .sketch-stop span {
+    display: none;
+  }
+}
+
+/* ---------- intro ---------- */
+
+.sketch.is-intro-hold .sketch-route {
+  opacity: 0;
+}
+
+/* each route is drawn from its first stop to its last, one after another */
+.sketch.is-intro-reveal .sketch-line {
+  stroke-dasharray: 1 1;
+  animation: sketch-draw 1.2s cubic-bezier(0.55, 0, 0.25, 1)
+    calc(0.1s + var(--order) * 0.22s) backwards;
+}
+
+.sketch.is-intro-reveal .sketch-dot {
+  animation: sketch-in 0.4s ease calc(0.9s + var(--order) * 0.22s) backwards;
+}
+
+@keyframes sketch-draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  8% {
+    opacity: 0.72;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sketch {
+    --move: 0.01s linear;
+  }
+
+  .sketch-route,
+  .sketch-patch,
+  .sketch-corner {
+    animation-delay: 0s;
+    transition-duration: 0.15s;
+  }
+
+  .sketch.is-intro-reveal .sketch-line,
+  .sketch.is-intro-reveal .sketch-dot {
+    animation: none;
+  }
+}

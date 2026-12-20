@@ -35,6 +35,25 @@ test("names never overlap each other, and stay on the map", () => {
   }
 });
 
+test("names keep off their own route's line", () => {
+  for (const route of ROUTES) {
+    const stops = stopsOf(route, "desktop");
+    const line = chartPoints(route, LEGS).map((p) => apply(framing(route, "desktop"), p));
+    placeNames(stops, FRAMES.desktop, line).forEach((p, i) => {
+      const { w, h } = stops[i];
+      for (let n = 1; n < line.length; n++)
+        for (let t = 0; t <= 1; t += 0.05) {
+          const x = line[n - 1][0] + (line[n][0] - line[n - 1][0]) * t;
+          const y = line[n - 1][1] + (line[n][1] - line[n - 1][1]) * t;
+          assert.ok(
+            Math.abs(x - p.x) >= w / 2 || Math.abs(y - p.y) >= h / 2,
+            route.sites[i].name,
+          );
+        }
+    });
+  }
+});
+
 test("every route fits the corner", () => {
   for (const route of ROUTES) {
     const points = chartPoints(route, LEGS);

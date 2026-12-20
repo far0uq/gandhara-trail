@@ -2,13 +2,11 @@ import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import useTravel, { prefersStill } from "../hooks/useTravel";
 import { besidePanel, cameraAt } from "../road/camera";
 import { drawRoad } from "../road/drawRoad";
-import { buildRoad } from "../road/path";
+import { roadFor } from "../road/roads";
 import { buildScenery } from "../road/scenery";
 import { loadArt } from "../road/siteArt";
 import { ease } from "../road/travel";
 import { ROUTES } from "../data/routes";
-import LEGS from "../data/legs.json";
-import SEGMENTS from "../data/segments.json";
 import SITES from "../data/sites.json";
 import "./RoadView.css";
 
@@ -61,7 +59,7 @@ function RoadView({
   const lit = useRef({ stop: -1, stone: -1 });
 
   const routeIndex = ROUTES.indexOf(route);
-  const road = useMemo(() => buildRoad(route.sites, LEGS, SEGMENTS), [route]);
+  const road = roadFor(route);
   const scenery = useMemo(() => buildScenery(road, routeIndex), [road, routeIndex]);
 
   const travel = useTravel({ road, stageRef, locked: locked || !!panel || leaving });
