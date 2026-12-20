@@ -457,11 +457,8 @@
 
 @media (max-width: 767px) {
   .overlay {
-    top: 14px;
-    right: 14px;
-    bottom: 14px;
+    inset: 0;
     width: auto;
-    left: 14px;
   }
 
   .overlay-inner {

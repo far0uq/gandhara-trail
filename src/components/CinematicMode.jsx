@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DUOTONE_ID, trimmedIconSrc } from "./pinIcons";
 
 // how long a passage stays up: a fixed beat to settle, then time to read it
 // at a comfortable pace
@@ -8,9 +7,8 @@ const HOLD_PER_WORD_MS = 230;
 // the old passage fades out before the next one comes in - must match
 // cinematic-caption-out in Cinematic.css
 const SWAP_MS = 380;
-// once the last passage has been read, the camera eases back out to the whole
-// route before the tour hands back
-const OUTRO_MS = 1400;
+// a breath after the last passage before the tour hands back
+const OUTRO_MS = 500;
 
 // clicks on the map do nothing during the tour, so after a few of them the
 // exit hint calls attention to itself
@@ -65,8 +63,8 @@ function PlayIcon() {
 /**
  * The storytelling pass over a route, told one passage at a time. Each
  * passage fades in, holds for as long as it takes to read, and hands over to
- * the next; meanwhile the camera glides in on the site it describes (or out
- * to the whole route for the opening). The visitor can pause, step either
+ * the next; meanwhile the view travels along the road to the stop it
+ * describes (or waits at its start for the opening). The visitor can pause, step either
  * way, or jump straight to any passage from the progress bar.
  */
 function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
@@ -109,7 +107,7 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
     : -1;
   const site = siteIndex >= 0 ? route.sites[siteIndex] : null;
 
-  // point the camera (and the pin) at whatever this passage is about
+  // travel to whatever this passage is about
   useEffect(() => {
     callbacks.current.onBeat(siteIndex >= 0 ? siteIndex : null);
   }, [index, siteIndex]);
@@ -119,9 +117,8 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
     (next) => {
       clearTimeout(swapTimer.current);
       if (next >= beats.length) {
-        // past the end: ease back out to the whole route, then hand back
+        // past the end: hand back where the tour finished, at the last stop
         setPhase("out");
-        callbacks.current.onBeat(null);
         swapTimer.current = setTimeout(() => callbacks.current.onExit(), OUTRO_MS);
         return;
       }
@@ -295,14 +292,6 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
         >
           {site ? (
             <div className="cinematic-kicker">
-              {site.icon && (
-                <img
-                  className="cinematic-icon"
-                  src={trimmedIconSrc(site.icon)}
-                  alt=""
-                  style={{ filter: `url(#${DUOTONE_ID})` }}
-                />
-              )}
               <span className="cinematic-site">
                 <span className="cinematic-site-num">{number}</span>
                 <span className="cinematic-site-name">{site.name}</span>

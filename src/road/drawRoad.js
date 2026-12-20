@@ -319,7 +319,7 @@ function linesFor(ctx, name, room) {
   return [name.slice(0, cut), name.slice(cut + 1)];
 }
 
-function drawStop(pen, cam, stop, X, Z, room) {
+function drawStop(pen, cam, stop, X, Z, room, named) {
   const gone = smoothstep(9, 17, Z);
   if (gone <= 0 || Z > SEE_THINGS) return null;
   const { ctx, ink } = pen;
@@ -351,7 +351,7 @@ function drawStop(pen, cam, stop, X, Z, room) {
     ctx.globalAlpha = 1;
   }
 
-  const shown = smoothstep(0.5, 0.95, inked) * gone;
+  const shown = smoothstep(0.5, 0.95, inked) * gone * named;
   let bottom = y;
   if (shown > 0) {
     const size = clamp(room * 0.047, 36, 62);
@@ -396,7 +396,7 @@ function drawStop(pen, cam, stop, X, Z, room) {
   }
 
   const top = y - h * 0.93;
-  return { x: x - w / 2, y: top, w, h: bottom - top, z: Z, inked: shown > 0.2 };
+  return { x: x - w / 2, y: top, w, h: bottom - top, z: Z, inked: inked > 0.6 };
 }
 
 /**
@@ -444,7 +444,7 @@ export function drawRoad(ctx, frame) {
   stops.forEach((stop, i) => {
     if (here(stop.s))
       enqueue(stop, SEE_THINGS, (X, Z) => {
-        placed.stops[i] = drawStop(pen, cam, stop, X, Z, room);
+        placed.stops[i] = drawStop(pen, cam, stop, X, Z, room, frame.named ?? 1);
       });
   });
 

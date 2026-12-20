@@ -47,3 +47,15 @@ test("the whole drawing fits beside an open panel, at any width", () => {
         assert.ok(x - half >= 0 && x + half <= left, `${stop.id} at ${w}`);
       });
 });
+
+test("the whole drawing is in view at every stop, at any width", () => {
+  for (const { road } of ROADS)
+    for (const [w, h] of [[1440, 900], [1024, 768], [800, 1000], [390, 844], [320, 568]])
+      road.stops.forEach((stop) => {
+        const cam = cameraAt(road, stop.s - LOOK, { w, h, bob: false });
+        const [X, Z] = toView(cam, stop.x, stop.z);
+        const x = project(cam, X, 0, Z)[0];
+        const half = (STOP_W * cam.focal) / Z / 2;
+        assert.ok(x - half >= 0 && x + half <= w, `${stop.id} at ${w}: ${x - half}`);
+      });
+});

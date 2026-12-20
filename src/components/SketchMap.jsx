@@ -14,8 +14,8 @@ import { LOOK } from "../road/path";
 import { roadFor } from "../road/roads";
 import "./SketchMap.css";
 
-const LINE = 17;
-const DOT = 8.5;
+const LINE = { desktop: 17, tablet: 15, mobile: 10 };
+const DOT = { desktop: 8.5, tablet: 8, mobile: 5 };
 const CORNER_LINE = 9;
 const CORNER_DOT = 4.5;
 const NAME_SIZE = { desktop: 34, tablet: 32, mobile: 22 };
@@ -24,7 +24,7 @@ const LETTER = 0.4;
 
 /** The corner's box: bottom left, or a strip across the top on a phone. */
 function cornerBox(breakpoint, w, h) {
-  if (breakpoint === "mobile") return { x: 60, y: 10, w: w - 132, h: 76, pad: 14 };
+  if (breakpoint === "mobile") return { x: 6, y: 4, w: w - 104, h: 76, pad: 16 };
   const size = { w: 240, h: 150, pad: 16 };
   return { x: 26, y: h - size.h - 22, ...size };
 }
@@ -137,8 +137,8 @@ function SketchMap({
           className="sketch-sheet"
           style={{
             transform: `translate(${placed.x}px, ${placed.y}px) scale(${placed.scale})`,
-            "--line": active ? CORNER_LINE / placed.scale : LINE,
-            "--dot": `${active ? CORNER_DOT / placed.scale : DOT}px`,
+            "--line": active ? CORNER_LINE / placed.scale : LINE[breakpoint],
+            "--dot": `${active ? CORNER_DOT / placed.scale : DOT[breakpoint]}px`,
           }}
         >
           {charts.map(({ route, d, stops, names, fontSize }, i) => {

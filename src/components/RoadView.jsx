@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import useTravel, { prefersStill } from "../hooks/useTravel";
-import { besidePanel, cameraAt } from "../road/camera";
+import { besidePanel, cameraAt, clamp } from "../road/camera";
 import { drawRoad } from "../road/drawRoad";
 import { roadFor } from "../road/roads";
 import { buildScenery } from "../road/scenery";
@@ -173,6 +173,8 @@ function RoadView({
         boil: still ? 0 : Math.floor(now / BOIL_MS) % 3,
         seed: routeIndex,
         room: room * w,
+        // the tour's narration names each stop itself
+        named: 1 - clamp(dropped / 0.1),
         w,
         h,
       });

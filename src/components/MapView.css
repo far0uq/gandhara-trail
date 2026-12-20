@@ -205,12 +205,10 @@
 .route-hints {
   position: absolute;
   z-index: 4;
-  top: 76px;
-  right: 24px;
+  top: 17px;
+  right: 264px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
+  gap: 22px;
   pointer-events: none;
   animation: chrome-in 0.45s ease backwards 0.5s;
 }
@@ -357,6 +355,29 @@
 
   .map-view.is-route-focused .map-cta-text {
     font-size: 15px;
+  }
+
+  .route-hints {
+    top: 14px;
+    right: 220px;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* the strip map takes the top, so tickets stay where the thumb is */
+  .map-view.is-route-focused .map-header {
+    opacity: 0;
+  }
+
+  .map-view.is-route-focused .map-cta {
+    top: auto;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    width: auto;
+    height: 52px;
+    border-radius: 999px;
   }
 }
 

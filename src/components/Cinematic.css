@@ -51,7 +51,7 @@
 .map-view.is-cinematic .map-legend,
 .map-view.is-cinematic .map-cta,
 .map-view.is-cinematic .route-hints,
-.map-view.is-cinematic .route-panel {
+.map-view.is-cinematic .sketch {
   opacity: 0;
   pointer-events: none;
 }
@@ -206,12 +206,6 @@
   gap: 14px;
 }
 
-.cinematic-icon {
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-}
-
 .cinematic-site {
   display: flex;
   flex-direction: column;
@@ -220,7 +214,7 @@
   text-align: left;
 }
 
-.cinematic-kicker:not(:has(.cinematic-icon)) .cinematic-site {
+.cinematic-kicker .cinematic-site {
   align-items: center;
   text-align: center;
 }
@@ -260,52 +254,16 @@
   text-wrap: pretty;
 }
 
-/* the camera glides between sites more slowly than a normal zoom, so a move
-   reads as travelling rather than cutting */
-.map-view.is-cinematic .map-paths {
-  transition-duration: 1.7s;
-  transition-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
-}
-
-/* zoomed in, a pin's hover card would fill the screen - the passage above
-   carries the site's drawing instead */
-.map-view.is-cinematic .map-pin-card {
-  display: none;
-}
-
-/* paused: everything turns black and white except the route itself and
-   the passage, so the story is the one thing still in colour.
-   - the paper and its drawings (the map-view's own background) go grey
-     through a backdrop-filter on a layer just above them and below the
-     routes. It lives on the map-view rather than inside the tour, whose
-     fade-in would cut a backdrop-filter off from what's behind it.
-   - the pins and the warm glow are filtered directly. */
-.map-view::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  -webkit-backdrop-filter: grayscale(0);
-  backdrop-filter: grayscale(0);
-  transition:
-    backdrop-filter 0.6s ease,
-    -webkit-backdrop-filter 0.6s ease;
-}
-
-.map-view:has(.cinematic.is-paused)::before {
-  -webkit-backdrop-filter: grayscale(1);
-  backdrop-filter: grayscale(1);
-}
-
-.map-view .map-pins,
+/* paused: the road and the warm glow turn black and white, so the passage is
+   the one thing still in colour */
+.map-view .road-canvas,
 .map-view::after {
   transition:
     filter 0.6s ease,
     opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.map-view:has(.cinematic.is-paused) .map-pins,
+.map-view:has(.cinematic.is-paused) .road-canvas,
 .map-view:has(.cinematic.is-paused)::after {
   filter: grayscale(1);
 }
@@ -672,11 +630,6 @@
     gap: 10px;
   }
 
-  .cinematic-icon {
-    width: 44px;
-    height: 44px;
-  }
-
   .cinematic-text {
     font-size: 14px;
     line-height: 1.55;
@@ -703,7 +656,4 @@
     animation-duration: 0.2s;
   }
 
-  .map-view.is-cinematic .map-paths {
-    transition-duration: 0.01s;
-  }
 }

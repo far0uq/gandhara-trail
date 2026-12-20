@@ -8,6 +8,8 @@ const CLIMB = 8.5;
 const CLIMB_BEFORE = 40;
 const CLIMB_AFTER = 34;
 const AIM_AHEAD = 24;
+// the least space kept between a drawing and the side of the screen, in px
+const EDGE = 14;
 /** How wide a stop's drawing stands, in road units. */
 export const STOP_W = 20;
 
@@ -63,15 +65,17 @@ export function cameraAt(
     cx: w / 2 + shift,
   };
 
-  // a phone is too narrow to look past a stop at the road, so it turns to
-  // face each one squarely
-  if (phone) {
-    for (const stop of road.stops) {
-      const near = rise(stop.s - LOOK, pos);
-      if (!near) continue;
-      const [X, Z] = toView(cam, stop.x, stop.z);
-      cam.cx -= near * ((cam.focal * X) / Math.max(Z, 20));
-    }
+  // turn just enough to take in the whole drawing at each stop. A phone has
+  // no width to spare, so it faces each one squarely
+  for (const stop of road.stops) {
+    const near = rise(stop.s - LOOK, pos);
+    if (!near) continue;
+    const [X, Z] = toView(cam, stop.x, stop.z);
+    const size = cam.focal / Math.max(Z, 20);
+    const x = w / 2 + X * size;
+    const half = (STOP_W * size) / 2 + EDGE;
+    const wanted = phone ? w / 2 : clamp(x, half, Math.max(half, w - half));
+    cam.cx += near * (wanted - x);
   }
   return cam;
 }
