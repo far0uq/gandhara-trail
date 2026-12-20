@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import LEGS from "../data/legs.json";
 import { ART_W, artPoint, chartPoints, fitChart, framing, pickOnChart } from "../road/chart";
 import { LOOK } from "../road/path";
@@ -51,6 +51,7 @@ function RouteMap({
   touring,
   hoveredRoute,
   pressedRoute,
+  intro,
   inert,
   onHoverRoute,
   onPressRoute,
@@ -81,6 +82,13 @@ function RouteMap({
     watcher.observe(box);
     return () => watcher.disconnect();
   }, []);
+
+  // the routes draw themselves in one by one, then the roads joining them.
+  // Opening a route before that's finished brings it all in at once
+  const [drawn, setDrawn] = useState(false);
+  const onDrawn = useCallback(() => setDrawn(true), []);
+  if (activeRoute && !drawn) setDrawn(true);
+  const phase = drawn ? "done" : intro === "hold" ? "hold" : "draw";
 
   const clips = useRouteClips();
   const routeAt = useRouteHitTest(images);
@@ -129,7 +137,9 @@ function RouteMap({
   return (
     <div
       ref={boxRef}
-      className={`route-map${active ? " is-corner" : ""}${strip ? " is-strip" : ""}`}
+      className={`route-map${active ? " is-corner" : ""}${strip ? " is-strip" : ""}${
+        drawn ? "" : ` is-${phase}`
+      }`}
       inert={inert}
     >
       {active && (
@@ -151,7 +161,14 @@ function RouteMap({
           if (label) onPickRoute(label);
         }}
       >
-        <RouteLinks routes={routes} breakpoint={breakpoint} w={w} h={h} />
+        <RouteLinks
+          routes={routes}
+          breakpoint={breakpoint}
+          w={w}
+          h={h}
+          phase={phase}
+          onDrawn={onDrawn}
+        />
         {routes.map((route, i) => (
           <div
             key={route.label}

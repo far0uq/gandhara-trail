@@ -345,6 +345,7 @@ function MapView({ intro = "done" }) {
         touring={!!cinematic}
         hoveredRoute={hoveredRoute}
         pressedRoute={pressedRoute}
+        intro={intro}
         inert={!!cinematic || intro !== "done"}
         onHoverRoute={setHoveredRoute}
         onPressRoute={setPressedRoute}

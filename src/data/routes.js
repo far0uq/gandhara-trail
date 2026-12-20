@@ -10,7 +10,7 @@ export const ROUTES = [
     turn: "scaleX(-1)",
     // where it goes beside the others, in artwork pixels: in a row across wide
     // screens, and stacked on tall ones
-    place: { wide: [676, 68], tall: [443, 217] },
+    place: { wide: [752, 70], tall: [443, 217] },
     // pin is the site's dot on the route's 977x648 artwork once turned, as a
     // fraction of its width and height. The traces in legs.json are the same
     sites: [
@@ -104,7 +104,7 @@ export const ROUTES = [
     // the painted line and the clips that play when it is pointed at
     art: "/paths/route-03",
     turn: "none",
-    place: { wide: [513, -180], tall: [450, -233] },
+    place: { wide: [590, -180], tall: [450, -233] },
     sites: [
       {
         id: "takht-i-bahi",

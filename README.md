@@ -27,7 +27,7 @@ npm run distances  # refresh distances from OpenRouteService (needs a key in .en
 | `src/road/drawRoad.js` | Draws the road, hills, scenery and stops |
 | `src/road/chart.js` | Lays out the map |
 | `src/components/RoadView.jsx` | The road on screen, with its buttons |
-| `src/road/links.js` | The stretches that join the routes on the map |
+| `src/road/links.js` | The roads that join the routes on the map, and carry on from them |
 | `src/data/land.js` | KP's outline for the locator (Natural Earth, public domain) |
 | `src/components/RouteMap.jsx` | The map, full size and in the corner |
 | `src/components/RouteStops.jsx` | The list of a route's sites |

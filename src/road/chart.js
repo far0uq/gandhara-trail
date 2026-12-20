@@ -7,25 +7,38 @@ export const ART_W = 977;
 export const ART_H = 648;
 
 // the three routes are laid out together: by which of their `place`s, around
-// what point in artwork pixels, how big, and how far down the page
-const WIDE = { shape: "wide", middle: [827, 226], zoom: 0.6, down: 0.44 };
-const TALL = { shape: "tall", middle: [710, 270], zoom: 0.85, down: 0.47 };
+// what point in artwork pixels, how big, and how far down the page. Their
+// connections meet at `hub`, Route 1's coming in from the `side` given
+const WIDE = {
+  shape: "wide", middle: [865, 226], zoom: 0.6, down: 0.44,
+  hub: [868, 330], side: [40, 12],
+};
+const TALL = {
+  shape: "tall", middle: [710, 270], zoom: 0.85, down: 0.47,
+  hub: [856, 336], side: [0, 130],
+};
 const LAYOUT = { desktop: WIDE, tablet: TALL, mobile: TALL };
+
+/** The layout on a page of this size: its scale, and which part of it the page
+ *  shows, in artwork pixels. Spacing grows with the routes, so they join up the
+ *  same on any screen. */
+export function spread(breakpoint, w, h) {
+  const layout = LAYOUT[breakpoint];
+  const { middle, zoom, down } = layout;
+  // a wide, low window would otherwise run them into the list of sites
+  const scale = (Math.min(w, h * 2) / ART_W) * zoom;
+  const left = middle[0] - w / 2 / scale;
+  const top = middle[1] - (h * down) / scale;
+  return { ...layout, scale, left, top, right: left + w / scale, bottom: top + h / scale };
+}
 
 export const artPoint = ([u, v]) => [u * ART_W, v * ART_H];
 
-/** Where a route's artwork lands on a map of this size, as a scale and slide.
- *  Their spacing grows with them, so they join up the same on any screen. */
+/** Where a route's artwork lands on a map of this size, as a scale and slide. */
 export function framing(route, breakpoint, w, h) {
-  const { shape, middle, zoom, down } = LAYOUT[breakpoint];
+  const { shape, scale, left, top } = spread(breakpoint, w, h);
   const [x, y] = route.place[shape];
-  // a wide, low window would otherwise run them into the list of sites
-  const scale = (Math.min(w, h * 2) / ART_W) * zoom;
-  return {
-    scale,
-    tx: w / 2 + (x - middle[0]) * scale,
-    ty: h * down + (y - middle[1]) * scale,
-  };
+  return { scale, tx: (x - left) * scale, ty: (y - top) * scale };
 }
 
 /** A route's whole line, in artwork pixels. */
