@@ -51,13 +51,48 @@
 .overlay-inner {
   display: flex;
   box-sizing: border-box;
-  height: 100%;
+  height: calc(100% - 16px);
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink) 45%, transparent) transparent;
-  padding: 60px 34px 40px;
+  /* keeps the words and the scrollbar inside the drawn frame */
+  margin: 8px 7px 8px 0;
+  padding: 52px 17px 32px 34px;
+}
+
+/* an ink stroke riding on a thin pencil line */
+.overlay-inner::-webkit-scrollbar {
+  width: 10px;
+}
+
+.overlay-inner::-webkit-scrollbar-track {
+  /* starts below the close button */
+  margin: 60px 0 12px;
+  background: linear-gradient(
+      color-mix(in srgb, var(--ink) 28%, transparent),
+      color-mix(in srgb, var(--ink) 28%, transparent)
+    )
+    center / 1.5px 100% no-repeat;
+}
+
+.overlay-inner::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 2px solid transparent;
+  border-radius: 7px 5px 8px 4px / 14px 22px 12px 20px;
+  background: var(--ink);
+  background-clip: padding-box;
+}
+
+.overlay-inner::-webkit-scrollbar-thumb:hover {
+  border-width: 1px;
+}
+
+/* Firefox has no such parts to style, only a width and colours */
+@supports not selector(::-webkit-scrollbar) {
+  .overlay-inner {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink) color-mix(in srgb, var(--ink) 14%, transparent);
+  }
 }
 
 .overlay-frame {
@@ -117,9 +152,55 @@
 
 .overlay-close:focus-visible,
 .path-overlay-mode:focus-visible,
+.site-overlay-arrow:focus-visible,
 .site-overlay-dot:focus-visible {
   outline: 2.5px dashed var(--ink);
   outline-offset: 3px;
+}
+
+/* previous and next picture: the sketched arrows on a paper disc */
+.site-overlay-arrow {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, #fdf9e3 88%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  translate: 0 -50%;
+  transition:
+    background 0.15s ease,
+    opacity 0.2s ease;
+}
+
+.site-overlay-arrow.is-next {
+  right: 10px;
+  left: auto;
+}
+
+.site-overlay-arrow:hover {
+  background: #fdf9e3;
+}
+
+/* stays focusable at the ends, so the keyboard doesn't lose its place */
+.site-overlay-arrow[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.site-overlay-arrow svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2.4;
 }
 
 /* catches a click anywhere outside the panel, so it closes and does nothing
@@ -443,7 +524,7 @@
   }
 
   .overlay-inner {
-    padding: 60px 26px 32px;
+    padding: 52px 9px 24px 26px;
   }
 
   .site-overlay-name {
@@ -462,7 +543,7 @@
   }
 
   .overlay-inner {
-    padding: 60px 20px 26px;
+    padding: 52px 5px 18px 20px;
   }
 
   .site-overlay-number {

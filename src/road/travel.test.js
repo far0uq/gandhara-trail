@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROADS } from "./fixtures.js";
 import { LOOK } from "./path.js";
-import { clampPos, ease, neighbourStop, nudged, planTrip, wheelToUnits } from "./travel.js";
+import { clampPos, ease, nearestStop, neighbourStop, nudged, planTrip, wheelToUnits } from "./travel.js";
 
 const { road } = ROADS[2];
 
@@ -67,5 +67,27 @@ test("scrolling moves by effort, so a tight turn takes more of it", () => {
       assert.ok(Math.abs(e(nudged(road, s, 12)) - e(s) - 12) < 0.01);
     assert.equal(nudged(road, road.max, 50), road.max);
     assert.equal(nudged(road, road.min, -50), road.min);
+  }
+});
+
+test("trips picked on the map are quick, however far", () => {
+  for (const { road } of ROADS)
+    for (const a of road.stops)
+      for (const b of road.stops) {
+        const from = a.s - LOOK;
+        const to = b.s - LOOK;
+        const quick = planTrip(road, from, to, { quick: true });
+        assert.ok(quick.ms <= 1300, `${a.id} to ${b.id}: ${quick.ms}`);
+        assert.ok(quick.ms < planTrip(road, from, to).ms);
+      }
+});
+
+test("knows which stop the traveller is at", () => {
+  for (const { road } of ROADS) {
+    road.stops.forEach((stop, i) => {
+      assert.equal(nearestStop(road, stop.s - LOOK), i);
+      assert.equal(nearestStop(road, stop.s - LOOK + 12), i);
+    });
+    assert.equal(nearestStop(road, road.min), 0);
   }
 });

@@ -12,9 +12,9 @@ const WALK = 260;
 const WALK_BACK = 40;
 const APPROACH = 46;
 
-/** How long the paper takes to close over the view, and to clear. */
-export const CLOSE_MS = 380;
-export const CLEAR_MS = 800;
+// how long the paper takes to close over the view, and to clear
+const CLOSE_MS = 380;
+const CLEAR_MS = 800;
 
 export const clampPos = (road, pos) => Math.max(road.min, Math.min(road.max, pos));
 
@@ -35,22 +35,27 @@ export const nudged = (road, pos, effort) =>
 /**
  * How to get from one place to another: `from` is where the walk starts
  * (short of the destination after a cut) and `ms` the time until arrival.
+ * `quick` is for places picked on the map, where the point is to be there.
  */
-export function planTrip(road, pos, to) {
+export function planTrip(road, pos, to, { quick = false } = {}) {
   const effort = road.effort(to) - road.effort(pos);
   if (effort > WALK || effort < -WALK_BACK) {
     const from = Math.max(road.min, road.atEffort(road.effort(to) - APPROACH));
-    const walkMs = from < to ? 1700 : 200;
-    return {
-      cut: true,
-      from,
-      to,
-      walkMs,
-      ms: CLOSE_MS + walkMs,
-    };
+    const walkMs = from === to ? 200 : quick ? 650 : 1700;
+    const closeMs = quick ? 180 : CLOSE_MS;
+    const clearMs = quick ? 420 : CLEAR_MS;
+    return { cut: true, from, to, walkMs, closeMs, clearMs, ms: closeMs + walkMs };
   }
-  const walkMs = 700 + Math.abs(effort) * 14;
-  return { cut: false, from: pos, to, walkMs, ms: walkMs };
+  const walkMs = quick
+    ? 300 + Math.abs(effort) * 3.5
+    : 700 + Math.abs(effort) * 14;
+  return { cut: false, from: pos, to, walkMs, clearMs: CLEAR_MS, ms: walkMs };
+}
+
+/** The stop the traveller is at, or closest to. */
+export function nearestStop(road, pos) {
+  const gap = (stop) => Math.abs(road.effort(stop.s - LOOK) - road.effort(pos));
+  return road.stops.reduce((a, b) => (gap(b) < gap(a) ? b : a)).index;
 }
 
 /** The next stop in a direction, from wherever the traveller is. */

@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { prefersStill } from "../hooks/useTravel";
+import { ARROW_BACK, ARROW_ON } from "./arrows";
 
 /**
  * Detail panel for a single site. Everything it shows comes from `site`, so it
@@ -24,7 +26,10 @@ function SiteOverlay({ site }) {
   const goTo = (index) => {
     const track = trackRef.current;
     if (!track) return;
-    track.scrollTo({ left: index * track.clientWidth, behavior: "smooth" });
+    track.scrollTo({
+      left: index * track.clientWidth,
+      behavior: prefersStill() ? "auto" : "smooth",
+    });
   };
 
   return (
@@ -57,6 +62,26 @@ function SiteOverlay({ site }) {
             draggable="false"
           />
         )}
+
+        {images.length > 1 &&
+          [-1, 1].map((dir) => {
+            const next = current + dir;
+            const atEnd = next < 0 || next >= images.length;
+            return (
+              <button
+                type="button"
+                key={dir}
+                className={`site-overlay-arrow${dir > 0 ? " is-next" : ""}`}
+                aria-label={dir > 0 ? "Next picture" : "Previous picture"}
+                aria-disabled={atEnd}
+                onClick={() => !atEnd && goTo(next)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={dir > 0 ? ARROW_ON : ARROW_BACK} />
+                </svg>
+              </button>
+            );
+          })}
 
         {images.length > 1 && (
           <div className="site-overlay-dots">

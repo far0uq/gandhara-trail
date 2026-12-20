@@ -6,7 +6,7 @@ import { drawRoad } from "../road/drawRoad";
 import { roadFor } from "../road/roads";
 import { buildScenery } from "../road/scenery";
 import { loadArt } from "../road/siteArt";
-import { ease } from "../road/travel";
+import { ease, nearestStop } from "../road/travel";
 import { ROUTES } from "../data/routes";
 import SITES from "../data/sites.json";
 import "./RoadView.css";
@@ -21,7 +21,7 @@ const HIGH_UP = 40;
 const SPOT_REACH = 10;
 const SPOT_MS = 1100;
 const HOVER_PX = 5;
-const HOVER_MS = 4600;
+const HOVER_MS = 14000;
 // what the tour's controls take up along the bottom
 const CONTROLS_H = 104;
 
@@ -85,6 +85,7 @@ function RoadView({
       travelToStart: () => travel.travelTo(road.min),
       travelToPoint: travel.travelTo,
       step: travel.stepTo,
+      currentStop: () => nearestStop(road, travel.pos.current),
     }),
     [travel, road],
   );

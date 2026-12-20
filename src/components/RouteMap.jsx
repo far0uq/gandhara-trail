@@ -6,6 +6,7 @@ import { roadFor } from "../road/roads";
 import useRouteClips from "../hooks/useRouteClips";
 import useRouteHitTest from "../hooks/useRouteHitTest";
 import RoutePath from "./RoutePath";
+import { ARROW_BACK, ARROW_ON } from "./arrows";
 import "./RouteMap.css";
 
 const OFFSET = { desktop: "offset", tablet: "offsetTablet", mobile: "offsetMobile" };
@@ -190,7 +191,7 @@ function RouteMap({
               onClick={() => onStep(dir)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d={dir > 0 ? "M8.4 4.6C11 7.4 13.6 9.6 16 12.2 13.4 14.4 11 17 8.6 19.4" : "M15.6 4.6C13 7.4 10.4 9.6 8 12.2 10.6 14.4 13 17 15.4 19.4"} />
+                <path d={dir > 0 ? ARROW_ON : ARROW_BACK} />
               </svg>
             </button>
           ))}

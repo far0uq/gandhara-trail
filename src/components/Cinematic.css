@@ -19,8 +19,8 @@
   opacity: 0.65;
 }
 
-/* a second helping of the same glow, only while a site is being told. The
-   fade and the breathing live on separate elements so neither ever snaps */
+/* a deeper glow in the route's own colour that swells and sinks while a site
+   is being told. The fade and the pulse live on separate elements so neither ever snaps */
 .cinematic-glow {
   position: absolute;
   inset: 0;
@@ -37,16 +37,21 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--cinematic-glow, transparent);
-  animation: cinematic-glow 4.6s ease-in-out infinite alternate;
+  background: radial-gradient(
+    ellipse 72% 72% at 50% 50%,
+    transparent 48%,
+    color-mix(in srgb, var(--route-accent, #e3a94a) 30%, transparent) 78%,
+    color-mix(in srgb, var(--route-accent, #e3a94a) 72%, transparent) 100%
+  );
+  animation: cinematic-glow 2.6s ease-in-out infinite alternate;
 }
 
 @keyframes cinematic-glow {
   from {
-    opacity: 0.1;
+    opacity: 0;
   }
   to {
-    opacity: 0.55;
+    opacity: 1;
   }
 }
 
@@ -690,6 +695,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cinematic-glow::after {
+    opacity: 0.4;
+  }
+
   .cinematic-sand::before,
   .cinematic-sand::after,
   .cinematic-glow::after {

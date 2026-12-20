@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { LOOK } from "../road/path";
 import {
-  CLEAR_MS,
-  CLOSE_MS,
   clampPos,
   ease,
   neighbourStop,
@@ -32,11 +30,12 @@ export default function useTravel({ road, stageRef, locked }) {
   const trip = useRef(null);
   // how far the paper has closed over the view, while cutting a journey short
   const veil = useRef(0);
+  const clearMs = useRef(1);
   const dragged = useRef(false);
 
   const controls = useMemo(() => {
     /** Sets off; returns how long until arrival, in ms. */
-    const travelTo = (to) => {
+    const travelTo = (to, options) => {
       const end = clampPos(road, to);
       target.current = end;
       if (prefersStill()) {
@@ -44,7 +43,11 @@ export default function useTravel({ road, stageRef, locked }) {
         pos.current = end;
         return 0;
       }
-      trip.current = { ...planTrip(road, pos.current, end), elapsed: 0 };
+      trip.current = {
+        ...planTrip(road, pos.current, end, options),
+        elapsed: 0,
+      };
+      clearMs.current = trip.current.clearMs;
       return trip.current.ms;
     };
     const nudge = (effort) => {
@@ -55,14 +58,14 @@ export default function useTravel({ road, stageRef, locked }) {
     const step = (dt) => {
       const t = trip.current;
       if (t?.cut) {
-        veil.current = Math.min(1, veil.current + (dt * 1000) / CLOSE_MS);
+        veil.current = Math.min(1, veil.current + (dt * 1000) / t.closeMs);
         if (veil.current === 1) {
           pos.current = t.from;
           t.cut = false;
         }
         return pos.current;
       }
-      veil.current = Math.max(0, veil.current - (dt * 1000) / CLEAR_MS);
+      veil.current = Math.max(0, veil.current - (dt * 1000) / clearMs.current);
       if (t) {
         t.elapsed += dt * 1000;
         const k = Math.min(1, t.elapsed / t.walkMs);
@@ -81,9 +84,11 @@ export default function useTravel({ road, stageRef, locked }) {
       }
       return pos.current;
     };
-    const goToStop = (index) => travelTo(road.stops[index].s - LOOK);
+    const goToStop = (index, options) =>
+      travelTo(road.stops[index].s - LOOK, options);
     /** To the next stop in a direction, counting from where it's headed. */
-    const stepTo = (dir) => goToStop(neighbourStop(road, target.current, dir));
+    const stepTo = (dir, options) =>
+      goToStop(neighbourStop(road, target.current, dir), options);
     const stopTrip = () => {
       if (!trip.current) return;
       trip.current = null;

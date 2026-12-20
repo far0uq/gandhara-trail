@@ -67,9 +67,24 @@ function PlayIcon() {
  * and only there do its words come in. The visitor can pause, step either
  * way, or jump straight to any passage from the progress bar.
  */
-function CinematicMode({ story, route, isExiting, onBeat, onTell, onExit }) {
+function CinematicMode({
+  story,
+  route,
+  startStop = 0,
+  isExiting,
+  onBeat,
+  onTell,
+  onExit,
+}) {
   const beats = story.beats;
-  const [index, setIndex] = useState(0);
+  // picks up at the site the visitor is at; from the first one it opens with
+  // the route's introduction
+  const [start] = useState(() =>
+    startStop > 0
+      ? Math.max(0, beats.findIndex((b) => b.siteId === route.sites[startStop].id))
+      : 0,
+  );
+  const [index, setIndex] = useState(start);
   // "out" as the words leave, "travel" on the way to the next stop, "in" once
   // there
   const [phase, setPhase] = useState("travel");
@@ -138,9 +153,9 @@ function CinematicMode({ story, route, isExiting, onBeat, onTell, onExit }) {
   );
 
   useEffect(() => {
-    arriveAt(0);
+    arriveAt(start);
     return () => clearTimeout(swapTimer.current);
-  }, [arriveAt]);
+  }, [arriveAt, start]);
 
   /** Fade the current passage out, then go to `next`. */
   const goTo = useCallback(
