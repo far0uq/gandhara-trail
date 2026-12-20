@@ -13,10 +13,10 @@ const ROUGH = 1.45;
 const PAST = 24;
 
 const GREY = "128,120,108";
-const GREY_SHOWS = 0.36;
+const GREY_SHOWS = 0.42;
 // how far a route's colour runs on into a grey road, and how much of a short one
 const RUN_OUT = 150;
-const RUN_SHARE = 0.65;
+const RUN_SHARE = 0.5;
 
 const apart = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
 const on = ([x, y], [dx, dy], far) => [x + dx * far, y + dy * far];
@@ -54,7 +54,8 @@ function ending(line, atStart) {
 
 /**
  * `links` are the strands, one from each route in turn, to where they all
- * meet. `roads` run from the routes' open ends to off the page.
+ * meet. `roads` run from the routes' open ends to off the page, `seen` being
+ * how much of each is on it, and `run` how much of that has the route's colour.
  */
 export function joinRoutes(routes, legs, breakpoint, w, h) {
   const { shape, hub, side, left, right, top } = spread(breakpoint, w, h);
@@ -93,7 +94,7 @@ export function joinRoutes(routes, legs, breakpoint, w, h) {
     roads: roads.map(([i, line], k) => {
       const seen = line.filter(([x, y]) => x > left && x < right && y > top).length;
       const run = Math.round(Math.min(RUN_OUT, Math.max(PAST * 2, seen * RUN_SHARE)));
-      return { line, run, color: routes[i].color, seed: k + 5 };
+      return { line, run, seen, color: routes[i].color, seed: k + 5 };
     }),
   };
 }
@@ -133,13 +134,13 @@ function fill(ctx, shape, style) {
 }
 
 /** Dashes like the artwork's: a darker shade of whatever they're on. */
-function dashes(ctx, line, count, from) {
+function dashes(ctx, line, count, from, style = "rgba(0,0,0,0.3)") {
   if (count <= from + 2) return;
   ctx.beginPath();
   line.slice(from, count).forEach(([x, y]) => ctx.lineTo(x, y));
   ctx.setLineDash([20, 19]);
   ctx.lineWidth = 5;
-  ctx.strokeStyle = "rgba(0,0,0,0.3)";
+  ctx.strokeStyle = style;
   ctx.stroke();
   ctx.setLineDash([]);
 }
@@ -149,10 +150,17 @@ const faint = (hex, alpha) => `${hex}${Math.round(alpha * 255).toString(16).padS
 /** Draws as much of it all as has grown so far, each from 0 to 1. */
 export function drawJoins(ctx, { links, roads }, grownLinks, grownRoads) {
   if (grownRoads > 0)
-    for (const { line, run, color, seed } of roads) {
+    for (const { line, run, seen, color, seed } of roads) {
+      // it's fainter the further it goes, and gone by the edge of the page
+      const fading = (tint, alpha) => {
+        const fade = ctx.createLinearGradient(...line[0], ...line[seen - 1]);
+        fade.addColorStop(Math.min(0.5, PAST / seen), `rgba(${tint},${alpha})`);
+        fade.addColorStop(1, `rgba(${tint},0)`);
+        return fade;
+      };
       const count = Math.max(2, Math.round(line.length * grownRoads));
       const shape = outline(line, count, seed);
-      fill(ctx, shape, `rgba(${GREY},${GREY_SHOWS})`);
+      fill(ctx, shape, fading(GREY, GREY_SHOWS));
       // the paint thins out along the road until only the grey is left
       const end = line[Math.min(line.length - 1, run)];
       const paint = ctx.createLinearGradient(...line[0], ...end);
@@ -160,7 +168,7 @@ export function drawJoins(ctx, { links, roads }, grownLinks, grownRoads) {
       for (const [t, alpha] of [[0, 1], [0.25, 0.84], [0.5, 0.5], [0.75, 0.16], [1, 0]])
         paint.addColorStop(solid + (1 - solid) * t, faint(color, alpha));
       fill(ctx, outline(line, Math.min(count, run), seed), paint);
-      dashes(ctx, line, count, PAST);
+      dashes(ctx, line, count, PAST, fading("0,0,0", 0.3));
     }
   if (grownLinks > 0) {
     const parts = links.map((link) => ({
