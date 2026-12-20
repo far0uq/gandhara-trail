@@ -1,0 +1,79 @@
+// Where the traveller is standing and how the ground looks from there.
+import { LOOK } from "./path.js";
+
+const PHONE_W = 768;
+const EYE = 3;
+// the drawings were made from above, so each stop is seen from a lookout
+const CLIMB = 8.5;
+const CLIMB_BEFORE = 40;
+const CLIMB_AFTER = 34;
+const AIM_AHEAD = 24;
+
+export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+export const smoothstep = (a, b, x) => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+const rise = (halt, pos) =>
+  pos <= halt
+    ? smoothstep(halt - CLIMB_BEFORE, halt, pos)
+    : smoothstep(halt + CLIMB_AFTER, halt, pos);
+
+/** 1 when halted at a stop, easing to 0 out on the road. */
+export const lookout = (road, pos) =>
+  Math.max(...road.stops.map((stop) => rise(stop.s - LOOK, pos)));
+
+export const toView = (cam, x, z) => {
+  const dx = x - cam.x;
+  const dz = z - cam.z;
+  return [dx * cam.fz - dz * cam.fx, dx * cam.fx + dz * cam.fz];
+};
+
+export const project = (cam, X, Y, Z) => [
+  cam.cx + (cam.focal * X) / Z,
+  cam.horizon + (cam.focal * (cam.h - Y)) / Z,
+];
+
+export function cameraAt(
+  road,
+  pos,
+  { w, h, altitude = 0, shift = 0, drop = 0, bob = true },
+) {
+  const [x, z] = road.at(pos);
+  const [ax, az] = road.at(pos + AIM_AHEAD);
+  const dist = Math.hypot(ax - x, az - z) || 1;
+  const fx = (ax - x) / dist;
+  const fz = (az - z) / dist;
+  const up = lookout(road, pos);
+  const phone = w < PHONE_W;
+
+  const cam = {
+    pos,
+    x,
+    z,
+    fx,
+    fz,
+    yaw: Math.atan2(fz, fx),
+    h: EYE + up * CLIMB + altitude + (bob ? Math.sin(pos * 1.1) * 0.05 : 0),
+    horizon: h * (0.45 - up * 0.17) + drop,
+    focal: Math.min(h * 0.95, w * (phone ? 1.35 : 0.85)),
+    cx: w / 2 + shift,
+  };
+
+  // a phone is too narrow to look past a stop at the road, so it turns to
+  // face each one squarely
+  if (phone) {
+    for (const stop of road.stops) {
+      const near = rise(stop.s - LOOK, pos);
+      if (!near) continue;
+      const [X, Z] = toView(cam, stop.x, stop.z);
+      cam.cx -= near * ((cam.focal * X) / Math.max(Z, 20));
+    }
+  }
+  return cam;
+}
+
+/** How far to slide the view so a stop sits centred beside an open panel. */
+export const panelShift = (stopX, w, panelLeft) =>
+  Math.min(panelLeft, w) / 2 - stopX;
