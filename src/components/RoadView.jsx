@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import useTravel, { prefersStill } from "../hooks/useTravel";
-import { besidePanel, cameraAt, clamp, passThrough, smoothstep, spotlight } from "../road/camera";
+import { besidePanel, cameraAt, clamp, midScreen, spotlight } from "../road/camera";
 import { LOOK } from "../road/path";
 import { drawRoad } from "../road/drawRoad";
 import { roadFor } from "../road/roads";
@@ -16,10 +16,9 @@ const PHONE_W = 768;
 const BOIL_MS = 210;
 // dropping onto the road starts from this high above it
 const HIGH_UP = 40;
-// on the tour, a drawing starts for the middle of the screen this close to
-// its stop, takes this long, and then hovers very slightly
-const SPOT_REACH = 10;
-const SPOT_MS = 850;
+// on the tour a drawing fades in mid-screen over this long, when the tour
+// starts where one already stands, and hovers very slightly
+const CENTRE_MS = 600;
 const HOVER_PX = 5;
 const HOVER_MS = 14000;
 // what the tour's controls take up along the bottom
@@ -116,9 +115,9 @@ function RoadView({
       age: SITES[stop.id]?.approximateAge,
       art: null,
       glow: 0,
-      spot: 0,
-      raised: 0,
-      passed: null,
+      centred: 0,
+      leaving: false,
+      middle: null,
       hover: 0,
     }));
     let alive = true;
@@ -199,24 +198,24 @@ function RoadView({
         const on = lit.current.stop === i || open?.stop === i;
         stop.glow = glide(stop.glow, on ? 1 : 0);
 
-        const held =
-          told?.stop === i && Math.abs(pos - (stop.s - LOOK)) < SPOT_REACH;
-        // walking on leaves the drawing where it is and goes through it; it
-        // only returns to the roadside once out of sight, or off the tour
+        // on the tour a drawing is only ever mid-screen: it comes up there as
+        // its stop gets near, and is walked through on the way to the next
         const beyond = pos - (stop.s - LOOK);
-        if (held || !told) stop.passed = null;
-        else if (stop.raised > 0) {
-          const gone = beyond < -1 || beyond > LOOK + 8;
-          stop.passed = gone ? null : passThrough(beyond);
-          if (gone) stop.raised = 0;
+        const telling = told?.stop === i;
+        stop.leaving =
+          !!told && !telling && stop.centred > 0 && Math.abs(beyond) < 26;
+        const change = still ? 1 : (dt * 1000) / CENTRE_MS;
+        if (telling) stop.centred = Math.min(1, stop.centred + change);
+        else if (!told) stop.centred = Math.max(0, stop.centred - change);
+        else if (!stop.leaving) stop.centred = 0;
+        stop.middle = null;
+        if (stop.centred > 0) {
+          const look = midScreen(beyond, stop.leaving);
+          stop.middle = { ...look, alpha: look.alpha * stop.centred };
         }
-        const change = still ? 1 : (dt * 1000) / SPOT_MS;
-        if (!stop.passed)
-          stop.raised = clamp(stop.raised + (held ? change : -change));
-        stop.spot = smoothstep(0, 1, stop.raised);
         stop.hover = still
           ? 0
-          : Math.sin((clock / HOVER_MS) * Math.PI * 2) * HOVER_PX * stop.spot;
+          : Math.sin((clock / HOVER_MS) * Math.PI * 2) * HOVER_PX;
         if (told?.stop === i) spotTop = told.top;
       });
 
@@ -225,7 +224,7 @@ function RoadView({
       const view = [
         pos, altitude, dropped, shift, zoom, room, boil, spotTop,
         travel.veil.current, lit.current.stone, document.fonts.status,
-        ...stops.flatMap((s) => [s.glow, s.spot, !!s.art, s.passed?.alpha]),
+        ...stops.flatMap((s) => [s.glow, !!s.art, s.middle?.alpha]),
         ...stops.map((s) => s.hover.toFixed(1)),
       ]
         .map((v) => (typeof v === "number" ? v.toFixed(3) : v))
@@ -254,8 +253,8 @@ function RoadView({
         seed: routeIndex,
         room: room * w,
         veil: travel.veil.current,
-        // the tour's narration names each stop itself
-        named: 1 - clamp(dropped / 0.1),
+        // the tour shows and names each stop itself
+        roadside: 1 - clamp(dropped / 0.1),
         w,
         h,
       });

@@ -45,6 +45,7 @@ export default function useTravel({ road, stageRef, locked }) {
       }
       trip.current = {
         ...planTrip(road, pos.current, end, options),
+        start: pos.current,
         elapsed: 0,
       };
       clearMs.current = trip.current.clearMs;
@@ -57,24 +58,31 @@ export default function useTravel({ road, stageRef, locked }) {
     /** Moves one frame on; called by the view's own loop. */
     const step = (dt) => {
       const t = trip.current;
+      const between = (from, to, k) => {
+        const [a, b] = [road.effort(from), road.effort(to)];
+        return k >= 1 ? to : road.atEffort(a + (b - a) * k);
+      };
+      if (t) t.elapsed += dt * 1000;
       if (t?.cut) {
-        veil.current = Math.min(1, veil.current + (dt * 1000) / t.closeMs);
-        if (veil.current === 1) {
+        // gathering pace into the fade, and slowing out of it below
+        const k = Math.min(1, t.elapsed / t.leaveMs);
+        pos.current = between(t.start, t.leaveTo, k * k);
+        const closed = 1 - (t.leaveMs - t.elapsed) / t.closeMs;
+        veil.current = Math.min(1, Math.max(veil.current, closed));
+        if (k === 1) {
           pos.current = t.from;
           t.cut = false;
+          t.slowing = true;
+          t.elapsed = 0;
         }
         return pos.current;
       }
       veil.current = Math.max(0, veil.current - (dt * 1000) / clearMs.current);
       if (t) {
-        t.elapsed += dt * 1000;
         const k = Math.min(1, t.elapsed / t.walkMs);
-        const [a, b] = [road.effort(t.from), road.effort(t.to)];
-        pos.current = road.atEffort(a + (b - a) * (k * k * (3 - 2 * k)));
-        if (k >= 1) {
-          pos.current = t.to;
-          trip.current = null;
-        }
+        const eased = t.slowing ? 1 - (1 - k) ** 2 : k * k * (3 - 2 * k);
+        pos.current = between(t.from, t.to, eased);
+        if (k === 1) trip.current = null;
       } else if (prefersStill()) {
         pos.current = target.current;
       } else {

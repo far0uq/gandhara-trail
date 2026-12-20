@@ -322,54 +322,65 @@ function linesFor(ctx, name, room) {
   return [name.slice(0, cut), name.slice(cut + 1)];
 }
 
-function drawStop(pen, cam, stop, X, Z, room, named, along) {
-  const { alpha = 1, grow = 1 } = stop.passed ?? {};
-  const gone = stop.passed ? alpha : along * smoothstep(9, 17, Z);
+/** Lays a stop's drawing into a box: paper, then pencil, then so much ink. */
+function drawArt(ctx, art, { x, y, w, h }, { alpha, faint = 1, inked, glow = 0 }) {
+  const [bx, by, bw, bh] = art.box;
+  const put = (layer, amount) => {
+    ctx.globalAlpha = amount * alpha;
+    ctx.drawImage(layer, bx, by, bw, bh, x, y, w, h);
+  };
+  put(art.paper, faint);
+  put(art.pencil, faint);
+  if (inked > 0) {
+    const layer = brushIn(art, inked);
+    put(layer, 1);
+    if (glow > 0) {
+      // being pointed at presses the ink in a little darker
+      ctx.globalCompositeOperation = "multiply";
+      put(layer, glow * 0.45);
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** The tour's drawing, held in the middle of the page. */
+function drawMiddle(ctx, stop) {
+  const { art, middle, hover } = stop;
+  const { grow, alpha, ink } = middle;
+  const box = stop.spotAt(art.box[3] / art.box[2]);
+  const w = box.w * grow;
+  const h = box.h * grow;
+  const placed = {
+    x: box.x - (w - box.w) / 2,
+    y: box.y - (h - box.h) / 2 + hover,
+    w,
+    h,
+  };
+  drawArt(ctx, art, placed, { alpha, inked: ink });
+  return { ...placed, z: 1, inked: true };
+}
+
+function drawStop(pen, cam, stop, X, Z, room, along) {
+  const gone = along * smoothstep(9, 17, Z);
   if (gone <= 0 || Z > SEE_THINGS) return null;
   const { ctx, ink } = pen;
   const { art, name, age, glow } = stop;
-  let [x, y] = project(cam, X, 0, Z);
-  let w = (STOP_W * cam.focal) / Z;
+  const [x, y] = project(cam, X, 0, Z);
+  const w = (STOP_W * cam.focal) / Z;
   const inked = smoothstep(74, 42, Z);
   let h = w * 0.8;
   if (art) {
-    const [bx, by, bw, bh] = art.box;
-    h = (w * bh) / bw;
-    if (stop.spot > 0) {
-      // the tour lifts the drawing off the roadside to the middle of the page
-      const box = stop.spotAt(bh / bw);
-      box.x -= (box.w * (grow - 1)) / 2;
-      box.y -= (box.h * (grow - 1)) / 2;
-      box.w *= grow;
-      box.h *= grow;
-      const mix = (from, to) => from + (to - from) * stop.spot;
-      x = mix(x, box.x + box.w / 2);
-      y = mix(y - h * 0.93, box.y) + stop.hover;
-      w = mix(w, box.w);
-      h = mix(h, box.h);
-      y += h * 0.93;
-    }
-    const put = (layer, alpha) => {
-      ctx.globalAlpha = alpha * gone;
-      ctx.drawImage(layer, bx, by, bw, bh, x - w / 2, y - h * 0.93, w, h);
-    };
-    const faint = smoothstep(SEE_THINGS, 120, Z);
-    put(art.paper, faint);
-    put(art.pencil, faint);
-    if (inked > 0) {
-      const layer = brushIn(art, inked);
-      put(layer, 1);
-      if (glow > 0) {
-        // being pointed at presses the ink in a little darker
-        ctx.globalCompositeOperation = "multiply";
-        put(layer, glow * 0.45);
-        ctx.globalCompositeOperation = "source-over";
-      }
-    }
-    ctx.globalAlpha = 1;
+    h = (w * art.box[3]) / art.box[2];
+    drawArt(
+      ctx,
+      art,
+      { x: x - w / 2, y: y - h * 0.93, w, h },
+      { alpha: gone, faint: smoothstep(SEE_THINGS, 120, Z), inked, glow },
+    );
   }
 
-  const shown = smoothstep(0.5, 0.95, inked) * gone * named;
+  const shown = smoothstep(0.5, 0.95, inked) * gone;
   let bottom = y;
   if (shown > 0) {
     const size = clamp(room * 0.047, 36, 62);
@@ -443,16 +454,12 @@ export function drawRoad(ctx, frame) {
   rivers.forEach((r) => drawBridge(pen, cam, road, r));
 
   const queue = [];
-  const enqueue = (item, range, draw, lift = 0) => {
+  const enqueue = (item, range, draw) => {
     const [X, Z] = toView(cam, item.x, item.z);
-    if (lift) {
-      queue.push({ Z: Z - lift, draw: () => draw(X, Z) });
-      return;
-    }
     if (Z < 2.5 || Z > range) return;
     const halfView = (Math.max(cam.cx, w - cam.cx) / cam.focal) * Z;
     if (Math.abs(X) > halfView + 14) return;
-    queue.push({ Z: Z - lift, draw: () => draw(X, Z) });
+    queue.push({ Z, draw: () => draw(X, Z) });
   };
   for (const t of scenery)
     if (t.type !== "river")
@@ -469,20 +476,22 @@ export function drawRoad(ctx, frame) {
       });
   });
   stops.forEach((stop, i) => {
-    const shown = along(stop.s);
+    const shown = along(stop.s) * (frame.roadside ?? 1);
     if (shown > 0)
       enqueue(
         stop,
         SEE_THINGS,
         (X, Z) => {
-          placed.stops[i] = drawStop(pen, cam, stop, X, Z, room, frame.named ?? 1, shown);
+          placed.stops[i] = drawStop(pen, cam, stop, X, Z, room, shown);
         },
-        // held up by the tour, it's in front of everything
-        stop.spot > 0 ? SEE_THINGS * 2 : 0,
       );
   });
 
   queue.sort((a, b) => b.Z - a.Z).forEach((item) => item.draw());
+  stops.forEach((stop, i) => {
+    if (stop.art && stop.middle?.alpha > 0)
+      placed.stops[i] = drawMiddle(ctx, stop);
+  });
   if (frame.veil > 0) {
     ctx.globalAlpha = smoothstep(0, 1, frame.veil);
     ctx.fillStyle = PAPER;

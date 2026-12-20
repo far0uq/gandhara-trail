@@ -8,7 +8,7 @@ const HOLD_PER_WORD_MS = 230;
 // cinematic-caption-out in Cinematic.css
 const SWAP_MS = 250;
 // the words start coming in just before the road gets there
-const EARLY_MS = 350;
+const EARLY_MS = 500;
 // a breath after the last passage before the tour hands back
 const OUTRO_MS = 500;
 

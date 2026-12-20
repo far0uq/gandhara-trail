@@ -106,10 +106,13 @@ export function spotlight({ w, h, top, bottom, aspect }) {
 }
 
 /**
- * How a drawing held mid-screen looks once the traveller has walked `d` units
- * on from it: closer, then gone, as if passing straight through.
+ * How a drawing held mid-screen looks from `d` units past the place it's seen
+ * from. It comes up out of the distance, pencil first, and is full size at 0;
+ * one the traveller is `leaving` is gone within a few steps either way.
  */
-export const passThrough = (d) => ({
-  grow: 1 / (1 - clamp(d / LOOK, 0, 0.7)),
-  alpha: 1 - smoothstep(3, 24, d),
+export const midScreen = (d, leaving = false) => ({
+  grow: 1 / (1 - clamp(d / LOOK, -2, 0.7)),
+  alpha:
+    d > 0 || leaving ? 1 - smoothstep(3, 24, Math.abs(d)) : smoothstep(-50, -16, d),
+  ink: leaving ? 1 : smoothstep(-36, -6, d),
 });

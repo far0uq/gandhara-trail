@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROADS } from "./fixtures.js";
 import { LOOK } from "./path.js";
-import { STOP_W, besidePanel, cameraAt, lookout, panelShift, passThrough, project, spotlight, toView } from "./camera.js";
+import { STOP_W, besidePanel, cameraAt, lookout, midScreen, panelShift, project, spotlight, toView } from "./camera.js";
 
 for (const { route, road } of ROADS) {
   test(`${route.label}: a halted traveller sees the stop in front, on its own side`, () => {
@@ -79,14 +79,34 @@ test("the tour's drawing stands mid-screen, clear of the words and controls", ()
   assert.ok(Math.abs(roomy.y + roomy.h / 2 - 450) < 0.01, "dead centre when there's room");
 });
 
+test("the tour's drawing comes up in the middle on the way in, and is all there on arrival", () => {
+  assert.equal(midScreen(-60).alpha, 0);
+  assert.deepEqual(midScreen(0), { grow: 1, alpha: 1, ink: 1 });
+  let last = midScreen(-60);
+  for (let d = -59; d <= 0; d++) {
+    const now = midScreen(d);
+    assert.ok(now.grow >= last.grow && now.alpha >= last.alpha && now.ink >= last.ink);
+    last = now;
+  }
+});
+
 test("walking on from a drawing it only grows and fades, and is gone in time", () => {
-  assert.deepEqual(passThrough(0), { grow: 1, alpha: 1 });
-  let last = passThrough(0);
+  let last = midScreen(0, true);
   for (let d = 1; d <= 45; d++) {
-    const now = passThrough(d);
+    const now = midScreen(d, true);
     assert.ok(now.grow >= last.grow && now.alpha <= last.alpha);
     last = now;
   }
-  // before the traveller is level with the place it stood
-  assert.equal(passThrough(LOOK - 10).alpha, 0);
+  // before the traveller is level with the place it stands
+  assert.equal(midScreen(LOOK - 10, true).alpha, 0);
+  // stepping back from one shrinks it away instead
+  assert.ok(midScreen(-10, true).grow < 1);
+  assert.equal(midScreen(-LOOK + 10, true).alpha, 0);
+});
+
+test("two neighbouring drawings are never mid-screen together", () => {
+  for (const { road } of ROADS)
+    for (const leg of road.legs)
+      for (let s = leg.from; s <= leg.to; s++)
+        assert.ok(midScreen(s - leg.from, true).alpha === 0 || midScreen(s - leg.to).alpha === 0);
 });

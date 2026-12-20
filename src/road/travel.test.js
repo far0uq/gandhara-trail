@@ -91,3 +91,27 @@ test("knows which stop the traveller is at", () => {
     assert.equal(nearestStop(road, road.min), 0);
   }
 });
+
+test("a long journey sets off before it fades, and is still moving after", () => {
+  for (const { road } of ROADS)
+    for (const leg of road.legs) {
+      const [pos, to] = [leg.from - LOOK, leg.to - LOOK];
+      const trip = planTrip(road, pos, to);
+      if (!trip.cut) continue;
+      const leaving = road.effort(trip.leaveTo) - road.effort(pos);
+      const arriving = road.effort(to) - road.effort(trip.from);
+      assert.ok(leaving > 40 && arriving > 40, leg.key);
+      assert.ok(trip.closeMs < trip.leaveMs / 2, "walks in the clear first");
+      // speeding up into the fade and slowing down out of it, at one speed
+      const ratio = leaving / trip.leaveMs / (arriving / trip.walkMs);
+      assert.ok(ratio > 0.8 && ratio < 1.25, `${ratio}`);
+    }
+});
+
+test("going back sets off backwards", () => {
+  for (const { road } of ROADS) {
+    const [a, b] = road.stops.map((stop) => stop.s - LOOK);
+    const trip = planTrip(road, b, a);
+    assert.ok(trip.leaveTo < b && trip.leaveTo >= road.min);
+  }
+});

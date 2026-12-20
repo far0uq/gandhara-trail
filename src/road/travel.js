@@ -6,14 +6,16 @@ import { LOOK } from "./path.js";
 const PX_PER_UNIT = 8;
 const LINE_PX = 24;
 
-// further than this in one go and the journey is cut short: the paper closes
-// over the view, and opens again on the last stretch
+// further than this in one go and the journey is cut short: the traveller sets
+// off, the paper closes over the view on the move, and it opens again on the
+// last stretch
 const WALK = 260;
 const WALK_BACK = 40;
-const APPROACH = 46;
+const APPROACH = 70;
+const SET_OFF = 58;
+const STEP_BACK = 30;
 
-// how long the paper takes to close over the view, and to clear
-const CLOSE_MS = 260;
+// how long the paper takes to clear
 const CLEAR_MS = 650;
 
 export const clampPos = (road, pos) => Math.max(road.min, Math.min(road.max, pos));
@@ -33,18 +35,33 @@ export const nudged = (road, pos, effort) =>
   clampPos(road, road.atEffort(road.effort(pos) + effort));
 
 /**
- * How to get from one place to another: `from` is where the walk starts
- * (short of the destination after a cut) and `ms` the time until arrival.
- * `quick` is for places picked on the map, where the point is to be there.
+ * How to get from one place to another, arriving after `ms`. A plain walk
+ * goes `from` here `to` there in `walkMs`. A `cut` first walks to `leaveTo`
+ * in `leaveMs`, the view closing over the last `closeMs` of it, and comes out
+ * again at `from`. `quick` is for places picked on the map, where the point
+ * is to be there.
  */
 export function planTrip(road, pos, to, { quick = false } = {}) {
-  const effort = road.effort(to) - road.effort(pos);
+  const here = road.effort(pos);
+  const effort = road.effort(to) - here;
   if (effort > WALK || effort < -WALK_BACK) {
-    const from = Math.max(road.min, road.atEffort(road.effort(to) - APPROACH));
-    const walkMs = from === to ? 200 : quick ? 650 : 1200;
-    const closeMs = quick ? 180 : CLOSE_MS;
-    const clearMs = quick ? 420 : CLEAR_MS;
-    return { cut: true, from, to, walkMs, closeMs, clearMs, ms: closeMs + walkMs };
+    const reach = quick ? 46 : APPROACH;
+    const from = Math.max(road.min, road.atEffort(road.effort(to) - reach));
+    const walkMs = from === to ? 200 : quick ? 650 : 1600;
+    const closeMs = quick ? 180 : 450;
+    const leaveMs = quick ? closeMs : effort > 0 ? 1300 : 900;
+    const setOff = quick ? 0 : effort > 0 ? SET_OFF : -STEP_BACK;
+    return {
+      cut: true,
+      leaveTo: clampPos(road, road.atEffort(here + setOff)),
+      leaveMs,
+      closeMs,
+      from,
+      to,
+      walkMs,
+      clearMs: quick ? 420 : CLEAR_MS,
+      ms: leaveMs + walkMs,
+    };
   }
   const walkMs = quick
     ? 300 + Math.abs(effort) * 3.5
