@@ -13,18 +13,27 @@ export default function useRouteHitTest(images) {
     let cancelled = false;
     ROUTES.forEach((route) => {
       const img = new Image();
-      img.onload = () => {
+      const read = () => {
         if (cancelled) return;
-        const { naturalWidth: width, naturalHeight: height } = img;
+        const { naturalWidth: w, naturalHeight: h } = img;
+        // laid out as it is on the page, turned, in the box that just holds it
+        const turn = new DOMMatrix(route.turn);
+        const width = Math.ceil(Math.abs(turn.a) * w + Math.abs(turn.c) * h);
+        const height = Math.ceil(Math.abs(turn.b) * w + Math.abs(turn.d) * h);
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        ctx.drawImage(img, 0, 0);
+        ctx.translate(width / 2, height / 2);
+        ctx.transform(turn.a, turn.b, turn.c, turn.d, 0, 0);
+        ctx.drawImage(img, -w / 2, -h / 2);
         const { data } = ctx.getImageData(0, 0, width, height);
         alphaMaps.current[route.label] = { width, height, data };
       };
       img.src = `${route.art}/idle.png`;
+      // decoded, not just loaded: Safari draws a blank while the same file is
+      // still being decoded elsewhere on the page (see Landscape)
+      img.decode().then(read, () => {});
     });
     return () => {
       cancelled = true;

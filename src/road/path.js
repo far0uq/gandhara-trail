@@ -81,13 +81,13 @@ function round(points, sigma) {
 }
 
 /** A small keyhole at the end of a spur, to come back out the way you went in. */
-function turningLoop(tip, heading) {
+function turningLoop(tip, heading, hand) {
   const [fx, fz] = [Math.cos(heading), Math.sin(heading)];
   const points = [];
   for (let k = 0; k <= 12; k++) {
     const a = Math.PI * 0.8 - (k / 12) * Math.PI * 1.6;
     const along = LOOP_REACH + Math.cos(a) * LOOP_RADIUS;
-    const across = Math.sin(a) * LOOP_RADIUS;
+    const across = Math.sin(a) * LOOP_RADIUS * hand;
     points.push({
       ...tip,
       x: tip.x + fx * along - fz * across,
@@ -130,8 +130,10 @@ export function buildRoad(sites, legs, segments) {
     if (!next) return;
     const into = direction(points[Math.max(0, last - 10)], points[last]);
     const out = direction(next[0], next[Math.min(10, next.length - 1)]);
-    if (Math.abs(wrap(out - into)) > TURN_BACK)
-      line.push(...turningLoop({ ...next[0], q: i + 1 }, into));
+    // curling the way the road leaves, so a mirrored line makes a mirrored road
+    const turn = wrap(out - into);
+    if (Math.abs(turn) > TURN_BACK)
+      line.push(...turningLoop({ ...next[0], q: i + 1 }, into, Math.sign(turn)));
   });
   const end = traces.at(-1).points.at(-1);
   line.push({ ...end, x: end.x * scale, z: end.z * scale, q: sites.length - 1 });

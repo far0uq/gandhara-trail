@@ -9,7 +9,7 @@ const apply = (f, [x, y]) => [x * f.scale + f.tx, y * f.scale + f.ty];
 
 test("the artwork's framing matches where the page puts it", () => {
   // translate(18%, 15%) scale(0.6) about the centre of a 1440x900 box
-  const [x, y] = apply(framing(ROUTES[0], "desktop", 1440, 900), artPoint([0.1902, 0.4704]));
+  const [x, y] = apply(framing({ offset: "translate(18%, 15%) scale(0.60)" }, "desktop", 1440, 900), artPoint([0.1902, 0.4704]));
   assert.ok(Math.abs(x - 711) < 3 && Math.abs(y - 585) < 3);
 });
 

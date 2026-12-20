@@ -6,6 +6,8 @@ import { roadFor } from "../road/roads";
 import useRouteClips from "../hooks/useRouteClips";
 import useRouteHitTest from "../hooks/useRouteHitTest";
 import { nearestStop } from "../road/travel";
+import useDrift from "../hooks/useDrift";
+import { Edges, Ground, Mountains } from "./Landscape";
 import RoutePath from "./RoutePath";
 import RouteStops from "./RouteStops";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
@@ -79,6 +81,11 @@ function RouteMap({
     return () => watcher.disconnect();
   }, []);
 
+  // the land leans with the pointer, the mountains least as they're furthest
+  const farRef = useRef(null);
+  const nearRef = useRef(null);
+  useDrift([[farRef, 5], [nearRef, 14]], !activeRoute && !inert);
+
   const clips = useRouteClips();
   const routeAt = useRouteHitTest(images);
 
@@ -129,6 +136,9 @@ function RouteMap({
       className={`route-map${active ? " is-corner" : ""}${strip ? " is-strip" : ""}`}
       inert={inert}
     >
+      <div ref={farRef} className="map-layer">
+        <Mountains routes={routes} breakpoint={breakpoint} w={w} h={h} />
+      </div>
       {active && (
         <div
           className="corner-patch"
@@ -136,6 +146,8 @@ function RouteMap({
         />
       )}
 
+      <div ref={nearRef} className="map-layer">
+      <Ground routes={routes} breakpoint={breakpoint} w={w} h={h} />
       {/* the legend's buttons open the same routes from the keyboard */}
       <div
         className={`map-paths${!active && hoveredRoute ? " is-hovering" : ""}`}
@@ -170,6 +182,8 @@ function RouteMap({
             />
           </div>
         ))}
+      </div>
+      <Edges routes={routes} breakpoint={breakpoint} w={w} h={h} />
       </div>
 
       {active && (

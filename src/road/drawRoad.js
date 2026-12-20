@@ -128,6 +128,47 @@ function drawBridge(pen, cam, road, river) {
   }
 }
 
+/** How much of the road shows: it fades in just ahead of where
+ *  the traveller first stands, and away
+ *  past the last. */
+export const shownAt = (road, s) =>
+  smoothstep(9, 20, s) * smoothstep(road.length + 46, road.length - 10, s);
+
+/** Fills a stretch of road, thinning it out wherever it fades. */
+function fillSurface(pen, road, left, right, widen, tint, alpha) {
+  const part = (from, to, style) =>
+    pen.fill([...widen(left.slice(from, to), -1), ...widen(right.slice(from, to), 1).reverse()], style);
+  const shown = left.map(({ s }) => shownAt(road, s));
+  let from = 0;
+  while (from < left.length - 1) {
+    const whole = shown[from] === 1 && shown[from + 1] === 1;
+    let to = from + 1;
+    while (
+      to < left.length - 1 &&
+      (shown[to] === 1 && shown[to + 1] === 1) === whole
+    )
+      to++;
+    if (whole) part(from, to + 1, `rgba(${tint},${alpha})`);
+    else if (shown.slice(from, to + 1).some((x) => x > 0)) {
+      // both ends of a route run straight, so the fade follows the road
+      const [a, b] = [left[from], left[to]];
+      const [c, d] = [right[from], right[to]];
+      const fade = pen.ctx.createLinearGradient(
+        (a.x + c.x) / 2, (a.y + c.y) / 2, (b.x + d.x) / 2, (b.y + d.y) / 2,
+      );
+      const reach = Math.hypot(b.x + d.x - a.x - c.x, b.y + d.y - a.y - c.y) || 1;
+      let t = 0;
+      for (let i = from; i <= to; i++) {
+        const gone = Math.hypot(left[i].x + right[i].x - a.x - c.x, left[i].y + right[i].y - a.y - c.y);
+        t = clamp(Math.max(t, gone / reach));
+        fade.addColorStop(t, `rgba(${tint},${alpha * shown[i]})`);
+      }
+      part(from, to + 1, fade);
+    }
+    from = to;
+  }
+}
+
 function drawSurface(pen, cam, road, colour) {
   const { ctx } = pen;
   const left = [];
@@ -146,17 +187,19 @@ function drawSurface(pen, cam, road, colour) {
   }
   if (left.length < 2) return;
 
-  const shape = (spread) => [
-    ...left.map((p) => [p.x - (cam.focal * spread) / p.z, p.y]),
-    ...right.map((p) => [p.x + (cam.focal * spread) / p.z, p.y]).reverse(),
-  ];
+  const lay = (spread, tint, alpha) =>
+    fillSurface(
+      pen, road, left, right,
+      (side, dir) => side.map((p) => [p.x + (dir * cam.focal * spread) / p.z, p.y]),
+      tint, alpha,
+    );
   const tint = rgb(colour);
-  pen.fill(shape(0), PAPER);
+  lay(0, rgb(PAPER), 1);
   // watercolour: loose layers that never quite line up with the pen
   ctx.globalCompositeOperation = "multiply";
-  pen.fill(shape(0.14), `rgba(${tint},.24)`);
-  pen.fill(shape(-0.03), `rgba(${tint},.42)`);
-  pen.fill(shape(-0.4), `rgba(${tint},.22)`);
+  lay(0.14, tint, 0.24);
+  lay(-0.03, tint, 0.42);
+  lay(-0.4, tint, 0.22);
 
   const pooled = rgb(colour, 0.82);
   for (let n = Math.floor(cam.pos / 1.6); n < (cam.pos + 70) / 1.6; n++) {
@@ -166,7 +209,9 @@ function drawSurface(pen, cam, road, colour) {
       toView(cam, ...road.beside(n * 1.6 + len * t, off)),
     );
     if (pts.some(([, Z]) => Z < 2)) continue;
-    ctx.strokeStyle = `rgba(${pooled},${0.09 + hash(n + 3) * 0.1})`;
+    const shown = shownAt(road, n * 1.6 + len / 2);
+    if (shown <= 0) continue;
+    ctx.strokeStyle = `rgba(${pooled},${(0.09 + hash(n + 3) * 0.1) * shown})`;
     ctx.lineCap = "round";
     ctx.lineWidth = (cam.focal * (0.07 + hash(n + 4) * 0.18)) / pts[1][1];
     ctx.beginPath();
@@ -186,7 +231,7 @@ function drawSurface(pen, cam, road, colour) {
       pen.stroke(
         [[x, y], [side[i + 1].x, side[i + 1].y]],
         clamp(20 / z, 0.7, 3.4),
-        clamp(1.1 - z / 170, 0.15, 0.9),
+        clamp(1.1 - z / 170, 0.15, 0.9) * shownAt(road, s),
         Math.floor(s * 3),
         clamp(5 / z, 0.2, 1),
       );
@@ -200,7 +245,7 @@ function drawSurface(pen, cam, road, colour) {
     pen.stroke(
       pts.map(([X, Z]) => project(cam, X, 0, Z)),
       clamp((cam.focal * 0.11) / z, 0.8, 13),
-      0.5,
+      0.5 * shownAt(road, n * 5 + 1),
       n * 7,
       clamp(8 / z, 0.2, 1.4),
     );

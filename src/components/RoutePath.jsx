@@ -118,7 +118,13 @@ function RoutePath({ route, hovered, pressed, imgRef, videoSrcs }) {
       {/* the idle art stays put underneath and the clips play over it - fading
           it out in step with them left both layers part-transparent mid-swap,
           which showed as a flash of the map through the path */}
-      <img ref={imgRef} className="map-path" src={`${route.art}/idle.png`} alt="" />
+      <img
+        ref={imgRef}
+        className="map-path"
+        src={`${route.art}/idle.png`}
+        style={{ transform: route.turn }}
+        alt=""
+      />
       {videoSrcs.hover && (
         <video
           ref={hoverVideoRef}
@@ -127,7 +133,7 @@ function RoutePath({ route, hovered, pressed, imgRef, videoSrcs }) {
           preload="auto"
           muted
           playsInline
-          style={{ opacity: visualState === "hover" ? 1 : 0 }}
+          style={{ transform: route.turn, opacity: visualState === "hover" ? 1 : 0 }}
         />
       )}
       {videoSrcs.leave && (
@@ -138,7 +144,7 @@ function RoutePath({ route, hovered, pressed, imgRef, videoSrcs }) {
           preload="auto"
           muted
           playsInline
-          style={{ opacity: visualState === "leaving" ? 1 : 0 }}
+          style={{ transform: route.turn, opacity: visualState === "leaving" ? 1 : 0 }}
         />
       )}
       {videoSrcs.press && (
@@ -149,7 +155,7 @@ function RoutePath({ route, hovered, pressed, imgRef, videoSrcs }) {
           preload="auto"
           muted
           playsInline
-          style={{ opacity: visualState === "pressed" ? 1 : 0 }}
+          style={{ transform: route.turn, opacity: visualState === "pressed" ? 1 : 0 }}
         />
       )}
       {videoSrcs.release && (
@@ -160,7 +166,7 @@ function RoutePath({ route, hovered, pressed, imgRef, videoSrcs }) {
           preload="auto"
           muted
           playsInline
-          style={{ opacity: visualState === "released" ? 1 : 0 }}
+          style={{ transform: route.turn, opacity: visualState === "released" ? 1 : 0 }}
         />
       )}
     </>

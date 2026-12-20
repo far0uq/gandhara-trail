@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import GandharaLogo from "./GandharaLogo";
 import RouteMap from "./RouteMap";
+import Bearings from "./Bearings";
 import RoadView from "./RoadView";
 import CinematicMode from "./CinematicMode";
 import OverlayPanel from "./OverlayPanel";
@@ -353,6 +354,8 @@ function MapView({ intro = "done" }) {
         onStep={(dir) => travelFromMap((road) => road?.step(dir, QUICK))}
         onExpand={closeRoute}
       />
+
+      <Bearings />
 
       <header className="map-header">
         {/* on a route, the logo is the way home */}

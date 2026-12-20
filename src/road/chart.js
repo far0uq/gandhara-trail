@@ -3,8 +3,8 @@ import { clampPos } from "./travel.js";
 import { LOOK } from "./path.js";
 
 // the route artwork's own pixel size, which pins and traces are fractions of
-const ART_W = 977;
-const ART_H = 648;
+export const ART_W = 977;
+export const ART_H = 648;
 
 const OFFSET_KEY = {
   desktop: "offset",
