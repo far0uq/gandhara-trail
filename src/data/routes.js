@@ -7,8 +7,8 @@ export const ROUTES = [
     offset: "translate(18%,15%) scale(0.60)",
     offsetTablet: "translate(12%, 20%) scale(0.70)",
     offsetMobile: "translate(6%, 45%) scale(1)",
-    // pin is the site's dot on the idle artwork, as a fraction of its width
-    // and height - detected from the dark markers drawn into the PNG
+    // pin is the site's dot on the route's original 977x648 artwork, as a
+    // fraction of its width and height
     sites: [
       {
         id: "taxila-museum",
@@ -24,7 +24,6 @@ export const ROUTES = [
       },
       {
         id: "julian",
-        iconSide: "above",
         icon: "/paths/location_icons/Jaulian_Icon.png",
         name: "Julian",
         pin: [0.5387, 0.5534],
@@ -44,12 +43,6 @@ export const ROUTES = [
     ],
     glow:
       "radial-gradient(50% 50% at 50% 50%, rgba(57, 23, 1, 0.00) 0%, rgba(255, 236, 181, 0.10) 76.44%, rgba(255, 236, 181, 0.20) 87.02%, rgba(255, 214, 115, 0.30) 100%)",
-    idle: "/paths/route-01/idle.png",
-    dashless: "/paths/route-01/dashless.png",
-    hover: "/paths/route-01/hover.webm",
-    leave: "/paths/route-01/leave.webm",
-    press: "/paths/route-01/press.webm",
-    release: "/paths/route-01/release.webm",
   },
   {
     label: "Route#02",
@@ -73,14 +66,12 @@ export const ROUTES = [
       },
       {
         id: "peshawar-museum",
-        iconSide: "above",
         icon: "/paths/location_icons/Peshawar_Museum_Icon.png",
         name: "Peshawar Museum",
         pin: [0.5242, 0.5534],
       },
       {
         id: "gor-ghatri",
-        iconSide: "above",
         icon: "/paths/location_icons/Sethi_House_Icon.png",
         name: "Gor Ghatri, Heritage Trail, Sethi House",
         pin: [0.6016, 0.483],
@@ -100,12 +91,6 @@ export const ROUTES = [
     ],
     glow:
       "radial-gradient(50% 50% at 50% 50%, rgba(57, 23, 1, 0.00) 0%, rgba(255, 210, 181, 0.10) 76.44%, rgba(255, 210, 181, 0.20) 87.02%, rgba(255, 170, 115, 0.30) 100%)",
-    idle: "/paths/route-02/idle.png",
-    dashless: "/paths/route-02/dashless.png",
-    hover: "/paths/route-02/hover.webm",
-    leave: "/paths/route-02/leave.webm",
-    press: "/paths/route-02/press.webm",
-    release: "/paths/route-02/release.webm",
   },
   {
     label: "Route#03",
@@ -114,11 +99,6 @@ export const ROUTES = [
     offset: "translate(18%, -20%) scale(0.60)",
     offsetTablet: "translate(12%,-13%) scale(0.70)",
     offsetMobile: "translate(6%, 12%) scale(1)",
-    // this route's artwork is two and a half times taller than the other two,
-    // so fitting it into the same clear band leaves it noticeably smaller.
-    // It is allowed to spill into the top and bottom insets, which are empty
-    // in the middle of the frame where this route sits, to match their size.
-    zoomBoost: 1.32,
     sites: [
       {
         id: "takht-i-bahi",
@@ -128,21 +108,18 @@ export const ROUTES = [
       },
       {
         id: "ashoka-rock-edicts",
-        iconSide: "above",
         icon: "/paths/location_icons/Ashoka_Rock_Edicts_Icon.png",
         name: "Ashoka Rock Edicts",
         pin: [0.3535, 0.6118],
       },
       {
         id: "jamal-ghari",
-        iconSide: "right",
         icon: "/paths/location_icons/Jamal_Ghari__Icon.png",
         name: "Jamal Ghari",
         pin: [0.3977, 0.38],
       },
       {
         id: "baziri-barikot",
-        iconSide: "right",
         icon: "/paths/location_icons/Bazira_Barkikot_Icon.png",
         name: "Barikot Swat",
         pin: [0.4221, 0.3086],
@@ -155,21 +132,18 @@ export const ROUTES = [
       },
       {
         id: "saidu-stupa",
-        iconSide: "above",
         icon: "/paths/location_icons/Saidu_Stupa_Icon.png",
         name: "Saidu Stupa",
         pin: [0.7014, 0.6698],
       },
       {
         id: "swat-museum",
-        iconSide: "left",
         icon: "/paths/location_icons/Swat_Museum_Icon.png",
         name: "Swat Museum",
         pin: [0.7878, 0.5926],
       },
       {
         id: "amluk-dara-stupa",
-        iconSide: "left",
         icon: "/paths/location_icons/Amlukdara_Stupa_Icon.png",
         name: "Amluk dara Stupa Swat",
         pin: [0.7895, 0.4526],
@@ -177,11 +151,5 @@ export const ROUTES = [
     ],
     glow:
       "radial-gradient(50% 50% at 50% 50%, rgba(57, 23, 1, 0.00) 0%, rgba(255, 190, 181, 0.10) 76.44%, rgba(255, 190, 181, 0.20) 87.02%, rgba(255, 128, 115, 0.30) 100%)",
-    idle: "/paths/route-03/idle.png",
-    dashless: "/paths/route-03/dashless.png",
-    hover: "/paths/route-03/hover.webm",
-    leave: "/paths/route-03/leave.webm",
-    press: "/paths/route-03/press.webm",
-    release: "/paths/route-03/release.webm",
   },
 ];

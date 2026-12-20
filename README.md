@@ -1,16 +1,32 @@
-# React + Vite
+# The Gandhara Trail
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Three routes through the Gandharan sites of Khyber Pakhtunkhwa and Taxila, drawn by hand and travelled along the road.
 
-Currently, two official plugins are available:
+- **The map** is home: three pen-drawn routes. Pick one and you drop down onto its road, while the map shrinks into the corner.
+- **The road** runs through every stop in order. Scroll, drag or use the arrow keys to travel. Milestones carry real distances; stops go from pencil to ink as you arrive, and open their details when clicked.
+- **X** starts the route's cinematic tour. **Esc** steps back.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Running it
 
-## React Compiler
+```bash
+npm install
+npm run dev      # start locally
+npm test         # road, camera, scenery and map layout
+npm run lint
+npm run build
+npm run images   # rebuild the photo lists after adding files to public/sites
+npm run distances  # refresh distances from OpenRouteService (needs a key in .env)
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Where things are
 
-## Expanding the Oxlint configuration
+| Path | What it does |
+|---|---|
+| `src/data/` | Routes, sites, legs and tour text. Most content changes happen here |
+| `src/road/path.js` | Turns a route's traced legs into one road |
+| `src/road/drawRoad.js` | Draws the road, hills, scenery and stops |
+| `src/road/chart.js` | Lays out the map |
+| `src/components/RoadView.jsx` | The road on screen, with its buttons |
+| `src/components/SketchMap.jsx` | The map, full size and in the corner |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The design and plan behind it are in `docs/superpowers/`.
