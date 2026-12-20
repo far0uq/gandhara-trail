@@ -202,6 +202,43 @@
   animation: chrome-in 0.5s ease 0.35s backwards;
 }
 
+.map-home {
+  display: flex;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+
+/* over the click catcher too, so it works with a panel open */
+.map-view.is-route-focused .map-header {
+  z-index: 21;
+}
+
+.map-home:enabled {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.map-home svg {
+  transition: rotate 0.5s ease;
+}
+
+.map-home:enabled:hover svg {
+  rotate: 20deg;
+}
+
+.map-home:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+.map-view.is-cinematic .map-home {
+  pointer-events: none;
+}
+
 .route-hints {
   position: absolute;
   z-index: 4;
@@ -372,6 +409,7 @@
 
   /* the strip map takes the top, so tickets stay where the thumb is */
   .map-view.is-route-focused .map-header {
+    visibility: hidden;
     opacity: 0;
   }
 

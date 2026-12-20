@@ -5,20 +5,22 @@ import { LOOK } from "../road/path";
 import { roadFor } from "../road/roads";
 import useRouteClips from "../hooks/useRouteClips";
 import useRouteHitTest from "../hooks/useRouteHitTest";
+import { nearestStop } from "../road/travel";
 import RoutePath from "./RoutePath";
+import RouteStops from "./RouteStops";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
 import "./RouteMap.css";
 
 const OFFSET = { desktop: "offset", tablet: "offsetTablet", mobile: "offsetMobile" };
 
-/** The corner's box: bottom left, or a strip across the top of small screens. */
+/** The corner's box: bottom right, or a strip across the top of small screens. */
 function cornerBox(strip, w, h) {
   if (strip) {
     const width = Math.min(w - 192, 260);
     return { x: (w - width) / 2 - 44, y: 4, w: width, h: 72, pad: 11 };
   }
   const size = { w: 240, h: 150, pad: 16 };
-  return { x: 26, y: h - size.h - 22, ...size };
+  return { x: w - size.w - 26, y: h - size.h - 22, ...size };
 }
 
 /**
@@ -41,6 +43,7 @@ function RouteMap({
   onPressRoute,
   onPickRoute,
   onPickStop,
+  onOpenStop,
   onPickPoint,
   onStep,
   onExpand,
@@ -49,6 +52,9 @@ function RouteMap({
   const markerRef = useRef(null);
   const images = useRef({});
   const travelled = useRef(0);
+  // the site the traveller is nearest, and the one being pointed at
+  const [current, setCurrent] = useState(0);
+  const [pointed, setPointed] = useState(null);
   const [size, setSize] = useState(() => ({
     w: window.innerWidth,
     h: window.innerHeight,
@@ -90,7 +96,9 @@ function RouteMap({
       setPosition(pos) {
         travelled.current = pos;
         if (!active || !markerRef.current) return;
-        const [x, y] = artPoint(roadFor(active).chartAt(pos + LOOK));
+        const road = roadFor(active);
+        setCurrent(nearestStop(road, pos)); // only re-renders when it changes
+        const [x, y] = artPoint(road.chartAt(pos + LOOK));
         markerRef.current.style.transform = `translate(${x * chart.scale + chart.tx}px, ${y * chart.scale + chart.ty}px)`;
       },
     }),
@@ -167,15 +175,18 @@ function RouteMap({
           {active.sites.map((site, i) => {
             const [x, y] = artPoint(site.pin);
             const left = x * chart.scale + chart.tx;
-            const side = left < 70 ? " is-start" : left > box.w - 70 ? " is-end" : "";
+            // names open away from the edge of the screen
+            const side = left > box.w / 2 - 10 ? " is-end" : "";
             return (
               <button
                 key={site.id}
                 type="button"
-                className={`corner-stop${side}`}
+                className={`corner-stop${side}${pointed === i ? " is-pointed" : ""}`}
                 style={{ left, top: y * chart.scale + chart.ty }}
                 aria-label={`Go to ${site.name}`}
                 onClick={() => onPickStop(i)}
+                onMouseEnter={() => setPointed(i)}
+                onMouseLeave={() => setPointed(null)}
               >
                 <span aria-hidden="true">{site.name}</span>
               </button>
@@ -197,6 +208,19 @@ function RouteMap({
           ))}
           <div ref={markerRef} className="corner-marker" />
         </div>
+      )}
+
+      {active && (
+        <RouteStops
+          route={active}
+          strip={strip}
+          current={current}
+          pointed={pointed}
+          // a strip has no room on the map for the name being pointed at
+          onPoint={strip ? undefined : setPointed}
+          onPick={onPickStop}
+          onOpen={onOpenStop}
+        />
       )}
     </div>
   );

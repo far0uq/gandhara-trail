@@ -347,13 +347,23 @@ function MapView({ intro = "done" }) {
         onPressRoute={setPressedRoute}
         onPickRoute={openRoute}
         onPickStop={(i) => travelFromMap((road) => road?.travelTo(i, QUICK))}
+        onOpenStop={openStop}
         onPickPoint={(pos) => travelFromMap((road) => road?.travelToPoint(pos, QUICK))}
         onStep={(dir) => travelFromMap((road) => road?.step(dir, QUICK))}
         onExpand={closeRoute}
       />
 
       <header className="map-header">
-        <GandharaLogo />
+        {/* on a route, the logo is the way home */}
+        <button
+          type="button"
+          className="map-home"
+          aria-label="Back to the full map"
+          disabled={!focusedRoute}
+          onClick={closeRoute}
+        >
+          <GandharaLogo />
+        </button>
         <h1 className="map-title">The Gandhara Trail</h1>
       </header>
 

@@ -76,7 +76,8 @@
   bottom: calc(100% + 12px);
   left: 0;
   border: 0;
-  background: none;
+  border-radius: 12px;
+  background: #fdf9e3;
   color: var(--ink);
   cursor: pointer;
   padding: 8px 4px;
@@ -86,6 +87,16 @@
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
+}
+
+/* on a short screen the space above belongs to the site's name */
+@media (min-width: 1025px) and (max-height: 820px) {
+  .route-map:not(.is-strip) .corner-expand {
+    right: calc(100% + 14px);
+    bottom: 0;
+    left: auto;
+    white-space: nowrap;
+  }
 }
 
 .corner-expand:hover {
@@ -102,6 +113,14 @@
   cursor: pointer;
   padding: 0;
   translate: -50% -50%;
+}
+
+.corner-stop.is-pointed::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
 }
 
 .corner-stop span {
@@ -122,22 +141,19 @@
   white-space: nowrap;
 }
 
-.corner-stop.is-start span {
-  left: 0;
-  translate: 0 0;
-}
-
 .corner-stop.is-end span {
   right: 0;
   left: auto;
   translate: 0 0;
 }
 
+.corner-stop.is-pointed,
 .corner-stop:hover,
 .corner-stop:focus-visible {
   z-index: 1;
 }
 
+.corner-stop.is-pointed span,
 .corner-stop:hover span,
 .corner-stop:focus-visible span {
   opacity: 1;

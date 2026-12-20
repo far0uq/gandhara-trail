@@ -1,0 +1,204 @@
+/* bottom left, on the same soft patch of bare paper as the map */
+.stops {
+  position: absolute;
+  bottom: 22px;
+  left: 30px;
+  border-radius: 40px;
+  background: color-mix(in srgb, #fdf9e3 90%, transparent);
+  box-shadow: 0 0 18px 16px color-mix(in srgb, #fdf9e3 90%, transparent);
+  pointer-events: auto;
+  animation: corner-in 0.4s ease 0.7s backwards;
+}
+
+.stops-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows), var(--row-h));
+  grid-auto-columns: 236px;
+  column-gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stops-list li {
+  position: relative;
+}
+
+/* the painted line between one site and the next, dashes and all */
+.stops-list li:not(.is-end)::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--row-h) / 2);
+  left: 8px;
+  width: 12px;
+  height: var(--row-h);
+  background:
+    repeating-linear-gradient(
+        color-mix(in srgb, var(--ink) 55%, transparent) 0 5px,
+        transparent 5px 10px
+      )
+      center / 2px 100% no-repeat,
+    var(--route);
+}
+
+.stops-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+
+.stops-dot {
+  display: grid;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 4px solid var(--route);
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fdf9e3;
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* the same ring that marks you on the map */
+.stops-item.is-here .stops-dot {
+  border-color: #fdf9e3;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.stops-text {
+  min-width: 0;
+  font-family: "Reenie Beanie", cursive;
+  line-height: 18px;
+}
+
+/* the distance sits under a name, or follows on from one that needs both
+   lines */
+.stops-name {
+  display: block;
+  font-size: 23px;
+  text-underline-offset: 2px;
+}
+
+.stops-name.is-long {
+  display: inline;
+  margin-right: 8px;
+}
+
+.stops-note {
+  font-size: 18px;
+  white-space: nowrap;
+  opacity: 0.72;
+}
+
+.stops-item.is-here .stops-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+}
+
+.stops-item.is-pointed .stops-name {
+  text-decoration: underline;
+  text-decoration-color: var(--route);
+  text-decoration-thickness: 3px;
+}
+
+.stops-item:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 1px;
+}
+
+@media (max-width: 1024px) {
+  .stops-list {
+    grid-auto-columns: 212px;
+  }
+}
+
+/* a phone has no room beside the map: the line runs across above the
+   tickets button instead, and slides sideways */
+.stops.is-strip {
+  right: 0;
+  bottom: 78px;
+  left: 0;
+  border-radius: 0;
+}
+
+.stops.is-strip .stops-list {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 4px 12px;
+  scrollbar-width: none;
+}
+
+.stops.is-strip .stops-list::-webkit-scrollbar {
+  display: none;
+}
+
+.stops.is-strip li {
+  flex: 0 0 116px;
+}
+
+.stops.is-strip li:not(.is-end)::before {
+  top: 9px;
+  left: 58px;
+  width: 116px;
+  height: 12px;
+  background:
+    repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--ink) 55%, transparent) 0 5px,
+        transparent 5px 10px
+      )
+      center / 100% 2px no-repeat,
+    var(--route);
+}
+
+.stops.is-strip .stops-item {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 1px 4px;
+  box-sizing: border-box;
+}
+
+.stops.is-strip .stops-text {
+  width: 100%;
+  text-align: center;
+}
+
+.stops.is-strip .stops-name {
+  display: block;
+  margin-right: 0;
+  font-size: 21px;
+}
+
+.stops.is-strip .stops-note {
+  display: block;
+}
+
+/* a phone on its side needs what height it has for the road */
+@media (max-height: 500px) {
+  .stops {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stops {
+    animation-delay: 0s;
+  }
+}
