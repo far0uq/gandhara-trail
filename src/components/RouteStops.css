@@ -1,8 +1,8 @@
-/* bottom left, on the same soft patch of bare paper as the map */
+/* bottom right, on the same soft patch of bare paper as the map */
 .stops {
   position: absolute;
+  right: 30px;
   bottom: 22px;
-  left: 30px;
   border-radius: 40px;
   background: color-mix(in srgb, #fdf9e3 90%, transparent);
   box-shadow: 0 0 18px 16px color-mix(in srgb, #fdf9e3 90%, transparent);

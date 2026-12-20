@@ -7,10 +7,13 @@ import { LOOK } from "./path.js";
 
 const apply = (f, [x, y]) => [x * f.scale + f.tx, y * f.scale + f.ty];
 
-test("the artwork's framing matches where the page puts it", () => {
-  // translate(18%, 15%) scale(0.6) about the centre of a 1440x900 box
-  const [x, y] = apply(framing({ offset: "translate(18%, 15%) scale(0.60)" }, "desktop", 1440, 900), artPoint([0.1902, 0.4704]));
-  assert.ok(Math.abs(x - 711) < 3 && Math.abs(y - 585) < 3);
+test("the routes keep their spacing, in proportion, on any wide screen", () => {
+  const gap = (page) => {
+    const [a, b] = ROUTES.map((route) => framing(route, ...page));
+    return [(a.tx - b.tx) / a.scale, (a.ty - b.ty) / a.scale];
+  };
+  const wide = gap(["desktop", 1920, 960]);
+  gap(["desktop", 1280, 720]).forEach((x, i) => assert.ok(Math.abs(x - wide[i]) < 1e-6));
 });
 
 test("every route fits the corner", () => {

@@ -1,0 +1,51 @@
+/* bottom right, where the list still is once the route is opened */
+.site-preview {
+  position: absolute;
+  z-index: 4;
+  right: 30px;
+  bottom: 22px;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s 0.35s;
+}
+
+.site-preview.is-shown {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+/* the sites arrive one after another along the road, and leave together */
+.site-preview li {
+  opacity: 0;
+  translate: 0 14px;
+  transition:
+    opacity 0.2s ease,
+    translate 0.25s ease-in;
+}
+
+.site-preview.is-shown li {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.3s ease,
+    translate 0.45s cubic-bezier(0.16, 0.84, 0.44, 1);
+  transition-delay: calc(0.1s + var(--order) * 0.045s);
+}
+
+.site-preview .stops-item {
+  cursor: inherit;
+}
+
+@media (max-width: 1024px) {
+  .site-preview {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-preview li,
+  .site-preview.is-shown li {
+    translate: 0 0;
+    transition-delay: 0s;
+  }
+}

@@ -1,0 +1,66 @@
+/* where in the country the routes are, top right of the full map */
+.locator {
+  position: absolute;
+  z-index: 4;
+  top: 40px;
+  right: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  color: var(--ink);
+  pointer-events: none;
+  transition: opacity 0.5s ease 0.55s;
+}
+
+.locator svg {
+  height: 158px;
+  overflow: visible;
+}
+
+.locator figcaption {
+  margin-top: 4px;
+  font-family: "Reenie Beanie", cursive;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.map-view.is-route-focused .locator {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.map-view.is-intro-hold .locator {
+  opacity: 0;
+  transition: none;
+}
+
+.map-view.is-intro-reveal .locator {
+  transition: opacity 0.5s ease 0.75s;
+}
+
+@media (max-width: 1024px) {
+  .locator {
+    top: 22px;
+    right: 24px;
+  }
+
+  .locator svg {
+    height: 118px;
+  }
+}
+
+@media (max-width: 767px) {
+  .locator {
+    top: 54px;
+    right: 16px;
+  }
+
+  .locator svg {
+    height: 84px;
+  }
+
+  .locator figcaption {
+    font-size: 18px;
+  }
+}

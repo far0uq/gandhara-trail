@@ -6,24 +6,25 @@ import { LOOK } from "./path.js";
 export const ART_W = 977;
 export const ART_H = 648;
 
-const OFFSET_KEY = {
-  desktop: "offset",
-  tablet: "offsetTablet",
-  mobile: "offsetMobile",
-};
+// the three routes are laid out together: by which of their `place`s, around
+// what point in artwork pixels, how big, and how far down the page
+const WIDE = { shape: "wide", middle: [827, 226], zoom: 0.6, down: 0.44 };
+const TALL = { shape: "tall", middle: [710, 270], zoom: 0.85, down: 0.47 };
+const LAYOUT = { desktop: WIDE, tablet: TALL, mobile: TALL };
 
 export const artPoint = ([u, v]) => [u * ART_W, v * ART_H];
 
 /** Where a route's artwork lands on a map of this size, as a scale and slide.
- *  The page itself places it with the same CSS transform, about the centre. */
+ *  Their spacing grows with them, so they join up the same on any screen. */
 export function framing(route, breakpoint, w, h) {
-  const [, dx, dy, zoom] = route[OFFSET_KEY[breakpoint]]
-    .match(/translate\((-?[\d.]+)%,\s*(-?[\d.]+)%\)\s*scale\(([\d.]+)\)/)
-    .map(Number);
+  const { shape, middle, zoom, down } = LAYOUT[breakpoint];
+  const [x, y] = route.place[shape];
+  // a wide, low window would otherwise run them into the list of sites
+  const scale = (Math.min(w, h * 2) / ART_W) * zoom;
   return {
-    scale: (w / ART_W) * zoom,
-    tx: (w / 2) * (1 - zoom) + (dx / 100) * w,
-    ty: (h / 2) * (1 - zoom) + (dy / 100) * h,
+    scale,
+    tx: w / 2 + (x - middle[0]) * scale,
+    ty: h * down + (y - middle[1]) * scale,
   };
 }
 

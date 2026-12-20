@@ -32,7 +32,7 @@ export default function useRouteHitTest(images) {
       };
       img.src = `${route.art}/idle.png`;
       // decoded, not just loaded: Safari draws a blank while the same file is
-      // still being decoded elsewhere on the page (see Landscape)
+      // still being decoded elsewhere on the page
       img.decode().then(read, () => {});
     });
     return () => {

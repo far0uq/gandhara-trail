@@ -128,11 +128,11 @@ function drawBridge(pen, cam, road, river) {
   }
 }
 
-/** How much of the road shows: it fades in just ahead of where
- *  the traveller first stands, and away
- *  past the last. */
+/** How much of the road shows: it fades in at the feet of a traveller just
+ *  setting out, and away past the last stop. */
 export const shownAt = (road, s) =>
-  smoothstep(9, 20, s) * smoothstep(road.length + 46, road.length - 10, s);
+  smoothstep(road.min + 2, road.min + 12, s) *
+  smoothstep(road.length + 46, road.length - 10, s);
 
 /** Fills a stretch of road, thinning it out wherever it fades. */
 function fillSurface(pen, road, left, right, widen, tint, alpha) {

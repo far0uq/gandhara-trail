@@ -1,32 +1,3 @@
-// the real country around the routes, as [latitude, longitude]
-
-// each drawn until it has run off the page
-export const RIVERS = [
-  {
-    name: "Indus",
-    width: 1,
-    line: [[35.6, 72.95], [35.04, 72.89], [34.91, 72.86], [34.62, 72.78], [34.29, 72.85], [34.09, 72.71], [33.99, 72.55], [33.9, 72.24], [33.77, 72.23], [33.42, 71.88], [32.9, 71.6], [32.2, 71.3]],
-  },
-  {
-    name: "Kabul",
-    width: 0.7,
-    // held a little north of Peshawar, or the painted route would cover it
-    line: [[34.5, 70.2], [34.4, 70.8], [34.32, 71.2], [34.25, 71.45], [34.14, 71.75], [34.01, 71.98], [33.9, 72.24]],
-  },
-  {
-    name: "Swat",
-    width: 0.6,
-    line: [[35.9, 72.65], [35.48, 72.58], [35.14, 72.53], [34.8, 72.4], [34.68, 72.18], [34.65, 72.03], [34.6, 71.9], [34.35, 71.6], [34.2, 71.7], [34.14, 71.75]],
-  },
-];
-
-export const TOWNS = [
-  { name: "Peshawar", at: [34.008, 71.57] },
-  { name: "Mardan", at: [34.2, 72.04] },
-  { name: "Swat", at: [34.77, 72.36] },
-  { name: "Taxila", at: [33.746, 72.82] },
-];
-
 // Khyber Pakhtunkhwa and the top of Punjab, from Natural Earth (public domain).
 // KP is in two parts, as it was before the tribal districts joined it in 2018
 export const KP = [

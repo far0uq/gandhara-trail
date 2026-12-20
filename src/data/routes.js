@@ -6,11 +6,11 @@ export const ROUTES = [
     color: "#FFCF21",
     // the painted line and the clips that play when it is pointed at
     art: "/paths/route-01",
-    // how the artwork is turned so the route runs the way it really does
-    turn: "rotate(10deg) scaleX(-1)",
-    offset: "translate(17%, 23%) scale(0.60)",
-    offsetTablet: "translate(12%, 31%) scale(0.70)",
-    offsetMobile: "translate(6%, 54%) scale(1)",
+    // how the artwork is turned, so that west is on the left
+    turn: "scaleX(-1)",
+    // where it goes beside the others, in artwork pixels: in a row across wide
+    // screens, and stacked on tall ones
+    place: { wide: [676, 68], tall: [443, 217] },
     // pin is the site's dot on the route's 977x648 artwork once turned, as a
     // fraction of its width and height. The traces in legs.json are the same
     sites: [
@@ -18,31 +18,31 @@ export const ROUTES = [
         id: "taxila-museum",
         icon: "/paths/location_icons/Taxila_Museum_Icon.png",
         name: "Taxila Museum",
-        pin: [0.8085, 0.552],
+        pin: [0.8098, 0.4704],
       },
       {
         id: "dharmarajika",
         icon: "/paths/location_icons/Dharmarajika_Icon.png",
         name: "Dharmarajika Stupa & Monastery",
-        pin: [0.5123, 0.542],
+        pin: [0.5169, 0.5381],
       },
       {
         id: "julian",
         icon: "/paths/location_icons/Jaulian_Icon.png",
         name: "Julian",
-        pin: [0.4557, 0.5425],
+        pin: [0.4613, 0.5534],
       },
       {
         id: "bhamala-stupa",
         icon: "/paths/location_icons/Bhamala_Icon.png",
         name: "Bhamala Stupa",
-        pin: [0.3308, 0.4197],
+        pin: [0.3241, 0.4652],
       },
       {
         id: "gurudwara-sri-panja-sahib",
         icon: "/paths/location_icons/Gurudwara_Icon.png",
         name: "Gurudwara Sri Panja Sahib",
-        pin: [0.2023, 0.3627],
+        pin: [0.191, 0.4427],
       },
     ],
     // the tour's vignette: the route's colour, muted until it sits on paper
@@ -54,11 +54,8 @@ export const ROUTES = [
     color: "#FF7D37",
     // the painted line and the clips that play when it is pointed at
     art: "/paths/route-02",
-    // how the artwork is turned so the route runs the way it really does
     turn: "scaleX(-1)",
-    offset: "translate(-21%, 10%) scale(0.60)",
-    offsetTablet: "translate(-14%, 14%) scale(0.70)",
-    offsetMobile: "translate(-8%, 35%) scale(1)",
+    place: { wide: [0, 0], tall: [0, 0] },
     sites: [
       {
         id: "hund-museum",
@@ -106,59 +103,56 @@ export const ROUTES = [
     color: "#FF3E37",
     // the painted line and the clips that play when it is pointed at
     art: "/paths/route-03",
-    // how the artwork is turned so the route runs the way it really does
-    turn: "rotate(-24deg)",
-    offset: "translate(10%, -18%) scale(0.60)",
-    offsetTablet: "translate(9%, -6%) scale(0.70)",
-    offsetMobile: "translate(5%, 16%) scale(1)",
+    turn: "none",
+    place: { wide: [513, -180], tall: [450, -233] },
     sites: [
       {
         id: "takht-i-bahi",
         icon: "/paths/location_icons/Takht_I_Bahi_Icon.png",
         name: "Takht I bahi",
-        pin: [0.2394, 0.7157],
+        pin: [0.2037, 0.5372],
       },
       {
         id: "ashoka-rock-edicts",
         icon: "/paths/location_icons/Ashoka_Rock_Edicts_Icon.png",
         name: "Ashoka Rock Edicts",
-        pin: [0.3963, 0.692],
+        pin: [0.3535, 0.6118],
       },
       {
         id: "jamal-ghari",
         icon: "/paths/location_icons/Jamal_Ghari__Icon.png",
         name: "Jamal Ghari",
-        pin: [0.3742, 0.4531],
+        pin: [0.3977, 0.38],
       },
       {
         id: "baziri-barikot",
         icon: "/paths/location_icons/Bazira_Barkikot_Icon.png",
         name: "Barikot Swat",
-        pin: [0.3772, 0.3729],
+        pin: [0.4221, 0.3086],
       },
       {
         id: "ghaznavi-mosque",
         icon: "/paths/location_icons/Sultan_Mahmud_Ghaznavi_Icon.png",
         name: "Swat Udegram mosque",
-        pin: [0.5885, 0.6479],
+        pin: [0.5409, 0.6894],
       },
       {
         id: "saidu-stupa",
         icon: "/paths/location_icons/Saidu_Stupa_Icon.png",
         name: "Saidu Stupa",
-        pin: [0.7298, 0.5316],
+        pin: [0.7014, 0.6698],
       },
       {
         id: "swat-museum",
         icon: "/paths/location_icons/Swat_Museum_Icon.png",
         name: "Swat Museum",
-        pin: [0.7879, 0.4081],
+        pin: [0.7878, 0.5926],
       },
       {
         id: "amluk-dara-stupa",
         icon: "/paths/location_icons/Amlukdara_Stupa_Icon.png",
         name: "Amluk dara Stupa Swat",
-        pin: [0.7517, 0.2792],
+        pin: [0.7895, 0.4526],
       },
     ],
     // the tour's vignette: the route's colour, muted until it sits on paper

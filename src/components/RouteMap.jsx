@@ -1,23 +1,20 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import LEGS from "../data/legs.json";
-import { artPoint, chartPoints, fitChart, framing, pickOnChart } from "../road/chart";
+import { ART_W, artPoint, chartPoints, fitChart, framing, pickOnChart } from "../road/chart";
 import { LOOK } from "../road/path";
 import { roadFor } from "../road/roads";
 import useRouteClips from "../hooks/useRouteClips";
 import useRouteHitTest from "../hooks/useRouteHitTest";
 import { nearestStop } from "../road/travel";
-import useDrift from "../hooks/useDrift";
-import { Edges, Ground, Mountains } from "./Landscape";
+import RouteLinks from "./RouteLinks";
 import RoutePath from "./RoutePath";
 import RouteStops from "./RouteStops";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
 import "./RouteMap.css";
 
-const OFFSET = { desktop: "offset", tablet: "offsetTablet", mobile: "offsetMobile" };
-
 /**
- * The corner's box: bottom right, or a strip across the top of small screens.
- * The tour's words are up there, so then it goes beside the tour's controls.
+ * The corner's box: bottom left, or a strip across the top of small screens.
+ * On a tour it keeps to the bottom right, beside the tour's controls.
  */
 function cornerBox(strip, touring, w, h) {
   if (strip && touring) {
@@ -30,8 +27,12 @@ function cornerBox(strip, touring, w, h) {
     return { x: (w - width) / 2 - 44, y: 4, w: width, h: 72, pad: 11 };
   }
   const size = { w: 240, h: 150, pad: 16 };
-  return { x: w - size.w - 26, y: h - size.h - 22, ...size };
+  return { x: touring ? w - size.w - 26 : 26, y: h - size.h - 22, ...size };
 }
+
+/** The CSS for where a route goes; its artwork starts out as wide as the page. */
+const placed = ({ scale, tx, ty }, w) =>
+  `translate(${tx}px, ${ty}px) scale(${(scale * ART_W) / w})`;
 
 /**
  * The painted map. With no `activeRoute` it fills the screen with all three
@@ -80,11 +81,6 @@ function RouteMap({
     watcher.observe(box);
     return () => watcher.disconnect();
   }, []);
-
-  // the land leans with the pointer, the mountains least as they're furthest
-  const farRef = useRef(null);
-  const nearRef = useRef(null);
-  useDrift([[farRef, 5], [nearRef, 14]], !activeRoute && !inert);
 
   const clips = useRouteClips();
   const routeAt = useRouteHitTest(images);
@@ -136,9 +132,6 @@ function RouteMap({
       className={`route-map${active ? " is-corner" : ""}${strip ? " is-strip" : ""}`}
       inert={inert}
     >
-      <div ref={farRef} className="map-layer">
-        <Mountains routes={routes} breakpoint={breakpoint} w={w} h={h} />
-      </div>
       {active && (
         <div
           className="corner-patch"
@@ -146,8 +139,6 @@ function RouteMap({
         />
       )}
 
-      <div ref={nearRef} className="map-layer">
-      <Ground routes={routes} breakpoint={breakpoint} w={w} h={h} />
       {/* the legend's buttons open the same routes from the keyboard */}
       <div
         className={`map-paths${!active && hoveredRoute ? " is-hovering" : ""}`}
@@ -160,6 +151,7 @@ function RouteMap({
           if (label) onPickRoute(label);
         }}
       >
+        <RouteLinks routes={routes} breakpoint={breakpoint} w={w} h={h} />
         {routes.map((route, i) => (
           <div
             key={route.label}
@@ -167,7 +159,7 @@ function RouteMap({
             style={{
               // staggers the intro's draw-in, one route after another
               "--intro-order": i,
-              transform: route[OFFSET[breakpoint]],
+              transform: placed(framing(route, breakpoint, w, h), w),
               opacity: active && active !== route ? 0 : 1,
             }}
           >
@@ -183,11 +175,11 @@ function RouteMap({
           </div>
         ))}
       </div>
-      <Edges routes={routes} breakpoint={breakpoint} w={w} h={h} />
-      </div>
 
       {active && (
         <div
+          // a tour's corner is another one, so it fades in there afresh
+          key={touring ? "tour" : "corner"}
           className="corner"
           style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
         >
@@ -199,13 +191,11 @@ function RouteMap({
           {active.sites.map((site, i) => {
             const [x, y] = artPoint(site.pin);
             const left = x * chart.scale + chart.tx;
-            // names open away from the edge of the screen
-            const side = left > box.w / 2 - 10 ? " is-end" : "";
             return (
               <button
                 key={site.id}
                 type="button"
-                className={`corner-stop${side}${pointed === i ? " is-pointed" : ""}`}
+                className={`corner-stop${pointed === i ? " is-pointed" : ""}`}
                 style={{ left, top: y * chart.scale + chart.ty }}
                 aria-label={`Go to ${site.name}`}
                 onClick={() => onPickStop(i)}

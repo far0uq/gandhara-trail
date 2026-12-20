@@ -3,7 +3,8 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import GandharaLogo from "./GandharaLogo";
 import RouteMap from "./RouteMap";
-import Bearings from "./Bearings";
+import Locator from "./Locator";
+import SitePreview from "./SitePreview";
 import RoadView from "./RoadView";
 import CinematicMode from "./CinematicMode";
 import OverlayPanel from "./OverlayPanel";
@@ -355,7 +356,7 @@ function MapView({ intro = "done" }) {
         onExpand={closeRoute}
       />
 
-      <Bearings />
+      <Locator />
 
       <header className="map-header">
         {/* on a route, the logo is the way home */}
@@ -396,6 +397,11 @@ function MapView({ intro = "done" }) {
           </button>
         ))}
       </div>
+
+      <SitePreview
+        routes={ROUTES}
+        shown={!focusedRoute && breakpoint === "desktop" ? hoveredRoute : null}
+      />
 
       <a
         className="map-cta"
