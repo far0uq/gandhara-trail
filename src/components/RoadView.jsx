@@ -1,8 +1,8 @@
 import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import useTravel, { prefersStill } from "../hooks/useTravel";
-import { cameraAt, panelShift, project, toView } from "../road/camera";
+import { besidePanel, cameraAt } from "../road/camera";
 import { drawRoad } from "../road/drawRoad";
-import { LOOK, buildRoad } from "../road/path";
+import { buildRoad } from "../road/path";
 import { buildScenery } from "../road/scenery";
 import { loadArt } from "../road/siteArt";
 import { ease } from "../road/travel";
@@ -119,6 +119,7 @@ function RoadView({
     let last = performance.now();
     let altitude = prefersStill() ? 0 : HIGH_UP;
     let shift = 0;
+    let zoom = 1;
     let dropped = live.current.drop ?? 0;
     let room = 1;
     let request;
@@ -136,20 +137,17 @@ function RoadView({
       dropped = glide(dropped, lower);
 
       // beside an open panel, slide the view so its stop stays in sight
-      let wantShift = 0;
+      let want = { shift: 0, zoom: 1 };
       let wantRoom = w;
       if (open && w >= PHONE_W) {
         wantRoom = open.left;
-        let x = w / 2;
-        if (open.stop != null) {
-          const stop = stops[open.stop];
-          const halted = cameraAt(road, stop.s - LOOK, { w, h, bob: false });
-          const [X, Z] = toView(halted, stop.x, stop.z);
-          x = project(halted, X, 0, Z)[0];
-        }
-        wantShift = panelShift(x, w, open.left);
+        want =
+          open.stop == null
+            ? { shift: (open.left - w) / 2, zoom: 1 }
+            : besidePanel(road, open.stop, { w, h, left: open.left });
       }
-      shift = glide(shift, wantShift);
+      shift = glide(shift, want.shift);
+      zoom = glide(zoom, want.zoom);
       room = glide(room, wantRoom / w);
 
       stops.forEach((stop, i) => {
@@ -162,6 +160,7 @@ function RoadView({
         h,
         altitude,
         shift,
+        zoom,
         drop: dropped * h,
         bob: !still,
       });

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROADS } from "./fixtures.js";
 import { LOOK } from "./path.js";
-import { cameraAt, lookout, panelShift, project, toView } from "./camera.js";
+import { STOP_W, besidePanel, cameraAt, lookout, panelShift, project, toView } from "./camera.js";
 
 for (const { route, road } of ROADS) {
   test(`${route.label}: a halted traveller sees the stop in front, on its own side`, () => {
@@ -33,4 +33,17 @@ test("the lookout is down again midway along a leg", () => {
 test("an open panel leaves the stop centred in the space beside it", () => {
   for (const [w, left] of [[1440, 890], [1100, 630], [800, 310]])
     assert.ok(Math.abs(w * 0.7 + panelShift(w * 0.7, w, left) - left / 2) < 1);
+});
+
+test("the whole drawing fits beside an open panel, at any width", () => {
+  for (const { road } of ROADS)
+    for (const [w, h, left] of [[1440, 900, 890], [1100, 800, 630], [800, 900, 302]])
+      road.stops.forEach((stop, i) => {
+        const { shift, zoom } = besidePanel(road, i, { w, h, left });
+        const cam = cameraAt(road, stop.s - LOOK, { w, h, shift, zoom, bob: false });
+        const [X, Z] = toView(cam, stop.x, stop.z);
+        const x = project(cam, X, 0, Z)[0];
+        const half = (STOP_W * cam.focal) / Z / 2;
+        assert.ok(x - half >= 0 && x + half <= left, `${stop.id} at ${w}`);
+      });
 });

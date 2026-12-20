@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import GandharaLogo from "./GandharaLogo";
@@ -451,7 +451,16 @@ function MapView({ intro = "done" }) {
   );
   const overlayRef = useRef(null);
   const roadRef = useRef(null);
-  const roadPanel = null;
+  // where the open panel's left edge rests. offsetLeft ignores the slide-in
+  // transform, so this is right from the first frame
+  const [panelLeft, setPanelLeft] = useState(null);
+  useLayoutEffect(() => {
+    if (!shownOverlay) return undefined;
+    const measure = () => setPanelLeft(overlayRef.current?.offsetLeft ?? null);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [shownOverlay]);
 
   // the preview shape is derived from where the two pins sit, so each leg's
   // thumbnail leans the way the real one does
@@ -504,7 +513,13 @@ function MapView({ intro = "done" }) {
         ? null
         : {
             type: "site",
-            data: { ...SITES[site.id], id: site.id, name: site.name, number },
+            data: {
+              ...SITES[site.id],
+              id: site.id,
+              name: site.name,
+              icon: site.icon,
+              number,
+            },
           },
     );
   };
@@ -1098,7 +1113,15 @@ function MapView({ intro = "done" }) {
           route={focusedRouteData}
           locked={!!cinematic}
           leaving={uiExiting}
-          panel={overlay ? roadPanel : null}
+          panel={
+            overlay && panelLeft != null
+              ? {
+                  left: panelLeft,
+                  stop:
+                    overlay.type === "site" ? overlay.data.number - 1 : null,
+                }
+              : null
+          }
           onSelectStop={(i) =>
             handlePinSelect(focusedRouteData.sites[i], i + 1)
           }
@@ -1180,16 +1203,21 @@ function MapView({ intro = "done" }) {
         />
       )}
 
+      {overlay && (
+        <div className="overlay-away" onClick={() => setOverlay(null)} />
+      )}
+
       {shownOverlay && (
         <OverlayPanel
           panelRef={overlayRef}
           isExiting={overlayExiting}
+          onClose={() => setOverlay(null)}
           label={
             shownOverlay.type === "site" ? "Site details" : "Path details"
           }
         >
           {shownOverlay.type === "site" ? (
-            <SiteOverlay site={shownOverlay.data} />
+            <SiteOverlay key={shownOverlay.data.id} site={shownOverlay.data} />
           ) : (
             <PathOverlay
               key={shownOverlay.data.id}

@@ -49,9 +49,13 @@ function SiteOverlay({ site }) {
             )}
           </div>
         ) : (
-          <div className="site-overlay-media-fallback">
-            <span>{site.name}</span>
-          </div>
+          // no photos yet: the site's own drawing stands in
+          <img
+            className="site-overlay-drawing"
+            src={site.icon}
+            alt={site.name}
+            draggable="false"
+          />
         )}
 
         {images.length > 1 && (
@@ -78,7 +82,7 @@ function SiteOverlay({ site }) {
 
       {site.approximateAge && (
         <p className="site-overlay-age">
-          Approximate Age ~ {site.approximateAge}
+          {site.approximateAge}
         </p>
       )}
 

@@ -8,6 +8,8 @@ const CLIMB = 8.5;
 const CLIMB_BEFORE = 40;
 const CLIMB_AFTER = 34;
 const AIM_AHEAD = 24;
+/** How wide a stop's drawing stands, in road units. */
+export const STOP_W = 20;
 
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const smoothstep = (a, b, x) => {
@@ -38,7 +40,7 @@ export const project = (cam, X, Y, Z) => [
 export function cameraAt(
   road,
   pos,
-  { w, h, altitude = 0, shift = 0, drop = 0, bob = true },
+  { w, h, altitude = 0, shift = 0, zoom = 1, drop = 0, bob = true },
 ) {
   const [x, z] = road.at(pos);
   const [ax, az] = road.at(pos + AIM_AHEAD);
@@ -57,7 +59,7 @@ export function cameraAt(
     yaw: Math.atan2(fz, fx),
     h: EYE + up * CLIMB + altitude + (bob ? Math.sin(pos * 1.1) * 0.05 : 0),
     horizon: h * (0.45 - up * 0.17) + drop,
-    focal: Math.min(h * 0.95, w * (phone ? 1.35 : 0.85)),
+    focal: Math.min(h * 0.95, w * (phone ? 1.35 : 0.85)) * zoom,
     cx: w / 2 + shift,
   };
 
@@ -77,3 +79,15 @@ export function cameraAt(
 /** How far to slide the view so a stop sits centred beside an open panel. */
 export const panelShift = (stopX, w, panelLeft) =>
   Math.min(panelLeft, w) / 2 - stopX;
+
+/** The slide and zoom that fit a stop's whole drawing beside an open panel. */
+export function besidePanel(road, index, { w, h, left }) {
+  const stop = road.stops[index];
+  const halted = (zoom) => {
+    const cam = cameraAt(road, stop.s - LOOK, { w, h, zoom, bob: false });
+    const [X, Z] = toView(cam, stop.x, stop.z);
+    return { x: project(cam, X, 0, Z)[0], width: (STOP_W * cam.focal) / Z };
+  };
+  const zoom = Math.min(1, (left * 0.92) / halted(1).width);
+  return { zoom, shift: panelShift(halted(zoom).x, w, left) };
+}

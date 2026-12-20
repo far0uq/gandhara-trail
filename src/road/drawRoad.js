@@ -1,5 +1,5 @@
 // Draws one frame of the road as the traveller sees it, far things first.
-import { clamp, project, smoothstep, toView } from "./camera.js";
+import { STOP_W, clamp, project, smoothstep, toView } from "./camera.js";
 import { hash, noise } from "./noise.js";
 import { PAPER, makePen, rgb } from "./pen.js";
 import { brushIn } from "./siteArt.js";
@@ -8,7 +8,6 @@ const HALF_ROAD = 1.75;
 const SEE_ROAD = 175;
 const SEE_THINGS = 190;
 const SEE_GRASS = 95;
-const STOP_W = 20;
 const HAND = '"Reenie Beanie", cursive';
 
 // ---------- hills ----------

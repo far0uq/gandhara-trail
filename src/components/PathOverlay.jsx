@@ -13,25 +13,22 @@ function SegmentPreview({ preview }) {
 
   return (
     <svg className="path-overlay-preview" viewBox="0 0 620 360" role="img">
+      {/* the same felt-tip line and ink dots as the map */}
       <path
         d={d}
         fill="none"
         stroke={color}
-        strokeWidth="34"
+        strokeWidth="26"
+        strokeOpacity="0.75"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path
-        d={d}
-        fill="none"
-        stroke="#7a4a22"
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeDasharray="18 16"
-        opacity="0.5"
-      />
-      {from && <ellipse cx={from[0]} cy={from[1]} rx="15" ry="10" fill="#391701" />}
-      {to && <ellipse cx={to[0]} cy={to[1]} rx="15" ry="10" fill="#391701" />}
+      {[from, to].map(
+        (dot) =>
+          dot && (
+            <circle key={dot[0]} cx={dot[0]} cy={dot[1]} r="15" fill="var(--ink)" />
+          ),
+      )}
     </svg>
   );
 }
