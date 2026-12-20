@@ -3,7 +3,8 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  overflow: hidden;
+  /* clip, not hidden: focus can scroll a hidden one out of step with the canvas */
+  overflow: clip;
   background: #fdf9e3;
   touch-action: none;
   user-select: none;
@@ -30,7 +31,7 @@
 .road-buttons {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
 }
 

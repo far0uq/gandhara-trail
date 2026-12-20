@@ -1,57 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROUTES } from "../data/routes.js";
-import { LEGS } from "./fixtures.js";
-import { FRAMES, artPoint, chartPoints, fitChart, framing, mapPoint, placeNames } from "./chart.js";
+import { LEGS, ROADS } from "./fixtures.js";
+import { artPoint, chartPoints, fitChart, framing, pickOnChart } from "./chart.js";
+import { LOOK } from "./path.js";
 
-const NAME_H = 30;
-const CHAR_W = 11;
-const stopsOf = (route, bp) =>
-  route.sites.map((site) => {
-    const [x, y] = mapPoint(route, site.pin, bp);
-    return { x, y, w: site.name.length * CHAR_W, h: NAME_H };
-  });
 const apply = (f, [x, y]) => [x * f.scale + f.tx, y * f.scale + f.ty];
 
-test("matches where the painted map puts Taxila Museum", () => {
-  const [x, y] = mapPoint(ROUTES[0], ROUTES[0].sites[0].pin, "desktop");
+test("the artwork's framing matches where the page puts it", () => {
+  // translate(18%, 15%) scale(0.6) about the centre of a 1440x900 box
+  const [x, y] = apply(framing(ROUTES[0], "desktop", 1440, 900), artPoint([0.1902, 0.4704]));
   assert.ok(Math.abs(x - 711) < 3 && Math.abs(y - 585) < 3);
-});
-
-test("names never overlap each other, and stay on the map", () => {
-  for (const route of ROUTES) {
-    const stops = stopsOf(route, "desktop");
-    const placed = placeNames(stops, FRAMES.desktop);
-    const boxes = placed.map((p, i) => ({ ...p, w: stops[i].w, h: stops[i].h }));
-    boxes.forEach((a, i) => {
-      assert.ok(a.x - a.w / 2 >= 0 && a.x + a.w / 2 <= FRAMES.desktop[0], route.sites[i].name);
-      boxes.slice(i + 1).forEach((b) =>
-        assert.ok(
-          Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2,
-          `${route.label} ${i}`,
-        ),
-      );
-    });
-  }
-});
-
-test("names keep off their own route's line", () => {
-  for (const route of ROUTES) {
-    const stops = stopsOf(route, "desktop");
-    const line = chartPoints(route, LEGS).map((p) => apply(framing(route, "desktop"), p));
-    placeNames(stops, FRAMES.desktop, line).forEach((p, i) => {
-      const { w, h } = stops[i];
-      for (let n = 1; n < line.length; n++)
-        for (let t = 0; t <= 1; t += 0.05) {
-          const x = line[n - 1][0] + (line[n][0] - line[n - 1][0]) * t;
-          const y = line[n - 1][1] + (line[n][1] - line[n - 1][1]) * t;
-          assert.ok(
-            Math.abs(x - p.x) >= w / 2 || Math.abs(y - p.y) >= h / 2,
-            route.sites[i].name,
-          );
-        }
-    });
-  }
 });
 
 test("every route fits the corner", () => {
@@ -63,12 +22,38 @@ test("every route fits the corner", () => {
   }
 });
 
-test("the full map's framing and its points agree", () => {
-  for (const bp of Object.keys(FRAMES))
-    for (const route of ROUTES) {
-      const pin = route.sites[1].pin;
-      const [x, y] = apply(framing(route, bp), artPoint(pin));
-      const [mx, my] = mapPoint(route, pin, bp);
-      assert.ok(Math.hypot(x - mx, y - my) < 1e-6);
+for (const { route, road } of ROADS) {
+  const chart = fitChart(chartPoints(route, LEGS), 240, 150, 16);
+  const onChart = (s) => apply(chart, artPoint(road.chartAt(s)));
+
+  test(`${route.label}: a click on the corner map goes to that point of the road`, () => {
+    for (let s = LOOK; s < road.length; s += 17) {
+      const click = onChart(s);
+      const [x, y] = onChart(pickOnChart(road, chart, click, s) + LOOK);
+      // anything this near a stop's dot means the stop
+      assert.ok(Math.hypot(x - click[0], y - click[1]) < 14, `${s}`);
     }
-});
+  });
+
+  test(`${route.label}: a click never leaves you halfway round a hairpin`, () => {
+    for (let s = LOOK; s < road.length - 60; s += 5) {
+      const pos = pickOnChart(road, chart, onChart(s), s);
+      if (road.stops.some((stop) => stop.s - LOOK === pos)) continue;
+      assert.ok(Math.abs(road.gaze(pos + 5) - road.gaze(pos - 5)) < 0.45, `${pos}`);
+    }
+  });
+
+  test(`${route.label}: a click beside a dot means that stop`, () => {
+    road.stops.forEach((stop) => {
+      const [x, y] = onChart(stop.s);
+      assert.equal(pickOnChart(road, chart, [x + 1, y + 1], stop.s), stop.s - LOOK);
+    });
+  });
+
+  test(`${route.label}: a click off the line still lands on the road`, () => {
+    for (const click of [[0, 0], [240, 150], [120, 0]]) {
+      const pos = pickOnChart(road, chart, click, 0);
+      assert.ok(pos >= road.min && pos <= road.max);
+    }
+  });
+}

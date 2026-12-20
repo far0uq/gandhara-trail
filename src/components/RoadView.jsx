@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import useTravel, { prefersStill } from "../hooks/useTravel";
-import { besidePanel, cameraAt, clamp } from "../road/camera";
+import { besidePanel, cameraAt, clamp, smoothstep, spotlight } from "../road/camera";
+import { LOOK } from "../road/path";
 import { drawRoad } from "../road/drawRoad";
 import { roadFor } from "../road/roads";
 import { buildScenery } from "../road/scenery";
@@ -15,11 +16,21 @@ const PHONE_W = 768;
 const BOIL_MS = 210;
 // dropping onto the road starts from this high above it
 const HIGH_UP = 40;
+// on the tour, a drawing starts for the middle of the screen this close to
+// its stop, takes this long, and then hovers very slightly
+const SPOT_REACH = 10;
+const SPOT_MS = 1100;
+const HOVER_PX = 5;
+const HOVER_MS = 4600;
+// what the tour's controls take up along the bottom
+const CONTROLS_H = 104;
 
 /** Lays a button over where something was drawn, or hides it. */
-function placeButton(button, box) {
+function placeButton(button, box, viewW, viewH) {
   if (!button) return;
-  if (!box) {
+  const seen =
+    box && box.x < viewW && box.x + box.w > 0 && box.y < viewH && box.y + box.h > 0;
+  if (!seen) {
     button.hidden = true;
     return;
   }
@@ -38,7 +49,9 @@ function placeButton(button, box) {
  * the drawing.
  *
  * `panel` is the open details panel, as { left, stop }: its left edge on
- * screen, and the stop it belongs to (null for a leg).
+ * screen, and the stop it belongs to (null for a leg). `tour` is what the
+ * cinematic tour is telling, as { stop, top }: the stop's index or null, and
+ * where its words end on screen.
  */
 function RoadView({
   ref,
@@ -46,6 +59,7 @@ function RoadView({
   panel = null,
   locked = false,
   leaving = false,
+  tour = null,
   drop = 0,
   onSelectStop,
   onSelectLeg,
@@ -69,19 +83,21 @@ function RoadView({
     () => ({
       travelTo: travel.goToStop,
       travelToStart: () => travel.travelTo(road.min),
+      travelToPoint: travel.travelTo,
       step: travel.stepTo,
-      nudge: travel.nudge,
     }),
     [travel, road],
   );
 
   // set off towards the first stop on arrival
-  useEffect(() => travel.goToStop(0), [travel]);
+  useEffect(() => {
+    travel.goToStop(0);
+  }, [travel]);
 
   // what the frame loop reads, without restarting it on every change
   const live = useRef({});
   useEffect(() => {
-    live.current = { panel, leaving, drop, onTravel };
+    live.current = { panel, leaving, drop, tour, onTravel };
   });
 
   useEffect(() => {
@@ -93,6 +109,9 @@ function RoadView({
       age: SITES[stop.id]?.approximateAge,
       art: null,
       glow: 0,
+      spot: 0,
+      raised: 0,
+      hover: 0,
     }));
     let alive = true;
     route.sites.forEach((site, i) =>
@@ -103,7 +122,10 @@ function RoadView({
 
     let w = 0;
     let h = 0;
+    let resized = true;
+    // resizing clears the canvas, so it waits for the frame that redraws it
     const resize = () => {
+      resized = false;
       const density = Math.min(window.devicePixelRatio || 1, 2);
       w = Math.max(1, canvas.clientWidth);
       h = Math.max(1, canvas.clientHeight);
@@ -111,8 +133,9 @@ function RoadView({
       canvas.height = Math.round(h * density);
       ctx.setTransform(density, 0, 0, density, 0, 0);
     };
-    resize();
-    const watcher = new ResizeObserver(resize);
+    const watcher = new ResizeObserver(() => {
+      resized = true;
+    });
     watcher.observe(canvas);
 
     let last = performance.now();
@@ -122,12 +145,17 @@ function RoadView({
     let dropped = live.current.drop ?? 0;
     let room = 1;
     let request;
+    let spotTop = 0;
+    const spotAt = (aspect) =>
+      spotlight({ w, h, top: spotTop + 18, bottom: h - CONTROLS_H, aspect });
+    for (const stop of stops) stop.spotAt = spotAt;
 
     const frame = (now) => {
       request = requestAnimationFrame(frame);
       const dt = Math.max(0, (now - last) / 1000);
       last = now;
-      const { panel: open, leaving: rising, drop: lower, onTravel: report } = live.current;
+      if (resized) resize();
+      const { panel: open, leaving: rising, drop: lower, tour: told, onTravel: report } = live.current;
       const still = prefersStill();
       const glide = (from, to) => (still ? to : ease(from, to, dt));
 
@@ -152,6 +180,16 @@ function RoadView({
       stops.forEach((stop, i) => {
         const on = lit.current.stop === i || open?.stop === i;
         stop.glow = glide(stop.glow, on ? 1 : 0);
+
+        const held =
+          told?.stop === i && Math.abs(pos - (stop.s - LOOK)) < SPOT_REACH;
+        const change = still ? 1 : (dt * 1000) / SPOT_MS;
+        stop.raised = clamp(stop.raised + (held ? change : -change));
+        stop.spot = smoothstep(0, 1, stop.raised);
+        stop.hover = still
+          ? 0
+          : Math.sin((now / HOVER_MS) * Math.PI * 2) * HOVER_PX * stop.spot;
+        if (told?.stop === i) spotTop = told.top;
       });
 
       const cam = cameraAt(road, pos, {
@@ -174,6 +212,7 @@ function RoadView({
         boil: still ? 0 : Math.floor(now / BOIL_MS) % 3,
         seed: routeIndex,
         room: room * w,
+        veil: travel.veil.current,
         // the tour's narration names each stop itself
         named: 1 - clamp(dropped / 0.1),
         w,
@@ -181,12 +220,12 @@ function RoadView({
       });
       stops.forEach((_, i) => {
         const box = placed.stops[i];
-        placeButton(stopButtons.current[i], box);
+        placeButton(stopButtons.current[i], box, w, h);
         if (box && stopButtons.current[i])
           stopButtons.current[i].dataset.inked = String(box.inked);
       });
       road.milestones.forEach((_, i) =>
-        placeButton(stoneButtons.current[i], placed.milestones[i]),
+        placeButton(stoneButtons.current[i], placed.milestones[i], w, h),
       );
       report?.(pos);
     };
@@ -222,8 +261,11 @@ function RoadView({
     },
   });
 
+  // the end of a drag isn't a tap; a key press (detail 0) never is a drag
+  const wasDrag = (e) => e.detail > 0 && travel.dragged.current;
+
   const handleStop = (e, index) => {
-    if (travel.dragged.current) return;
+    if (wasDrag(e)) return;
     travel.goToStop(index);
     // one still in pencil is somewhere to go; an inked one is there to open
     if (e.currentTarget.dataset.inked === "true") onSelectStop(index);
@@ -239,7 +281,6 @@ function RoadView({
             type="button"
             hidden
             className="road-button"
-            data-stop={i}
             aria-label={route.sites[i].name}
             ref={(el) => {
               stopButtons.current[i] = el;
@@ -260,8 +301,8 @@ function RoadView({
               ref={(el) => {
                 stoneButtons.current[i] = el;
               }}
-              onClick={() => {
-                if (!travel.dragged.current) onSelectLeg(stone.leg);
+              onClick={(e) => {
+                if (!wasDrag(e)) onSelectLeg(stone.leg);
               }}
               {...light("stone", i)}
             />

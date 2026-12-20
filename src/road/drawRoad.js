@@ -8,6 +8,8 @@ const HALF_ROAD = 1.75;
 const SEE_ROAD = 175;
 const SEE_THINGS = 190;
 const SEE_GRASS = 95;
+// how far along the road a stop, milestone or river first shows
+const SEE_ALONG = 190;
 const HAND = '"Reenie Beanie", cursive';
 
 // ---------- hills ----------
@@ -88,9 +90,9 @@ function drawRiver(pen, cam, road, river) {
   const near = edge(-4.5);
   if (far.length < 3 || near.length < 3) return;
   const z = toView(cam, river.x, river.z)[1];
-  const seen = clamp(1.2 - z / 130);
+  const seen = clamp(1.2 - z / 130) * river.shown;
   if (seen <= 0) return;
-  pen.fill([...far, ...near.toReversed()], `rgba(92,138,140,${0.3 * seen})`);
+  pen.fill([...far, ...near.reverse()], `rgba(92,138,140,${0.3 * seen})`);
   pen.stroke(far, clamp(18 / z, 0.8, 2.4), 0.7 * seen, river.seed, 0.8);
   pen.stroke(near, clamp(18 / z, 0.8, 2.8), 0.8 * seen, river.seed + 9, 0.8);
   for (const along of [-2, 0.4, 2.4]) {
@@ -146,7 +148,7 @@ function drawSurface(pen, cam, road, colour) {
 
   const shape = (spread) => [
     ...left.map((p) => [p.x - (cam.focal * spread) / p.z, p.y]),
-    ...right.map((p) => [p.x + (cam.focal * spread) / p.z, p.y]).toReversed(),
+    ...right.map((p) => [p.x + (cam.focal * spread) / p.z, p.y]).reverse(),
   ];
   const tint = rgb(colour);
   pen.fill(shape(0), PAPER);
@@ -262,7 +264,8 @@ function crown(p, shape, trunk, middle, x, reach) {
 
 function drawThing(pen, cam, thing, X, Z) {
   const near = smoothstep(3, 7, Z);
-  const alpha = near * clamp(1.05 - Z / 135, 0, 0.85);
+  const range = thing.type === "tuft" ? smoothstep(SEE_GRASS, 60, Z) : 1;
+  const alpha = near * range * clamp(1.05 - Z / 135, 0, 0.85);
   if (alpha < 0.03) return;
   const { ctx } = pen;
   const k = (cam.focal / Z) * thing.size;
@@ -275,16 +278,16 @@ function drawThing(pen, cam, thing, X, Z) {
     line: (pts, w, a, n = 0, passes = 2) =>
       pen.stroke(place(pts), width * w, alpha * a, thing.seed + n, wobble, passes),
     fill: (pts, style, curvy) => {
-      // paper hides what's behind, so it only thins out right by the eye
-      ctx.globalAlpha = style === PAPER ? near : alpha;
+      // paper hides what's behind, so it only thins out at the very ends
+      ctx.globalAlpha = style === PAPER ? near * smoothstep(138, 110, Z) : alpha;
       pen.fill(place(pts), style, curvy);
       ctx.globalAlpha = 1;
     },
   });
 }
 
-function drawMilestone(pen, cam, stone, X, Z, lit) {
-  const alpha = smoothstep(3, 6, Z) * smoothstep(120, 70, Z);
+function drawMilestone(pen, cam, stone, X, Z, lit, shown) {
+  const alpha = shown * smoothstep(3, 6, Z) * smoothstep(120, 70, Z);
   if (alpha <= 0) return null;
   const { ctx, ink } = pen;
   const k = cam.focal / Z;
@@ -319,18 +322,28 @@ function linesFor(ctx, name, room) {
   return [name.slice(0, cut), name.slice(cut + 1)];
 }
 
-function drawStop(pen, cam, stop, X, Z, room, named) {
-  const gone = smoothstep(9, 17, Z);
+function drawStop(pen, cam, stop, X, Z, room, named, along) {
+  const gone = along * smoothstep(9, 17, Z);
   if (gone <= 0 || Z > SEE_THINGS) return null;
   const { ctx, ink } = pen;
   const { art, name, age, glow } = stop;
-  const [x, y] = project(cam, X, 0, Z);
-  const w = (STOP_W * cam.focal) / Z;
+  let [x, y] = project(cam, X, 0, Z);
+  let w = (STOP_W * cam.focal) / Z;
   const inked = smoothstep(74, 42, Z);
   let h = w * 0.8;
   if (art) {
     const [bx, by, bw, bh] = art.box;
     h = (w * bh) / bw;
+    if (stop.spot > 0) {
+      // the tour lifts the drawing off the roadside to the middle of the page
+      const box = stop.spotAt(bh / bw);
+      const mix = (from, to) => from + (to - from) * stop.spot;
+      x = mix(x, box.x + box.w / 2);
+      y = mix(y - h * 0.93, box.y) + stop.hover;
+      w = mix(w, box.w);
+      h = mix(h, box.h);
+      y += h * 0.93;
+    }
     const put = (layer, alpha) => {
       ctx.globalAlpha = alpha * gone;
       ctx.drawImage(layer, bx, by, bw, bh, x - w / 2, y - h * 0.93, w, h);
@@ -411,24 +424,28 @@ export function drawRoad(ctx, frame) {
   drawHills(pen, cam, w, h, seed);
   pen.fill([[0, cam.horizon], [w, cam.horizon], [w, h], [0, h]], PAPER);
 
-  // only this stretch: the road can loop back near itself, and the other
-  // part must not show through
-  const here = (s) => s > cam.pos - 10 && s < cam.pos + SEE_THINGS;
-  const seen = scenery.filter((t) => here(t.s));
-  const rivers = seen.filter((t) => t.type === "river");
+  // the road can loop back near itself, so what belongs to a stretch of it
+  // only shows while travelling that stretch. Trees and grass just stand
+  // where they stand
+  const along = (s) =>
+    smoothstep(SEE_ALONG, SEE_ALONG - 45, s - cam.pos) * smoothstep(-8, 3, s - cam.pos);
+  const rivers = scenery
+    .filter((t) => t.type === "river")
+    .map((r) => ({ ...r, shown: along(r.s) }))
+    .filter((r) => r.shown > 0);
   rivers.forEach((r) => drawRiver(pen, cam, road, r));
   drawSurface(pen, cam, road, colour);
   rivers.forEach((r) => drawBridge(pen, cam, road, r));
 
   const queue = [];
-  const enqueue = (item, range, draw) => {
+  const enqueue = (item, range, draw, lift = 0) => {
     const [X, Z] = toView(cam, item.x, item.z);
     if (Z < 2.5 || Z > range) return;
     const halfView = (Math.max(cam.cx, w - cam.cx) / cam.focal) * Z;
     if (Math.abs(X) > halfView + 14) return;
-    queue.push({ Z, draw: () => draw(X, Z) });
+    queue.push({ Z: Z - lift, draw: () => draw(X, Z) });
   };
-  for (const t of seen)
+  for (const t of scenery)
     if (t.type !== "river")
       enqueue(t, t.type === "tuft" ? SEE_GRASS : SEE_THINGS, (X, Z) =>
         drawThing(pen, cam, t, X, Z),
@@ -436,18 +453,32 @@ export function drawRoad(ctx, frame) {
 
   const placed = { stops: [], milestones: [] };
   road.milestones.forEach((stone, i) => {
-    if (here(stone.s))
+    const shown = along(stone.s);
+    if (shown > 0)
       enqueue(stone, 120, (X, Z) => {
-        placed.milestones[i] = drawMilestone(pen, cam, stone, X, Z, litStone === i);
+        placed.milestones[i] = drawMilestone(pen, cam, stone, X, Z, litStone === i, shown);
       });
   });
   stops.forEach((stop, i) => {
-    if (here(stop.s))
-      enqueue(stop, SEE_THINGS, (X, Z) => {
-        placed.stops[i] = drawStop(pen, cam, stop, X, Z, room, frame.named ?? 1);
-      });
+    const shown = along(stop.s);
+    if (shown > 0)
+      enqueue(
+        stop,
+        SEE_THINGS,
+        (X, Z) => {
+          placed.stops[i] = drawStop(pen, cam, stop, X, Z, room, frame.named ?? 1, shown);
+        },
+        // held up by the tour, it's in front of everything
+        stop.spot > 0 ? SEE_THINGS * 2 : 0,
+      );
   });
 
   queue.sort((a, b) => b.Z - a.Z).forEach((item) => item.draw());
+  if (frame.veil > 0) {
+    ctx.globalAlpha = smoothstep(0, 1, frame.veil);
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+  }
   return placed;
 }

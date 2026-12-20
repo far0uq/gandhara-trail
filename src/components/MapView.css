@@ -364,7 +364,12 @@
   }
 }
 
-@media (max-width: 767px) {
+/* must match STRIP in MapView.jsx */
+@media (max-width: 767px), (max-height: 500px) {
+  .route-hints {
+    display: none;
+  }
+
   /* the strip map takes the top, so tickets stay where the thumb is */
   .map-view.is-route-focused .map-header {
     opacity: 0;

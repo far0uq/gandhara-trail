@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 // how long a passage stays up: a fixed beat to settle, then time to read it
 // at a comfortable pace
@@ -62,15 +62,17 @@ function PlayIcon() {
 
 /**
  * The storytelling pass over a route, told one passage at a time. Each
- * passage fades in, holds for as long as it takes to read, and hands over to
- * the next; meanwhile the view travels along the road to the stop it
- * describes (or waits at its start for the opening). The visitor can pause, step either
+ * passage fades in, holds for as long as it takes to read, and fades out;
+ * then the view travels along the road to the stop the next one describes,
+ * and only there do its words come in. The visitor can pause, step either
  * way, or jump straight to any passage from the progress bar.
  */
-function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
+function CinematicMode({ story, route, isExiting, onBeat, onTell, onExit }) {
   const beats = story.beats;
   const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState("in"); // "in" | "out"
+  // "out" as the words leave, "travel" on the way to the next stop, "in" once
+  // there
+  const [phase, setPhase] = useState("travel");
   const [paused, setPaused] = useState(false);
   const [nudged, setNudged] = useState(false);
   const [hintShown, setHintShown] = useState(true);
@@ -96,9 +98,9 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
   const swapTimer = useRef(null);
 
   // the latest callbacks, so the timers below never call a stale one
-  const callbacks = useRef({ onBeat, onExit });
+  const callbacks = useRef({ onBeat, onTell, onExit });
   useEffect(() => {
-    callbacks.current = { onBeat, onExit };
+    callbacks.current = { onBeat, onTell, onExit };
   });
 
   const beat = beats[index];
@@ -107,12 +109,40 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
     : -1;
   const site = siteIndex >= 0 ? route.sites[siteIndex] : null;
 
-  // travel to whatever this passage is about
-  useEffect(() => {
-    callbacks.current.onBeat(siteIndex >= 0 ? siteIndex : null);
+  // the drawing being told about is held under these words, so the road has to
+  // know where they end
+  const captionRef = useRef(null);
+  useLayoutEffect(() => {
+    const caption = captionRef.current;
+    const tell = () =>
+      callbacks.current.onTell({
+        stop: siteIndex >= 0 ? siteIndex : null,
+        top: caption.parentElement.offsetTop + caption.offsetHeight,
+      });
+    tell();
+    const watcher = new ResizeObserver(tell);
+    watcher.observe(caption);
+    return () => watcher.disconnect();
   }, [index, siteIndex]);
 
-  /** Fade the current passage out, then bring `next` in. */
+  /** Travel to what a passage is about, and bring its words in on arrival. */
+  const arriveAt = useCallback(
+    (next) => {
+      const at = route.sites.findIndex((s) => s.id === beats[next]?.siteId);
+      const ms = callbacks.current.onBeat(at >= 0 ? at : null);
+      setPhase("travel");
+      clearTimeout(swapTimer.current);
+      swapTimer.current = setTimeout(() => setPhase("in"), ms);
+    },
+    [beats, route],
+  );
+
+  useEffect(() => {
+    arriveAt(0);
+    return () => clearTimeout(swapTimer.current);
+  }, [arriveAt]);
+
+  /** Fade the current passage out, then go to `next`. */
   const goTo = useCallback(
     (next) => {
       clearTimeout(swapTimer.current);
@@ -126,13 +156,11 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
       setPhase("out");
       swapTimer.current = setTimeout(() => {
         setIndex(target);
-        setPhase("in");
+        arriveAt(target);
       }, SWAP_MS);
     },
-    [beats.length],
+    [beats.length, arriveAt],
   );
-
-  useEffect(() => () => clearTimeout(swapTimer.current), []);
 
   // the hold clock: fills the current segment, and moves on once it's full.
   // It only counts while playing, so pausing freezes the bar where it is.
@@ -244,9 +272,12 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
     <div
       className={`cinematic${isExiting ? " is-exiting" : ""}${
         paused ? " is-paused" : ""
-      }`}
+      }${site && phase === "in" ? " is-at-site" : ""}`}
       onClick={handleStageClick}
     >
+      {/* the vignette breathes a little brighter while a site is being told */}
+      <div className="cinematic-glow" aria-hidden="true" />
+
       {/* drifting sand at the edges of the frame, under everything else */}
       <div className="cinematic-sand" aria-hidden="true" />
 
@@ -288,7 +319,10 @@ function CinematicMode({ story, route, isExiting, onBeat, onExit }) {
       <div className="cinematic-stage" aria-live="polite">
         <div
           key={index}
-          className={`cinematic-caption${phase === "out" ? " is-out" : ""}`}
+          ref={captionRef}
+          className={`cinematic-caption${
+            phase === "out" ? " is-out" : phase === "travel" ? " is-waiting" : ""
+          }`}
         >
           {site ? (
             <div className="cinematic-kicker">

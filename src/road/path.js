@@ -1,31 +1,40 @@
 // Turns a route's traced legs into one continuous road you can travel.
 //
-// The trace gives each leg its shape, but not its length: real legs run from
-// 2 km to 113 km, so lengths are compressed and only the milestones carry the
-// true distances. Positions are in road units on a flat ground plane, with
-// `s` the distance travelled along the centreline.
+// The road is the map's own line, only bigger: one scale for the whole route,
+// so every corner and proportion matches. Distances on the ground therefore
+// follow the drawing, and the milestones carry the true kilometres.
+// Positions are in road units on a flat ground plane, with `s` the distance
+// travelled along the centreline.
 
 /** How far short of a stop the traveller halts, so it stands ahead of them. */
 export const LOOK = 37;
 /** Road travelled before the first stop. */
 export const LEAD_IN = 45;
-/** How far a stop stands from the centreline. */
+/** How far to the side of the view a stop stands. */
 export const STOP_OFFSET = 13.7;
-/** The sharpest the road may bend, in radians per unit. */
-const MAX_TURN = 0.02;
-/** ...and on the way into a stop, so it stays on its own side of the view. */
-const MAX_TURN_AT_STOP = 0.004;
+/** The shortest leg there is room for, between leaving one stop and nearing the next. */
+const MIN_LEG = 88;
 
 const MILESTONE_OFFSET = 3.1;
 const MAX_MILESTONES = 12;
-const BEHIND = 30;
+const BEHIND = 40;
 const BEYOND = 240;
+
+// corners are rounded off by about this much
+const ROUNDING = 5;
+// where the line doubles back on itself, the road ends in a small turning loop
+const TURN_BACK = 2.4; // radians
+const LOOP_REACH = 12;
+const LOOP_RADIUS = 8;
+
+// the traveller looks along this much of the road ahead
+const GAZE = 30;
+// turning a full radian takes as long as walking this far
+const TURN_COST = 28;
 
 // the route artwork's own pixel size, which the traces are fractions of
 const ART_W = 977;
 const ART_H = 648;
-
-export const legLength = (km) => 60 + 24 * Math.sqrt(km);
 
 /** Kilometres between milestones: the finest spacing that doesn't crowd. */
 export const milestoneStep = (km) =>
@@ -33,139 +42,250 @@ export const milestoneStep = (km) =>
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-/** A point a given fraction of the way along a traced line. */
-function alongTrace(points) {
-  const lengths = [0];
+const wrap = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
+
+/** Points one unit apart along a line of { x, z, u, v }. */
+function resample(points, step = 1) {
+  const out = [points[0]];
+  let carried = 0;
   for (let i = 1; i < points.length; i++) {
-    const dx = (points[i][0] - points[i - 1][0]) * ART_W;
-    const dy = (points[i][1] - points[i - 1][1]) * ART_H;
-    lengths.push(lengths[i - 1] + Math.hypot(dx, dy));
-  }
-  const total = lengths.at(-1);
-  return (fraction) => {
-    const want = clamp(fraction, 0, 1) * total;
-    let i = 1;
-    while (i < points.length - 1 && lengths[i] < want) i++;
-    const t = (want - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1);
     const [a, b] = [points[i - 1], points[i]];
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  };
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    for (let d = step - carried; d <= len; d += step) {
+      const t = d / len;
+      const mix = (k) => a[k] + (b[k] - a[k]) * t;
+      out.push({ x: mix("x"), z: mix("z"), u: mix("u"), v: mix("v"), q: mix("q") });
+    }
+    carried = (carried + len) % step;
+  }
+  return out;
 }
 
-/** Gaussian blur over a list of angles, holding the end values. */
-function smooth(values, sigma) {
+/** Rounds corners by averaging each position with its neighbours. */
+function round(points, sigma) {
   const reach = Math.ceil(sigma * 3);
   const weights = Array.from({ length: reach * 2 + 1 }, (_, i) =>
     Math.exp(-((i - reach) ** 2) / (2 * sigma * sigma)),
   );
   const sum = weights.reduce((a, b) => a + b, 0);
-  return values.map(
-    (_, i) =>
-      weights.reduce(
-        (acc, w, k) => acc + w * values[clamp(i + k - reach, 0, values.length - 1)],
-        0,
-      ) / sum,
-  );
+  return points.map((p, i) => {
+    let x = 0;
+    let z = 0;
+    weights.forEach((w, k) => {
+      const near = points[clamp(i + k - reach, 0, points.length - 1)];
+      x += near.x * w;
+      z += near.z * w;
+    });
+    return { ...p, x: x / sum, z: z / sum };
+  });
+}
+
+/** A small keyhole at the end of a spur, to come back out the way you went in. */
+function turningLoop(tip, heading) {
+  const [fx, fz] = [Math.cos(heading), Math.sin(heading)];
+  const points = [];
+  for (let k = 0; k <= 12; k++) {
+    const a = Math.PI * 0.8 - (k / 12) * Math.PI * 1.6;
+    const along = LOOP_REACH + Math.cos(a) * LOOP_RADIUS;
+    const across = Math.sin(a) * LOOP_RADIUS;
+    points.push({
+      ...tip,
+      x: tip.x + fx * along - fz * across,
+      z: tip.z + fz * along + fx * across,
+    });
+  }
+  return [...points, { ...tip }];
 }
 
 export function buildRoad(sites, legs, segments) {
-  // ---- legs and stops along the road
-  const list = [];
-  let from = LOOK;
-  for (let index = 0; index < sites.length - 1; index++) {
-    const key = `${sites[index].id}--${sites[index + 1].id}`;
-    const km = segments[key].distanceKm;
-    const to = from + legLength(km);
-    const trace = legs[key] ?? [sites[index].pin, sites[index + 1].pin];
-    list.push({ index, key, km, from, to, trace: alongTrace(trace) });
-    from = to;
-  }
-  const last = from;
-  const stopAt = [LOOK, ...list.map((leg) => leg.to)];
-
-  const chartAt = (s) => {
-    const leg = list.find((l) => s <= l.to) ?? list.at(-1);
-    return leg.trace((s - leg.from) / (leg.to - leg.from));
-  };
-
-  // ---- headings, one per unit: the trace's own direction, smoothed, with
-  // some bends added so there is always something to come round
-  const start = -LEAD_IN - BEHIND;
-  const count = Math.ceil(last + BEYOND - start) + 1;
-  const raw = [];
-  for (let i = 0; i < count; i++) {
-    const s = clamp(start + i, LOOK, last - 1);
-    const [a, b] = [chartAt(s), chartAt(s + 1)];
-    // the chart's y points down, the ground's z points up the page
-    let h = Math.atan2(-(b[1] - a[1]) * ART_H, (b[0] - a[0]) * ART_W);
-    if (i) {
-      const before = raw[i - 1];
-      h += Math.round((before - h) / (Math.PI * 2)) * Math.PI * 2;
-    }
-    raw.push(h);
-  }
-  const wanted = smooth(raw, 18).map((h, i) => {
-    const s = start + i;
-    return h + 0.28 * Math.sin(s * 0.05) + 0.2 * Math.sin(s * 0.021 + 1);
+  // ---- the map's line, in artwork pixels
+  const traces = sites.slice(0, -1).map((site, i) => {
+    const next = sites[i + 1];
+    const key = `${site.id}--${next.id}`;
+    const points = (legs[key] ?? [site.pin, next.pin]).map(([u, v]) => ({
+      x: u * ART_W,
+      z: -v * ART_H, // the map's y points down, the ground's z up the page
+      u,
+      v,
+    }));
+    const span = points
+      .slice(1)
+      .reduce((sum, p, n) => sum + Math.hypot(p.x - points[n].x, p.z - points[n].z), 0);
+    return { key, km: segments[key].distanceKm, points, span };
   });
 
-  const headings = [wanted[0]];
-  for (let i = 1; i < count; i++) {
-    const s = start + i;
-    const arriving = stopAt.some((stop) => s > stop - LOOK - 4 && s < stop + 4);
-    const max = arriving ? MAX_TURN_AT_STOP : MAX_TURN;
-    headings.push(headings[i - 1] + clamp(wanted[i] - headings[i - 1], -max, max));
+  // ---- one scale for all of it, big enough for the shortest leg
+  const scale = Math.max(1, MIN_LEG / Math.min(...traces.map((t) => t.span)));
+  const grown = traces.map((t) =>
+    resample(t.points.map((p) => ({ ...p, x: p.x * scale, z: p.z * scale, q: 0 }))),
+  );
+  const direction = (a, b) => Math.atan2(b.z - a.z, b.x - a.x);
+
+  // ---- strung together. `q` marks the stops: it is i exactly at stop i
+  let line = [];
+  grown.forEach((points, i) => {
+    const last = points.length - 1;
+    points.forEach((p, n) => line.push({ ...p, q: i + n / (last + 1) }));
+    const next = grown[i + 1];
+    if (!next) return;
+    const into = direction(points[Math.max(0, last - 10)], points[last]);
+    const out = direction(next[0], next[Math.min(10, next.length - 1)]);
+    if (Math.abs(wrap(out - into)) > TURN_BACK)
+      line.push(...turningLoop({ ...next[0], q: i + 1 }, into));
+  });
+  const end = traces.at(-1).points.at(-1);
+  line.push({ ...end, x: end.x * scale, z: end.z * scale, q: sites.length - 1 });
+
+  // straight on past both ends, so there is road to arrive by and to look at
+  const extend = (p, heading, far) => ({
+    ...p,
+    x: p.x + Math.cos(heading) * far,
+    z: p.z + Math.sin(heading) * far,
+  });
+  const inward = direction(line[0], line[Math.min(12, line.length - 1)]);
+  const onward = direction(line.at(-13), line.at(-1));
+  line = [
+    extend(line[0], inward, -(LOOK + LEAD_IN + BEHIND)),
+    ...line,
+    extend(line.at(-1), onward, BEYOND + 60),
+  ];
+
+  const track = resample(round(resample(line), ROUNDING));
+
+  // ---- `s` starts so that the first stop is at LOOK
+  const stopIndex = sites.map((_, i) =>
+    i === 0
+      ? track.findLastIndex((p) => p.q <= 0) // past the straight run in
+      : track.findIndex((p) => p.q >= i - 1e-9),
+  );
+  const start = LOOK - stopIndex[0];
+  const count = track.length;
+  const stopAt = stopIndex.map((i) => i + start);
+
+  const headings = [];
+  for (let i = 0; i < count; i++) {
+    const h = direction(track[Math.max(0, i - 1)], track[Math.min(count - 1, i + 1)]);
+    headings.push(i ? headings[i - 1] + wrap(h - headings[i - 1]) : h);
   }
 
-  // ---- and positions, by following those headings
-  const xs = [0];
-  const zs = [0];
-  for (let i = 1; i < count; i++) {
-    const h = (headings[i - 1] + headings[i]) / 2;
-    xs.push(xs[i - 1] + Math.cos(h));
-    zs.push(zs[i - 1] + Math.sin(h));
-  }
+  // where the traveller is looking: the average direction of the road just
+  // ahead, so tight corners become a steady turn of the head
+  const total = [0];
+  for (const h of headings) total.push(total.at(-1) + h);
+  const gazes = headings.map((_, i) => {
+    const to = Math.min(count, i + GAZE);
+    return (total[to] - total[i]) / (to - i);
+  });
 
-  const lookup = (table, s) => {
+  // how tiring the way is: distance, plus extra for turning
+  const efforts = [0];
+  for (let i = 1; i < count; i++)
+    efforts.push(efforts[i - 1] + 1 + TURN_COST * Math.abs(gazes[i] - gazes[i - 1]));
+
+  const lookup = (get, s) => {
     const q = clamp(s - start, 0, count - 1);
     const i = Math.min(Math.floor(q), count - 2);
-    return table[i] + (table[i + 1] - table[i]) * (q - i);
+    return get(i) + (get(i + 1) - get(i)) * (q - i);
   };
-  const at = (s) => [lookup(xs, s), lookup(zs, s)];
-  const heading = (s) => lookup(headings, s);
+  const at = (s) => [lookup((i) => track[i].x, s), lookup((i) => track[i].z, s)];
+  const heading = (s) => lookup((i) => headings[i], s);
+  const gaze = (s) => lookup((i) => gazes[i], s);
+  const effort = (s) => lookup((i) => efforts[i], s);
+  const atEffort = (e) => {
+    let [lo, hi] = [0, count - 1];
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (efforts[mid] <= e) lo = mid;
+      else hi = mid;
+    }
+    return start + lo + clamp((e - efforts[lo]) / (efforts[hi] - efforts[lo]), 0, 1);
+  };
+  const chartAt = (s) => [lookup((i) => track[i].u, s), lookup((i) => track[i].v, s)];
   const beside = (s, off) => {
     const h = heading(s);
     const [x, z] = at(s);
     return [x + Math.sin(h) * off, z - Math.cos(h) * off];
   };
 
+  // ---- stops stand ahead of where the traveller halts, on whichever side
+  // is clearer of the road, taking turns when there's nothing in it
+  let before = 1;
   const stops = sites.map((site, index) => {
-    const side = index % 2 ? 1 : -1;
-    const [x, z] = beside(stopAt[index], side * STOP_OFFSET);
-    return { id: site.id, index, s: stopAt[index], side, x, z };
+    const s = stopAt[index];
+    const h = gaze(s - LOOK);
+    const eye = at(s - LOOK);
+    const [fx, fz] = [Math.cos(h), Math.sin(h)];
+    const spots = [-1, 1].map((side) => {
+      const x = eye[0] + fx * LOOK + fz * side * STOP_OFFSET;
+      const z = eye[1] + fz * LOOK - fx * side * STOP_OFFSET;
+      let clear = 14;
+      for (let d = -LOOK; d < 60; d++) {
+        const [rx, rz] = at(s + d);
+        clear = Math.min(clear, Math.hypot(x - rx, z - rz));
+      }
+      return { side, x, z, score: clear + (side !== before ? 2 : 0) };
+    });
+    const { side, x, z } = spots[0].score > spots[1].score ? spots[0] : spots[1];
+    before = side;
+    return { id: site.id, index, s, side, x, z, view: { x: eye[0], z: eye[1], fx, fz } };
   });
 
+  const list = traces.map(({ key, km }, index) => ({
+    index,
+    key,
+    km,
+    from: stopAt[index],
+    to: stopAt[index + 1],
+  }));
   const milestones = list.flatMap((leg) => {
     const step = milestoneStep(leg.km);
     const stones = [];
     for (let km = step; km < leg.km; km += step) {
       const s = leg.from + (km / leg.km) * (leg.to - leg.from);
-      const [x, z] = beside(s, MILESTONE_OFFSET);
-      stones.push({ leg: leg.index, km, s, x, z });
+      // a tight turn can bring the road round to where a stone would stand
+      const spot = [MILESTONE_OFFSET, -MILESTONE_OFFSET]
+        .map((off) => beside(s, off))
+        .find(([x, z]) => {
+          for (let d = -80; d <= 80; d++) {
+            const [rx, rz] = at(s + d);
+            if (Math.hypot(x - rx, z - rz) < 2.7) return false;
+          }
+          return true;
+        });
+      if (spot) stones.push({ leg: leg.index, km, s, x: spot[0], z: spot[1] });
     }
     return stones;
   });
 
+  const length = stopAt.at(-1);
+
+  /** The place on the road nearest a point on the map. Where the line runs
+   *  back over itself, whichever pass is closer to `near`. */
+  const nearest = ([u, v], near) => {
+    let best = { s: LOOK, cost: Infinity };
+    for (let s = LOOK; s <= length; s++) {
+      const [a, b] = chartAt(s);
+      const cost = Math.hypot((a - u) * ART_W, (b - v) * ART_H) + Math.abs(s - near) * 0.001;
+      if (cost < best.cost) best = { s, cost };
+    }
+    return best.s;
+  };
+
   return {
-    length: last,
+    scale,
+    length,
     min: -LEAD_IN,
-    max: last - LOOK,
+    max: length - LOOK,
     stops,
-    legs: list.map(({ index, key, km, from: a, to }) => ({ index, key, km, from: a, to })),
+    legs: list,
     milestones,
     at,
     heading,
+    gaze,
+    effort,
+    atEffort,
     beside,
     chartAt,
+    nearest,
   };
 }

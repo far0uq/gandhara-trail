@@ -4,15 +4,64 @@ import { ROADS } from "./fixtures.js";
 import { LOOK, milestoneStep } from "./path.js";
 
 for (const { route, road } of ROADS) {
-  test(`${route.label}: one stop per site, in order, sides alternating`, () => {
+  test(`${route.label}: one stop per site, in order`, () => {
     assert.deepEqual(road.stops.map((s) => s.id), route.sites.map((s) => s.id));
-    road.stops.forEach((s, i) => assert.equal(s.side, i % 2 ? 1 : -1));
     assert.equal(road.stops[0].s, LOOK);
   });
 
-  test(`${route.label}: never turns faster than MAX_TURN`, () => {
-    for (let s = road.min; s < road.max + 100; s++)
-      assert.ok(Math.abs(road.heading(s + 1) - road.heading(s)) <= 0.0201);
+  test(`${route.label}: every stop stands clear of the road it's seen from`, () => {
+    for (const stop of road.stops)
+      for (let s = stop.s - LOOK; s < stop.s + 12; s++) {
+        const [x, z] = road.at(s);
+        assert.ok(Math.hypot(stop.x - x, stop.z - z) > 9, stop.id);
+      }
+  });
+
+  // the road must be the map's own line, only bigger: same corners, same
+  // proportions, nothing invented
+  test(`${route.label}: the road has the map's exact shape`, () => {
+    const [ox, oz] = road.at(LOOK);
+    const origin = road.chartAt(LOOK);
+    for (let s = LOOK; s <= road.length; s += 2) {
+      const [x, z] = road.at(s);
+      const [u, v] = road.chartAt(s);
+      const mx = (u - origin[0]) * 977 * road.scale;
+      const mz = -(v - origin[1]) * 648 * road.scale;
+      const off = Math.hypot(x - ox - mx, z - oz - mz);
+      assert.ok(off < 20, `${off.toFixed(1)} units off at ${s}`);
+    }
+  });
+
+  test(`${route.label}: the view never whips round`, () => {
+    for (let s = road.min; s < road.max; s++)
+      assert.ok(Math.abs(road.gaze(s + 1) - road.gaze(s)) < 0.14);
+  });
+
+  test(`${route.label}: stops are far enough apart to leave one for the next`, () => {
+    road.legs.forEach((leg) => assert.ok(leg.to - leg.from >= 84, leg.key));
+  });
+
+  test(`${route.label}: effort rises all the way and inverts`, () => {
+    for (let s = road.min; s < road.max; s += 7) {
+      assert.ok(road.effort(s + 1) > road.effort(s));
+      assert.ok(Math.abs(road.atEffort(road.effort(s)) - s) < 0.01);
+    }
+  });
+
+  test(`${route.label}: no milestone stands on the road`, () => {
+    for (const stone of road.milestones)
+      for (let s = stone.s - 80; s < stone.s + 80; s++) {
+        const [x, z] = road.at(s);
+        assert.ok(Math.hypot(x - stone.x, z - stone.z) > 2.6, `${stone.km} km`);
+      }
+  });
+
+  test(`${route.label}: picking a point on the map lands on it`, () => {
+    for (let s = LOOK; s < road.length; s += 11) {
+      const point = road.chartAt(s);
+      const [u, v] = road.chartAt(road.nearest(point, s));
+      assert.ok(Math.hypot(u - point[0], v - point[1]) < 0.003);
+    }
   });
 
   test(`${route.label}: is continuous and unit speed`, () => {

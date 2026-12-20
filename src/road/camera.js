@@ -7,7 +7,6 @@ const EYE = 3;
 const CLIMB = 8.5;
 const CLIMB_BEFORE = 40;
 const CLIMB_AFTER = 34;
-const AIM_AHEAD = 24;
 // the least space kept between a drawing and the side of the screen, in px
 const EDGE = 14;
 /** How wide a stop's drawing stands, in road units. */
@@ -45,10 +44,9 @@ export function cameraAt(
   { w, h, altitude = 0, shift = 0, zoom = 1, drop = 0, bob = true },
 ) {
   const [x, z] = road.at(pos);
-  const [ax, az] = road.at(pos + AIM_AHEAD);
-  const dist = Math.hypot(ax - x, az - z) || 1;
-  const fx = (ax - x) / dist;
-  const fz = (az - z) / dist;
+  const yaw = road.gaze(pos);
+  const fx = Math.cos(yaw);
+  const fz = Math.sin(yaw);
   const up = lookout(road, pos);
   const phone = w < PHONE_W;
 
@@ -58,7 +56,7 @@ export function cameraAt(
     z,
     fx,
     fz,
-    yaw: Math.atan2(fz, fx),
+    yaw,
     h: EYE + up * CLIMB + altitude + (bob ? Math.sin(pos * 1.1) * 0.05 : 0),
     horizon: h * (0.45 - up * 0.17) + drop,
     focal: Math.min(h * 0.95, w * (phone ? 1.35 : 0.85)) * zoom,
@@ -94,4 +92,15 @@ export function besidePanel(road, index, { w, h, left }) {
   };
   const zoom = Math.min(1, (left * 0.92) / halted(1).width);
   return { zoom, shift: panelShift(halted(zoom).x, w, left) };
+}
+
+/**
+ * Where the tour holds a stop's drawing: the middle of the screen, moved and
+ * shrunk only as far as the narration above it and the controls below need.
+ */
+export function spotlight({ w, h, top, bottom, aspect }) {
+  const high = Math.min(h * 0.44, w * 0.84 * aspect, bottom - top);
+  const y = clamp((h - high) / 2, top, bottom - high);
+  const wide = high / aspect;
+  return { x: (w - wide) / 2, y, w: wide, h: high };
 }

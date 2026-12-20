@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROADS } from "./fixtures.js";
 import { LOOK } from "./path.js";
-import { STOP_W, besidePanel, cameraAt, lookout, panelShift, project, toView } from "./camera.js";
+import { STOP_W, besidePanel, cameraAt, lookout, panelShift, project, spotlight, toView } from "./camera.js";
 
 for (const { route, road } of ROADS) {
   test(`${route.label}: a halted traveller sees the stop in front, on its own side`, () => {
@@ -58,4 +58,23 @@ test("the whole drawing is in view at every stop, at any width", () => {
         const half = (STOP_W * cam.focal) / Z / 2;
         assert.ok(x - half >= 0 && x + half <= w, `${stop.id} at ${w}: ${x - half}`);
       });
+});
+
+test("the tour's drawing stands mid-screen, clear of the words and controls", () => {
+  for (const [w, h, top, bottom] of [
+    [1440, 900, 260, 780],
+    [1440, 900, 420, 780],
+    [820, 1180, 330, 1060],
+    [390, 844, 400, 740],
+    [1280, 620, 260, 520],
+  ])
+    for (const aspect of [0.5, 0.8, 1.3]) {
+      const box = spotlight({ w, h, top, bottom, aspect });
+      assert.ok(Math.abs(box.x + box.w / 2 - w / 2) < 0.01);
+      assert.ok(box.y >= top - 0.01 && box.y + box.h <= bottom + 0.01);
+      assert.ok(box.x >= 0 && box.h > 60);
+      assert.ok(Math.abs(box.h / box.w - aspect) < 0.01);
+    }
+  const roomy = spotlight({ w: 1440, h: 900, top: 240, bottom: 780, aspect: 0.8 });
+  assert.ok(Math.abs(roomy.y + roomy.h / 2 - 450) < 0.01, "dead centre when there's room");
 });

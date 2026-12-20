@@ -4,10 +4,11 @@ import GandharaLogo from "./GandharaLogo";
 import { ROUTES } from "../data/routes";
 import "./LoadingScreen.css";
 
-// the map's paper, and every site's drawing: they are what the road is made
-// of, so a route can open at full strength the moment it's picked
+// the map's paper and painted routes, and every site's drawing, so a route can
+// open at full strength the moment it's picked
 const CRITICAL_IMAGES = [
   "/Map_Background.png",
+  ...ROUTES.map((route) => `${route.art}/idle.png`),
   ...ROUTES.flatMap((route) => route.sites.map((site) => site.icon)),
 ];
 

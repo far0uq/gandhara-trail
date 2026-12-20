@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROADS } from "./fixtures.js";
 import { LOOK } from "./path.js";
-import { clampPos, ease, neighbourStop, tripMs, wheelToUnits } from "./travel.js";
+import { clampPos, ease, neighbourStop, nudged, planTrip, wheelToUnits } from "./travel.js";
 
 const { road } = ROADS[2];
 
@@ -23,10 +23,6 @@ test("flicking past the end clamps", () => {
   assert.equal(clampPos(road, -1e6), road.min);
 });
 
-test("trips to far stops stay short", () => {
-  assert.ok(tripMs(1200) <= 2400 && tripMs(90) >= 600);
-});
-
 test("neighbouring stops step one at a time and hold at the ends", () => {
   const halt = (i) => road.stops[i].s - LOOK;
   assert.equal(neighbourStop(road, halt(2), 1), 3);
@@ -34,4 +30,42 @@ test("neighbouring stops step one at a time and hold at the ends", () => {
   assert.equal(neighbourStop(road, halt(2) + 30, -1), 2);
   assert.equal(neighbourStop(road, road.min, -1), 0);
   assert.equal(neighbourStop(road, road.max, 1), road.stops.length - 1);
+});
+
+test("nearby stops are walked to, far or backward ones are cut to", () => {
+  for (const { road } of ROADS) {
+    const halts = road.stops.map((stop) => stop.s - LOOK);
+    assert.equal(planTrip(road, halts[0] - 45, halts[0]).cut, false);
+    assert.equal(planTrip(road, halts[0], halts.at(-1)).cut, true);
+    assert.equal(planTrip(road, halts.at(-1), halts[0]).cut, true);
+    assert.equal(planTrip(road, halts[1], halts[0]).cut, true);
+  }
+});
+
+test("no trip ever rushes or drags", () => {
+  for (const { road } of ROADS)
+    for (const a of road.stops)
+      for (const b of road.stops) {
+        const trip = planTrip(road, a.s - LOOK, b.s - LOOK);
+        assert.ok(trip.ms <= 5000, `${a.id} to ${b.id}: ${trip.ms}`);
+        if (!trip.cut) assert.ok((b.s - a.s) / (trip.ms / 1000) < 75);
+      }
+});
+
+test("a cut comes out on the road just short of its destination", () => {
+  for (const { road } of ROADS) {
+    const to = road.stops.at(-1).s - LOOK;
+    const trip = planTrip(road, 0, to);
+    assert.ok(trip.from < to && to - trip.from < 80);
+  }
+});
+
+test("scrolling moves by effort, so a tight turn takes more of it", () => {
+  for (const { road } of ROADS) {
+    const e = (s) => road.effort(s);
+    for (let s = 0; s < road.max - 20; s += 25)
+      assert.ok(Math.abs(e(nudged(road, s, 12)) - e(s) - 12) < 0.01);
+    assert.equal(nudged(road, road.max, 50), road.max);
+    assert.equal(nudged(road, road.min, -50), road.min);
+  }
 });

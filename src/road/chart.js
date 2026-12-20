@@ -1,15 +1,10 @@
-// Where everything sits on the pen-drawn map, at full size and in the corner.
+// Where everything sits on the painted map, at full size and in the corner.
+import { clampPos } from "./travel.js";
+import { LOOK } from "./path.js";
 
 // the route artwork's own pixel size, which pins and traces are fractions of
 const ART_W = 977;
 const ART_H = 648;
-
-/** The full map is laid out in one of these and scaled to the screen. */
-export const FRAMES = {
-  desktop: [1440, 900],
-  tablet: [820, 1180],
-  mobile: [390, 844],
-};
 
 const OFFSET_KEY = {
   desktop: "offset",
@@ -19,9 +14,9 @@ const OFFSET_KEY = {
 
 export const artPoint = ([u, v]) => [u * ART_W, v * ART_H];
 
-/** A route's place on the full map, as a scale and slide of its artwork. */
-export function framing(route, breakpoint) {
-  const [w, h] = FRAMES[breakpoint];
+/** Where a route's artwork lands on a map of this size, as a scale and slide.
+ *  The page itself places it with the same CSS transform, about the centre. */
+export function framing(route, breakpoint, w, h) {
   const [, dx, dy, zoom] = route[OFFSET_KEY[breakpoint]]
     .match(/translate\((-?[\d.]+)%,\s*(-?[\d.]+)%\)\s*scale\(([\d.]+)\)/)
     .map(Number);
@@ -30,12 +25,6 @@ export function framing(route, breakpoint) {
     tx: (w / 2) * (1 - zoom) + (dx / 100) * w,
     ty: (h / 2) * (1 - zoom) + (dy / 100) * h,
   };
-}
-
-export function mapPoint(route, pin, breakpoint) {
-  const { scale, tx, ty } = framing(route, breakpoint);
-  const [x, y] = artPoint(pin);
-  return [x * scale + tx, y * scale + ty];
 }
 
 /** A route's whole line, in artwork pixels. */
@@ -62,67 +51,25 @@ export function fitChart(points, w, h, pad) {
   };
 }
 
-/** A smooth SVG path through points. */
-export function sketchPath(points) {
-  const at = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
-  let d = `M${at(points[0])}`;
-  for (let i = 1; i < points.length - 1; i++) {
-    const [a, b] = [points[i], points[i + 1]];
-    d += `Q${at(a)} ${at([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])}`;
-  }
-  return `${d}L${at(points.at(-1))}`;
-}
-
-// clear space between a name and the line it belongs to
-const LINE_MARGIN = 8;
+// a click this near a stop's dot, in px, means the stop
+const DOT_REACH = 9;
 
 /**
- * Finds room for each stop's name around its dot, clear of the other names,
- * the dots and the route's own `line`. Returns each name's centre, as near
- * its dot as it can be.
+ * Where on the road a click on a fitted chart leads. `near` is the
+ * traveller's own place on the road, which settles it where the line runs
+ * back over itself.
  */
-export function placeNames(stops, [w, h], line = []) {
-  const settled = stops.map((s) => ({ x: s.x, y: s.y, w: 22, h: 16 }));
-  const trail = line.slice(1).flatMap((b, i) => {
-    const a = line[i];
-    const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4) || 1;
-    return Array.from({ length: steps + 1 }, (_, n) => [
-      a[0] + ((b[0] - a[0]) * n) / steps,
-      a[1] + ((b[1] - a[1]) * n) / steps,
-    ]);
-  });
-  const clash = (a, b) =>
-    Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
-  const onLine = (b) =>
-    trail.some(
-      ([x, y]) =>
-        Math.abs(x - b.x) < b.w / 2 + LINE_MARGIN &&
-        Math.abs(y - b.y) < b.h / 2 + LINE_MARGIN,
-    );
-
-  return stops.map((stop) => {
-    const spots = [];
-    const reach = stop.w / 2 + 22;
-    for (let dy = -110; dy <= 110; dy += 5)
-      for (const t of [0, -0.5, 0.5, -1, 1]) {
-        const dx = t * reach;
-        // the gap from the dot to the name's nearest edge; below reads best
-        const gap = Math.hypot(
-          Math.max(0, Math.abs(dx) - stop.w / 2),
-          Math.max(0, Math.abs(dy) - stop.h / 2),
-        );
-        spots.push({ dx, dy, cost: gap + Math.abs(t) * 6 + (dy < 0 ? 3 : 0) });
-      }
-    const boxes = spots
-      .sort((a, b) => a.cost - b.cost)
-      .map(({ dx, dy }) => ({ x: stop.x + dx, y: stop.y + dy, w: stop.w, h: stop.h }))
-      .filter(
-        (b) =>
-          b.x - b.w / 2 >= 4 && b.x + b.w / 2 <= w - 4 && b.y >= b.h && b.y <= h - b.h,
-      );
-    const free = boxes.filter((b) => !settled.some((s) => clash(b, s)));
-    const box = free.find((b) => !onLine(b)) ?? free[0] ?? boxes[0] ?? stop;
-    settled.push(box);
-    return { x: box.x, y: box.y };
-  });
+export function pickOnChart(road, { scale, tx, ty }, [x, y], near) {
+  const onChart = ([u, v]) => [u * ART_W * scale + tx, v * ART_H * scale + ty];
+  const gap = (s) => {
+    const [a, b] = onChart(road.chartAt(s));
+    return Math.hypot(a - x, b - y);
+  };
+  const stop = road.stops.reduce((a, b) => (gap(b.s) < gap(a.s) ? b : a));
+  if (gap(stop.s) < DOT_REACH) return stop.s - LOOK;
+  const point = [(x - tx) / scale / ART_W, (y - ty) / scale / ART_H];
+  let pos = road.nearest(point, near) - LOOK;
+  // walk on out of a hairpin rather than stop partway round it
+  while (pos < road.max && Math.abs(road.gaze(pos + 5) - road.gaze(pos - 5)) > 0.4) pos += 1;
+  return clampPos(road, pos);
 }

@@ -1,0 +1,273 @@
+/* above the road, so the artwork can travel between its two sizes over it */
+.route-map {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease);
+}
+
+.map-paths {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  transform-origin: 0 0;
+  transition: transform 0.9s cubic-bezier(0.6, 0, 0.25, 1);
+}
+
+.map-paths.is-hovering {
+  cursor: pointer;
+}
+
+.route-map.is-corner .map-paths {
+  pointer-events: none;
+}
+
+.map-path-group {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+.map-path {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+/* ---------- in the corner ---------- */
+
+/* a soft patch of bare paper, so the road never tangles with the map */
+.corner-patch {
+  position: absolute;
+  border-radius: 40px;
+  background: #fdf9e3;
+  box-shadow: 0 0 18px 16px #fdf9e3;
+  opacity: 0.88;
+  animation: corner-in 0.4s ease 0.5s backwards;
+}
+
+.corner {
+  position: absolute;
+  pointer-events: auto;
+  animation: corner-in 0.4s ease 0.7s backwards;
+}
+
+@keyframes corner-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* anywhere on the little map goes to that place on the road */
+.corner-chart {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.corner-expand {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 8px 4px;
+  font-family: "Reenie Beanie", cursive;
+  font-size: 26px;
+  line-height: 1;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.corner-expand:hover {
+  text-decoration-thickness: 3px;
+}
+
+.corner-stop {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  translate: -50% -50%;
+}
+
+.corner-stop span {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 50%;
+  border-radius: 8px;
+  background: #fdf9e3;
+  color: var(--ink);
+  font-family: "Reenie Beanie", cursive;
+  font-size: 27px;
+  line-height: 1;
+  opacity: 0;
+  padding: 3px 8px;
+  pointer-events: none;
+  translate: -50% 0;
+  transition: opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.corner-stop.is-start span {
+  left: 0;
+  translate: 0 0;
+}
+
+.corner-stop.is-end span {
+  right: 0;
+  left: auto;
+  translate: 0 0;
+}
+
+.corner-stop:hover,
+.corner-stop:focus-visible {
+  z-index: 1;
+}
+
+.corner-stop:hover span,
+.corner-stop:focus-visible span {
+  opacity: 1;
+}
+
+.corner-expand:focus-visible,
+.corner-stop:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 1px;
+}
+
+/* small screens only */
+.corner-step {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  display: none;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  translate: 0 -50%;
+}
+
+.corner-step.is-next {
+  right: auto;
+  left: 100%;
+}
+
+.corner-step svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2.4;
+}
+
+/* where you are: a ring of paper round a dot of ink */
+.corner-marker {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #fdf9e3;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+  pointer-events: none;
+}
+
+/* a strip across the top: back, the map, on, and the way out */
+.is-strip .corner-expand {
+  top: 50%;
+  bottom: auto;
+  left: calc(100% + 50px);
+  padding: 12px 4px;
+  font-size: 25px;
+  translate: 0 -50%;
+  white-space: nowrap;
+}
+
+.is-strip .corner-stop {
+  pointer-events: none;
+}
+
+.is-strip .corner-step {
+  display: grid;
+}
+
+/* ---------- intro (driven by LoadingScreen via App) ---------- */
+
+/* how far the soft-edged reveal has swept across a route. Registered so the
+   mask can animate it - an unregistered custom property only snaps. */
+@property --route-reveal {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 115%;
+}
+
+@keyframes route-draw {
+  from {
+    --route-reveal: -15%;
+  }
+  to {
+    --route-reveal: 115%;
+  }
+}
+
+.map-view.is-intro-hold .map-path-group,
+.map-view.is-intro-reveal .map-path-group {
+  --route-reveal: -15%;
+  -webkit-mask-image: linear-gradient(
+    100deg,
+    #000 calc(var(--route-reveal) - 14%),
+    transparent var(--route-reveal)
+  );
+  mask-image: linear-gradient(
+    100deg,
+    #000 calc(var(--route-reveal) - 14%),
+    transparent var(--route-reveal)
+  );
+}
+
+/* each route sweeps in from the left, one after another, while the logo and
+   title travel up into the header */
+.map-view.is-intro-reveal .map-path-group {
+  animation: route-draw 1.1s cubic-bezier(0.55, 0, 0.25, 1)
+    calc(0.1s + var(--intro-order, 0) * 0.22s) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-paths {
+    transition-duration: 0.01s;
+  }
+
+  .corner-patch,
+  .corner {
+    animation-delay: 0s;
+  }
+
+  .map-view.is-intro-reveal .map-path-group {
+    animation: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

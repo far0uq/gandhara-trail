@@ -46,7 +46,8 @@ function OverlayPanel({ panelRef, isExiting, label, onClose, children }) {
           <path d="M5 5.6C9 9.4 14.6 14.4 19 19M18.8 4.8C14.4 9.6 9.8 14 5.2 19.2" />
         </svg>
       </button>
-      <div className="overlay-inner">{children}</div>
+      {/* focusable, so the arrow keys can scroll it */}
+      <div className="overlay-inner" tabIndex={0}>{children}</div>
     </aside>
   );
 }

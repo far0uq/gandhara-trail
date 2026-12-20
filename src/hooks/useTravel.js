@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef } from "react";
 import { LOOK } from "../road/path";
 import {
+  CLEAR_MS,
+  CLOSE_MS,
   clampPos,
   ease,
   neighbourStop,
-  tripMs,
+  nudged,
+  planTrip,
   wheelToUnits,
 } from "../road/travel";
 
@@ -27,40 +30,54 @@ export default function useTravel({ road, stageRef, locked }) {
   const pos = useRef(road.min);
   const target = useRef(road.min);
   const trip = useRef(null);
+  // how far the paper has closed over the view, while cutting a journey short
+  const veil = useRef(0);
   const dragged = useRef(false);
 
   const controls = useMemo(() => {
+    /** Sets off; returns how long until arrival, in ms. */
     const travelTo = (to) => {
       const end = clampPos(road, to);
       target.current = end;
       if (prefersStill()) {
         trip.current = null;
         pos.current = end;
-        return;
+        return 0;
       }
-      trip.current = {
-        from: pos.current,
-        to: end,
-        elapsed: 0,
-        ms: tripMs(end - pos.current),
-      };
+      trip.current = { ...planTrip(road, pos.current, end), elapsed: 0 };
+      return trip.current.ms;
     };
-    const nudge = (units) => {
+    const nudge = (effort) => {
       trip.current = null;
-      target.current = clampPos(road, target.current + units);
+      target.current = nudged(road, target.current, effort);
     };
     /** Moves one frame on; called by the view's own loop. */
     const step = (dt) => {
       const t = trip.current;
+      if (t?.cut) {
+        veil.current = Math.min(1, veil.current + (dt * 1000) / CLOSE_MS);
+        if (veil.current === 1) {
+          pos.current = t.from;
+          t.cut = false;
+        }
+        return pos.current;
+      }
+      veil.current = Math.max(0, veil.current - (dt * 1000) / CLEAR_MS);
       if (t) {
         t.elapsed += dt * 1000;
-        const k = Math.min(1, t.elapsed / t.ms);
-        pos.current = t.from + (t.to - t.from) * (k * k * (3 - 2 * k));
-        if (k >= 1) trip.current = null;
+        const k = Math.min(1, t.elapsed / t.walkMs);
+        const [a, b] = [road.effort(t.from), road.effort(t.to)];
+        pos.current = road.atEffort(a + (b - a) * (k * k * (3 - 2 * k)));
+        if (k >= 1) {
+          pos.current = t.to;
+          trip.current = null;
+        }
+      } else if (prefersStill()) {
+        pos.current = target.current;
       } else {
-        pos.current = prefersStill()
-          ? target.current
-          : ease(pos.current, target.current, dt);
+        pos.current = road.atEffort(
+          ease(road.effort(pos.current), road.effort(target.current), dt),
+        );
       }
       return pos.current;
     };
@@ -72,12 +89,14 @@ export default function useTravel({ road, stageRef, locked }) {
       trip.current = null;
       target.current = pos.current;
     };
-    return { pos, dragged, travelTo, goToStop, stepTo, nudge, step, stopTrip };
+    return { pos, veil, dragged, travelTo, goToStop, stepTo, nudge, step, stopTrip };
   }, [road]);
 
   useEffect(() => {
     const stage = stageRef.current;
     if (locked || !stage) return undefined;
+    // scrolling works over the corner map and the tickets link too
+    const page = stage.parentElement;
 
     const onWheel = (e) => {
       if (e.ctrlKey) return; // pinch zoom
@@ -115,8 +134,8 @@ export default function useTravel({ road, stageRef, locked }) {
       const actions = {
         ArrowUp: () => controls.nudge(KEY_STEP),
         ArrowDown: () => controls.nudge(-KEY_STEP),
-        PageUp: () => controls.nudge(KEY_STEP * 5),
-        PageDown: () => controls.nudge(-KEY_STEP * 5),
+        PageDown: () => controls.nudge(KEY_STEP * 5),
+        PageUp: () => controls.nudge(-KEY_STEP * 5),
         ArrowRight: () => controls.stepTo(1),
         ArrowLeft: () => controls.stepTo(-1),
         Home: () => controls.travelTo(road.min),
@@ -128,14 +147,14 @@ export default function useTravel({ road, stageRef, locked }) {
       action();
     };
 
-    stage.addEventListener("wheel", onWheel, { passive: false });
+    page.addEventListener("wheel", onWheel, { passive: false });
     stage.addEventListener("pointerdown", onDown);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
     window.addEventListener("keydown", onKey);
     return () => {
-      stage.removeEventListener("wheel", onWheel);
+      page.removeEventListener("wheel", onWheel);
       stage.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);

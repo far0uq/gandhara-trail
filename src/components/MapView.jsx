@@ -2,13 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import GandharaLogo from "./GandharaLogo";
-import SketchMap from "./SketchMap";
+import RouteMap from "./RouteMap";
 import RoadView from "./RoadView";
 import CinematicMode from "./CinematicMode";
 import OverlayPanel from "./OverlayPanel";
 import SiteOverlay from "./SiteOverlay";
 import PathOverlay from "./PathOverlay";
 import useExitTransition from "../hooks/useExitTransition";
+import useMediaQuery from "../hooks/useMediaQuery";
 import { ROUTES } from "../data/routes";
 import SITES from "../data/sites.json";
 import SEGMENTS from "../data/segments.json";
@@ -41,33 +42,18 @@ const CTA_HREF = "https://kparchaeology.gkp.pk/";
 // three tiers so each route's map position/scale can be tuned per device
 // class: desktop (default), tablet (768-1024px, matches the app's existing
 // mobile CSS breakpoint), and phone (<768px)
-function getBreakpoint() {
-  if (typeof window === "undefined") return "desktop";
-  if (window.matchMedia("(max-width: 767px)").matches) return "mobile";
-  if (window.matchMedia("(max-width: 1024px)").matches) return "tablet";
-  return "desktop";
-}
-
 function useBreakpoint() {
-  const [breakpoint, setBreakpoint] = useState(getBreakpoint);
-
-  useEffect(() => {
-    const mqlPhone = window.matchMedia("(max-width: 767px)");
-    const mqlTablet = window.matchMedia("(max-width: 1024px)");
-    const onChange = () => setBreakpoint(getBreakpoint());
-    mqlPhone.addEventListener("change", onChange);
-    mqlTablet.addEventListener("change", onChange);
-    return () => {
-      mqlPhone.removeEventListener("change", onChange);
-      mqlTablet.removeEventListener("change", onChange);
-    };
-  }, []);
-
-  return breakpoint;
+  const phone = useMediaQuery("(max-width: 767px)");
+  const tablet = useMediaQuery("(max-width: 1024px)");
+  return phone ? "mobile" : tablet ? "tablet" : "desktop";
 }
 
-// how long the road stays mounted while it lifts away - must cover the line's
-// move back to the full map in SketchMap.css
+// screens too small for the corner map carry it as a strip along the top:
+// phones, either way up. Must match the query in MapView.css
+const STRIP = "(max-width: 767px), (max-height: 500px)";
+
+// how long the road stays mounted while it lifts away - must cover the map's
+// move back to full size in RouteMap.css
 const ROAD_EXIT_MS = 900;
 
 // must match the overlay-slide-out animation in Overlay.css
@@ -93,8 +79,17 @@ function MapView({ intro = "done" }) {
   const mapRef = useRef(null);
   const overlayRef = useRef(null);
   const breakpoint = useBreakpoint();
+  const strip = useMediaQuery(STRIP);
 
   const [hoveredRoute, setHoveredRoute] = useState(null);
+  const [pressedRoute, setPressedRoute] = useState(null);
+
+  // released anywhere, so a route never gets stuck pressed
+  useEffect(() => {
+    const onUp = () => setPressedRoute(null);
+    window.addEventListener("mouseup", onUp);
+    return () => window.removeEventListener("mouseup", onUp);
+  }, []);
 
   // the route being travelled. The road outlives it by one animation, so it
   // can lift away instead of vanishing
@@ -136,10 +131,18 @@ function MapView({ intro = "done" }) {
   const exitCinematic = useCallback(() => setCinematic(null), []);
 
   // each passage travels to the stop it describes; the opening one waits
-  // where the road begins
-  const handleCinematicBeat = (siteIndex) => {
-    if (siteIndex == null) roadRef.current?.travelToStart();
-    else roadRef.current?.travelTo(siteIndex);
+  // where the road begins. Returns how long the way there takes
+  const handleCinematicBeat = (siteIndex) =>
+    (siteIndex == null
+      ? roadRef.current?.travelToStart()
+      : roadRef.current?.travelTo(siteIndex)) ?? 0;
+
+  // what the tour is telling: which stop, and where its words end on screen
+  const [told, setTold] = useState(null);
+
+  const travelFromMap = (go) => {
+    setOverlay(null);
+    go(roadRef.current);
   };
 
   const openRoute = (label) => {
@@ -309,6 +312,7 @@ function MapView({ intro = "done" }) {
           locked={!!cinematic}
           leaving={roadLeaving}
           drop={cinematic ? CINEMATIC_DROP : 0}
+          tour={cinematic ? told : null}
           panel={
             overlay && panelLeft != null
               ? {
@@ -324,18 +328,21 @@ function MapView({ intro = "done" }) {
         />
       )}
 
-      <SketchMap
+      <RouteMap
         ref={mapRef}
         routes={ROUTES}
         breakpoint={breakpoint}
+        strip={strip}
         activeRoute={focusedRoute}
         hoveredRoute={hoveredRoute}
-        intro={intro}
+        pressedRoute={pressedRoute}
         inert={!!cinematic || intro !== "done"}
         onHoverRoute={setHoveredRoute}
+        onPressRoute={setPressedRoute}
         onPickRoute={openRoute}
-        onPickStop={(i) => roadRef.current?.travelTo(i)}
-        onStep={(dir) => roadRef.current?.step(dir)}
+        onPickStop={(i) => travelFromMap((road) => road?.travelTo(i))}
+        onPickPoint={(pos) => travelFromMap((road) => road?.travelToPoint(pos))}
+        onStep={(dir) => travelFromMap((road) => road?.step(dir))}
         onExpand={closeRoute}
       />
 
@@ -353,6 +360,7 @@ function MapView({ intro = "done" }) {
             style={{ borderColor: route.color }}
             onMouseEnter={() => setHoveredRoute(route.label)}
             onMouseLeave={() => setHoveredRoute(null)}
+            onMouseDown={() => setPressedRoute(route.label)}
             onFocus={() => setHoveredRoute(route.label)}
             onBlur={() => setHoveredRoute(null)}
             onClick={() => openRoute(route.label)}
@@ -409,6 +417,7 @@ function MapView({ intro = "done" }) {
           route={cinematicRoute}
           isExiting={cinematicExiting}
           onBeat={handleCinematicBeat}
+          onTell={setTold}
           onExit={exitCinematic}
         />
       )}

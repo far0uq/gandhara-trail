@@ -4,6 +4,8 @@ export const ROUTES = [
     label: "Route#01",
     ink: "#352600",
     color: "#FFCF21",
+    // the painted line and the clips that play when it is pointed at
+    art: "/paths/route-01",
     offset: "translate(18%,15%) scale(0.60)",
     offsetTablet: "translate(12%, 20%) scale(0.70)",
     offsetMobile: "translate(6%, 45%) scale(1)",
@@ -48,6 +50,8 @@ export const ROUTES = [
     label: "Route#02",
     ink: "#350C00",
     color: "#FF7D37",
+    // the painted line and the clips that play when it is pointed at
+    art: "/paths/route-02",
     offset: "translate(-20%, 0%) scale(0.60)",
     offsetTablet: "translate(-14%, 6%) scale(0.70)",
     offsetMobile: "translate(-8%, 30%) scale(1)",
@@ -96,6 +100,8 @@ export const ROUTES = [
     label: "Route#03",
     ink: "#350000",
     color: "#FF3E37",
+    // the painted line and the clips that play when it is pointed at
+    art: "/paths/route-03",
     offset: "translate(18%, -20%) scale(0.60)",
     offsetTablet: "translate(12%,-13%) scale(0.70)",
     offsetMobile: "translate(6%, 12%) scale(1)",

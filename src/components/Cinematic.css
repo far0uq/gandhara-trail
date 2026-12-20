@@ -16,7 +16,42 @@
 }
 
 .map-view.is-cinematic::after {
+  opacity: 0.65;
+}
+
+/* a second helping of the same glow, only while a site is being told. The
+   fade and the breathing live on separate elements so neither ever snaps */
+.cinematic-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  pointer-events: none;
+}
+
+.cinematic.is-at-site .cinematic-glow {
   opacity: 1;
+}
+
+.cinematic-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cinematic-glow, transparent);
+  animation: cinematic-glow 4.6s ease-in-out infinite alternate;
+}
+
+@keyframes cinematic-glow {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+.cinematic.is-paused .cinematic-glow {
+  filter: grayscale(1);
 }
 
 /* border-width animates, so the frame thickens and thins with the glow */
@@ -51,7 +86,7 @@
 .map-view.is-cinematic .map-legend,
 .map-view.is-cinematic .map-cta,
 .map-view.is-cinematic .route-hints,
-.map-view.is-cinematic .sketch {
+.map-view.is-cinematic .route-map {
   opacity: 0;
   pointer-events: none;
 }
@@ -198,6 +233,16 @@
 
 .cinematic-caption.is-out .cinematic-text {
   animation: none;
+}
+
+/* laid out but unseen until the road gets there */
+.cinematic-caption.is-waiting,
+.cinematic-caption.is-waiting .cinematic-text {
+  animation: none;
+}
+
+.cinematic-caption.is-waiting {
+  visibility: hidden;
 }
 
 .cinematic-kicker {
@@ -646,7 +691,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cinematic-sand::before,
-  .cinematic-sand::after {
+  .cinematic-sand::after,
+  .cinematic-glow::after {
     animation: none;
   }
 

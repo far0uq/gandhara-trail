@@ -1,15 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROADS } from "./fixtures.js";
+import { LOOK } from "./path.js";
 import { buildScenery } from "./scenery.js";
 
 const tall = (t) => ["tree", "poplar", "house"].includes(t.type);
-const signedOffset = (road, t) => {
-  const [x, z] = road.at(t.s);
-  const h = road.heading(t.s);
-  return (t.x - x) * Math.sin(h) - (t.z - z) * Math.cos(h);
-};
-
 ROADS.forEach(({ route, road }, routeIndex) => {
   const things = buildScenery(road, routeIndex);
 
@@ -21,12 +16,29 @@ ROADS.forEach(({ route, road }, routeIndex) => {
       }
   });
 
+  test(`${route.label}: nothing at all grows through the road`, () => {
+    for (const t of things.filter((t) => t.type !== "river"))
+      for (let s = road.min; s < road.max + 100; s += 1) {
+        const [x, z] = road.at(s);
+        assert.ok(Math.hypot(t.x - x, t.z - z) >= 2, t.type);
+      }
+  });
+
   test(`${route.label}: nothing tall blocks the view of a stop`, () => {
     for (const stop of road.stops)
-      for (const t of things.filter(tall)) {
-        const ahead = t.s > stop.s - 42 && t.s < stop.s + 12;
-        const off = signedOffset(road, t);
-        assert.ok(!(ahead && Math.sign(off) === stop.side && Math.abs(off) < 34));
+      for (const back of [0, 15, 30]) {
+        const eye = road.at(stop.s - LOOK - back);
+        const [dx, dz] = [stop.x - eye[0], stop.z - eye[1]];
+        const far = Math.hypot(dx, dz);
+        for (const t of things.filter(tall)) {
+          const [tx, tz] = [t.x - eye[0], t.z - eye[1]];
+          const along = (tx * dx + tz * dz) / far;
+          const across = Math.abs(tx * dz - tz * dx) / far;
+          assert.ok(
+            along < 0 || along > far || across > 9 * (along / far),
+            `${t.type} in front of ${stop.id}`,
+          );
+        }
       }
   });
 

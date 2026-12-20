@@ -2,8 +2,8 @@
 
 Three routes through the Gandharan sites of Khyber Pakhtunkhwa and Taxila, drawn by hand and travelled along the road.
 
-- **The map** is home: three pen-drawn routes. Pick one and you drop down onto its road, while the map shrinks into the corner.
-- **The road** runs through every stop in order. Scroll, drag or use the arrow keys to travel. Milestones carry real distances; stops go from pencil to ink as you arrive, and open their details when clicked.
+- **The map** is home: three painted routes. Pick one and you drop down onto its road, while the map shrinks into the corner. Click anywhere on the corner map to go there; "full map" or Esc brings you back.
+- **The road** is the map's own line, scaled up, and runs through every stop in order. Scroll, drag or use the arrow keys to travel. Milestones carry real distances; stops go from pencil to ink as you arrive, and open their details when clicked.
 - **X** starts the route's cinematic tour. **Esc** steps back.
 
 ## Running it
@@ -27,6 +27,6 @@ npm run distances  # refresh distances from OpenRouteService (needs a key in .en
 | `src/road/drawRoad.js` | Draws the road, hills, scenery and stops |
 | `src/road/chart.js` | Lays out the map |
 | `src/components/RoadView.jsx` | The road on screen, with its buttons |
-| `src/components/SketchMap.jsx` | The map, full size and in the corner |
+| `src/components/RouteMap.jsx` | The map, full size and in the corner |
 
 The design and plan behind it are in `docs/superpowers/`.
