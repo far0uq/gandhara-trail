@@ -13,8 +13,8 @@ import { ARROW_BACK, ARROW_ON } from "./arrows";
 import "./RouteMap.css";
 
 /**
- * The corner's box: bottom left, or a strip across the top of small screens.
- * On a tour it keeps to the bottom right, beside the tour's controls.
+ * The corner's box: bottom left, on a tour too, or a strip across the top of
+ * small screens. There a tour moves it bottom right, beside its controls.
  */
 function cornerBox(strip, touring, w, h) {
   if (strip && touring) {
@@ -27,7 +27,7 @@ function cornerBox(strip, touring, w, h) {
     return { x: (w - width) / 2 - 44, y: 4, w: width, h: 72, pad: 11 };
   }
   const size = { w: 240, h: 150, pad: 16 };
-  return { x: touring ? w - size.w - 26 : 26, y: h - size.h - 22, ...size };
+  return { x: 26, y: h - size.h - 22, ...size };
 }
 
 /** The CSS for where a route goes; its artwork starts out as wide as the page. */
@@ -195,8 +195,8 @@ function RouteMap({
 
       {active && (
         <div
-          // a tour's corner is another one, so it fades in there afresh
-          key={touring ? "tour" : "corner"}
+          // a tour moves the strip, so it fades in there afresh
+          key={strip && touring ? "tour" : "corner"}
           className="corner"
           style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
         >

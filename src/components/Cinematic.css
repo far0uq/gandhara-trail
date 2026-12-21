@@ -332,6 +332,13 @@
   pointer-events: none;
 }
 
+/* above the map, which keeps the corner; small screens have it elsewhere */
+@media (min-width: 768px) and (min-height: 501px) {
+  .cinematic-paused-label {
+    bottom: 188px;
+  }
+}
+
 .cinematic-paused-label:not(:empty) {
   animation: cinematic-caption-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
