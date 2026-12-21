@@ -3,9 +3,14 @@
   position: absolute;
   z-index: 4;
   right: 30px;
-  bottom: 22px;
+  /* above the zoom switch */
+  bottom: 74px;
   visibility: hidden;
   pointer-events: none;
+  /* zoomed in, the map runs under it: a patch of paper, airbrushed at the edge */
+  border-radius: 40px;
+  background: var(--haze, transparent);
+  box-shadow: 0 0 18px 16px var(--haze, transparent);
   transition: visibility 0s 0.35s;
 }
 

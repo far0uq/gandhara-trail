@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ROUTES } from "../data/routes.js";
 import { chartPoints, framing, spread } from "./chart.js";
 import { LEGS } from "./fixtures.js";
-import { LINE, joinRoutes, trace } from "./links.js";
+import { LINE, joinRoutes, junctionPixels, revealed, trace } from "./links.js";
 
 const PAGES = [
   ["desktop", 1280, 720],
@@ -23,7 +23,8 @@ for (const page of PAGES) {
   const lines = ROUTES.map((route) =>
     trace(chartPoints(route, LEGS).map(([x, y]) => [x + route.place[shape][0], y + route.place[shape][1]])),
   );
-  const { links, roads } = joinRoutes(ROUTES, LEGS, ...page);
+  const joins = joinRoutes(ROUTES, LEGS, ...page);
+  const { links, roads } = joins;
 
   test(`${name}: the layout agrees with where the artwork is put`, () => {
     ROUTES.forEach((route) => {
@@ -82,5 +83,38 @@ for (const page of PAGES) {
         for (const q of lines[b]) assert.ok(apart(p, q) > LINE * 1.4, `${a} and ${b}`);
     for (const [x, y] of lines.flat().map(onPage))
       assert.ok(x > 12 && x < page[1] - 12 && y > 85 && y < page[2] - 187, `${x},${y}`);
+  });
+}
+
+// the junction is costly to paint, so these check it on two pages
+for (const page of [PAGES[1], PAGES[5]]) {
+  const name = page.join(" ");
+  const joins = joinRoutes(ROUTES, LEGS, ...page);
+  const { data, when, wide, x0, y0 } = junctionPixels(joins);
+  const at = (x, y) => (y - y0) * wide + (x - x0);
+  const alpha = (x, y) => data[at(x, y) * 4 + 3];
+
+  test(`${name}: the junction grows in as itself, with no other picture to swap to`, () => {
+    for (let n = 0; n < when.length; n++) {
+      if (!data[n * 4 + 3]) continue;
+      assert.ok(when[n] >= 0 && when[n] <= 1, `${when[n]}`);
+      // all there once grown, and none of it before
+      assert.equal(revealed(when[n], 1), 1);
+    }
+    assert.equal(revealed(0.3, 0), 0);
+    // each strand reaches out from its route before it gets near the others
+    for (const { line } of joins.links) {
+      const out = at(...line[30].map(Math.round));
+      const near = at(...line[line.length - 12].map(Math.round));
+      assert.ok(data[out * 4 + 3] && data[near * 4 + 3]);
+      assert.ok(when[out] < when[near], `${when[out]} ${when[near]}`);
+    }
+  });
+
+  test(`${name}: where the three meet is solid grey, not see-through`, () => {
+    const meet = joins.links[0].line.at(-1).map(Math.round);
+    assert.ok(alpha(...meet) > 0.95 * 255, `${alpha(...meet)}`);
+    // while each route's own colour still shows as it sets out
+    for (const { line } of joins.links) assert.ok(alpha(...line[30].map(Math.round)) > 200);
   });
 }

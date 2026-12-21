@@ -7,7 +7,8 @@ import "./LoadingScreen.css";
 // the map's paper and painted routes, and every site's drawing, so a route can
 // open at full strength the moment it's picked
 const CRITICAL_IMAGES = [
-  "/Map_Background.png",
+  "/Map_Paper.png",
+  "/map-drawings.png",
   ...ROUTES.map((route) => `${route.art}/idle.png`),
   ...ROUTES.flatMap((route) => route.sites.map((site) => site.icon)),
 ];

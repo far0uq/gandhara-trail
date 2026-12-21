@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { LOOK } from "../road/path";
 import {
+  arrive,
   clampPos,
   ease,
+  land,
   neighbourStop,
   nudged,
   planTrip,
@@ -90,7 +92,7 @@ export default function useTravel({ road, stageRef, locked }) {
       veil.current = Math.max(0, veil.current - (dt * 1000) / clearMs.current);
       if (t) {
         const k = Math.min(1, t.elapsed / t.walkMs);
-        const eased = t.slowing ? 1 - (1 - k) ** 2 : k * k * (3 - 2 * k);
+        const eased = t.slowing ? land(k) : arrive(k);
         pos.current = between(t.from, t.to, eased);
         if (k === 1) trip.current = null;
       } else if (prefersStill()) {

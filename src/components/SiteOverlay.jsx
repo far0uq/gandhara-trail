@@ -48,6 +48,10 @@ function SiteOverlay({ site }) {
                   src={src}
                   alt={site.name}
                   draggable="false"
+                  // decoded off to the side, so the panel's slide never waits
+                  // on it; the ones further along only once they're wanted
+                  decoding="async"
+                  loading={i === 0 ? "eager" : "lazy"}
                   onError={() => markBroken(i)}
                 />
               ),

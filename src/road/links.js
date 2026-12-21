@@ -22,8 +22,12 @@ const TURN = 34;
 const DASH = 20;
 const GAP = 19;
 
-const GREY = "128,120,108";
+// a warm, brownish grey, in keeping with the paper and the ink
+const GREY = "150,108,68";
 const GREY_SHOWS = 0.26;
+// where the three meet it's solid: the grey as it looks on the paper
+const PAPER = [253, 250, 224];
+const SOLID_GREY = GREY.split(",").map((g, k) => PAPER[k] * (1 - GREY_SHOWS) + g * GREY_SHOWS);
 // how far a route's colour runs on into a grey road, and how much of a short one
 const RUN_OUT = 150;
 const RUN_SHARE = 0.5;
@@ -141,6 +145,17 @@ export function joinRoutes(routes, legs, breakpoint, w, h) {
   };
 }
 
+/** Which of a line's points is nearest a place. */
+const nearestOn = (line, x, y) => {
+  let least = Infinity;
+  let at = 0;
+  for (let i = 0; i < line.length; i += 2) {
+    const d = (line[i][0] - x) ** 2 + (line[i][1] - y) ** 2;
+    if (d < least) [least, at] = [d, i];
+  }
+  return { at, far: Math.sqrt(least) };
+};
+
 /** How far a point is from a line: less than nothing on its left-hand side. */
 const reachOf = (line, x, y) => {
   let least = Infinity;
@@ -163,12 +178,20 @@ const merge = (a, b, round) => {
 /** How far along its strand a route's colour goes. */
 const runOf = (line) => Math.min(RUN_OUT, line.length * 0.8);
 
+// how soft the front of the junction is as it grows, in shares of the way
+const FRONT = 0.16;
+
+/** How much of a pixel the strands have reached `when` shows, `grown` of the
+ *  way in: none at the start, and all of it at the end. */
+export const revealed = (when, grown) =>
+  grown >= 1 ? 1 : Math.max(0, Math.min(1, (grown * (1 + FRONT) - when) / FRONT));
+
 /**
- * A picture of the whole junction, as one piece of road with rounded corners.
- * Each route's colour thins out along its strand, as it does on the roads off
- * the page, so where they meet is grey. Painted once; then it's only uncovered.
+ * The whole junction, as one piece of road with rounded corners: its RGBA
+ * pixels, and `when` each is reached as the strands grow in, 0 to 1. Each
+ * route's colour thins out along its strand to a solid grey where they meet.
  */
-export function paintJoins({ links, joined }) {
+export function junctionPixels({ links, joined }) {
   const [one, two, three] = links.map(({ line }) => line);
   const through = [...two, ...one.toReversed()];
   const all = [...through, ...three];
@@ -177,9 +200,9 @@ export function paintJoins({ links, joined }) {
   const y0 = Math.floor(Math.min(...all.map(([, y]) => y)) - room);
   const wide = Math.ceil(Math.max(...all.map(([x]) => x)) + room) - x0;
   const high = Math.ceil(Math.max(...all.map(([, y]) => y)) + room) - y0;
-  const picture = new ImageData(wide, high);
+  const data = new Uint8ClampedArray(wide * high * 4);
+  const when = new Float32Array(wide * high);
   const inks = links.map(({ color }) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)));
-  const grey = GREY.split(",").map(Number);
   const runs = links.map(({ line }) => runOf(line));
   // corners only round off on the side of each road that the strand is on
   const inward = (line) => Math.sign(reachOf(line, ...three[three.length >> 1]));
@@ -201,33 +224,43 @@ export function paintJoins({ links, joined }) {
     // how much of each route's paint has got this far, and the grey for the rest
     const far = [apart(one[0], [x, y]), apart(two[0], [x, y]), Math.abs(toJoined)];
     const paints = far.map((d, i) => smoothstep(runs[i], PAST, d));
-    const bare = paints.reduce((left, paint) => left * (1 - paint), 1) * GREY_SHOWS;
+    const bare = paints.reduce((left, paint) => left * (1 - paint), 1);
     const sum = paints.reduce((a, b) => a + b, bare);
     for (let k = 0; k < 3; k++)
-      picture.data[n * 4 + k] =
-        inks.reduce((v, ink, i) => v + ink[k] * paints[i], grey[k] * bare) / sum;
-    picture.data[n * 4 + 3] = shows * Math.min(1, sum) * 255;
+      data[n * 4 + k] = inks.reduce((v, ink, i) => v + ink[k] * paints[i], SOLID_GREY[k] * bare) / sum;
+    data[n * 4 + 3] = shows * 255;
+    // reached as the strand nearest it gets there
+    const nearest = links
+      .map(({ line }) => ({ line, ...nearestOn(line, x, y) }))
+      .reduce((a, b) => (b.far < a.far ? b : a));
+    when[n] = nearest.at / (nearest.line.length - 1);
   }
-  const sheet = () => Object.assign(document.createElement("canvas"), { width: wide, height: high });
-  const whole = sheet();
-  whole.getContext("2d").putImageData(picture, 0, 0);
-  return { whole, uncovered: sheet(), x0, y0 };
+  return { data, when, wide, high, x0, y0 };
 }
 
-/** As much of the junction as the strands have grown over. The corners between
- *  them come in softly as they meet. */
-function uncover({ whole, uncovered, x0, y0 }, links, counts, grown) {
-  const ctx = uncovered.getContext("2d");
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalCompositeOperation = "source-over";
-  ctx.clearRect(0, 0, uncovered.width, uncovered.height);
-  ctx.fillStyle = `rgba(0,0,0,${smoothstep(0.86, 1, grown)})`;
-  ctx.fillRect(0, 0, uncovered.width, uncovered.height);
-  ctx.translate(-x0, -y0);
-  links.forEach(({ line, seed }, i) => fill(ctx, outline(line, counts[i], seed), "#000"));
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalCompositeOperation = "source-in";
-  ctx.drawImage(whole, 0, 0);
+/** The junction, painted once; then it's only uncovered. */
+export function paintJoins(joins) {
+  const pixels = junctionPixels(joins);
+  const { data, wide, high } = pixels;
+  const sheet = () => Object.assign(document.createElement("canvas"), { width: wide, height: high });
+  const whole = sheet();
+  whole.getContext("2d").putImageData(new ImageData(data, wide, high), 0, 0);
+  return { ...pixels, whole, uncovered: sheet(), frame: new ImageData(wide, high) };
+}
+
+/** As much of the finished junction as the strands have grown over: the same
+ *  picture all the way, only more of it. */
+function uncover({ data, when, uncovered, frame }, grown) {
+  const out = frame.data;
+  for (let n = 0; n < when.length; n++) {
+    const a = data[n * 4 + 3];
+    if (!a) continue;
+    out[n * 4] = data[n * 4];
+    out[n * 4 + 1] = data[n * 4 + 1];
+    out[n * 4 + 2] = data[n * 4 + 2];
+    out[n * 4 + 3] = a * revealed(when[n], grown);
+  }
+  uncovered.getContext("2d").putImageData(frame, 0, 0);
   return uncovered;
 }
 
@@ -315,7 +348,7 @@ export function drawJoins(ctx, { links, roads }, junction, grown) {
   const [one, two, three] = links.map(({ line }) => line);
   const counts = links.map(({ line }) => Math.max(2, Math.round(line.length * grown)));
   const picture =
-    grown === 1 ? junction.whole : uncover(junction, links, counts, grown);
+    grown === 1 ? junction.whole : uncover(junction, grown);
   ctx.drawImage(picture, junction.x0, junction.y0);
 
   const through = [...two, ...one.toReversed().slice(1)];
@@ -324,5 +357,6 @@ export function drawJoins(ctx, { links, roads }, junction, grown) {
     const first = i > two.length;
     return shadeOf(first ? through.length - i : i, runOf(first ? one : two));
   });
-  dashes(ctx, three, PAST, three.length - PAST, (i) => i < counts[2], (i) => shadeOf(i, runOf(three)));
+  dashes(ctx, three, PAST, three.length - PAST, (i) => i < counts[2],
+    (i) => shadeOf(i, runOf(three)));
 }

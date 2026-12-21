@@ -17,7 +17,7 @@
   /* #root still carries text-align: center from the Vite scaffold, which
      only shows up once a label wraps onto a second line */
   text-align: left;
-  background: #fdfae0 url("/Map_Background.png") top center / 100% auto
+  background: #fdfae0 url("/Map_Paper.png") top center / 100% auto
     no-repeat;
 }
 
@@ -449,4 +449,50 @@
 .map-view.is-intro-reveal .map-legend,
 .map-view.is-intro-reveal .map-cta {
   transition: opacity 0.5s ease 0.75s;
+}
+
+/* zoomed in, the map runs under the chrome: each piece gets a soft patch of
+   paper behind it, airbrushed at the edges, so it still reads */
+.map-view {
+  --haze: rgb(253 250 224 / 0);
+}
+
+.map-view.is-zoomed-in {
+  --haze: rgb(253 250 224 / 0.92);
+}
+
+.map-view .map-header,
+.map-view .map-legend,
+.map-view .compass {
+  border-radius: 28px;
+  background-color: var(--haze);
+  box-shadow: 0 0 22px 18px var(--haze);
+}
+
+.map-view .map-header,
+.map-view .map-legend {
+  transition:
+    opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease),
+    background-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.map-view .compass {
+  border-radius: 50%;
+  transition:
+    opacity 0.5s ease 0.55s,
+    background-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+/* the switch is already on its own paper: it just gets the airbrushed edge */
+.map-view .zoom-toggle {
+  box-shadow: 0 0 22px 14px var(--haze);
+  transition:
+    opacity 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.map-view.is-zoomed-in .map-header {
+  width: max-content;
 }

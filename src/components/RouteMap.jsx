@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import LEGS from "../data/legs.json";
-import { ART_W, artPoint, chartPoints, fitChart, framing, pickOnChart } from "../road/chart";
+import { ART_W, artPoint, chartPoints, dotsOnPage, fitChart, framing, pickOnChart } from "../road/chart";
 import { LOOK } from "../road/path";
 import { roadFor } from "../road/roads";
 import useRouteClips from "../hooks/useRouteClips";
 import useRouteHitTest from "../hooks/useRouteHitTest";
-import { nearestStop } from "../road/travel";
+import { arrivedAt, nearestStop } from "../road/travel";
+import useMapZoom, { BACKED_FROM, NAMES_FROM, PINS_FROM } from "../hooks/useMapZoom";
+import SEGMENTS from "../data/segments.json";
+import { siteNote } from "../road/notes";
+import Meadow from "./Meadow";
 import RouteLinks from "./RouteLinks";
 import RoutePath from "./RoutePath";
 import RouteStops from "./RouteStops";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
+import "./RouteStops.css";
 import "./RouteMap.css";
 
 /**
@@ -29,6 +34,11 @@ function cornerBox(strip, touring, w, h) {
   const size = { w: 240, h: 150, pad: 16 };
   return { x: 26, y: h - size.h - 22, ...size };
 }
+
+// how near a dot the pointer must be to name it, in px, and the zooms the
+// switch goes straight to
+const DOT_REACH = 16;
+const ZOOMS = [1, 1.5, 2];
 
 /** The CSS for where a route goes; its artwork starts out as wide as the page. */
 const placed = ({ scale, tx, ty }, w) =>
@@ -61,6 +71,7 @@ function RouteMap({
   onPickPoint,
   onStep,
   onExpand,
+  onZoomed,
 }) {
   const boxRef = useRef(null);
   const markerRef = useRef(null);
@@ -69,6 +80,8 @@ function RouteMap({
   // the site the traveller is nearest, and the one being pointed at
   const [current, setCurrent] = useState(0);
   const [pointed, setPointed] = useState(null);
+  // the sites the traveller has been to, whose dots stop calling
+  const [visited, setVisited] = useState(() => new Set());
   const [size, setSize] = useState(() => ({
     w: window.innerWidth,
     h: window.innerHeight,
@@ -90,10 +103,23 @@ function RouteMap({
   if (activeRoute && !drawn) setDrawn(true);
   const phase = drawn ? "done" : intro === "hold" ? "hold" : "draw";
 
+  const zoomRef = useRef(null);
+  const edgesRef = useRef([]);
+  const [named, setNamed] = useState(null);
   const clips = useRouteClips();
   const routeAt = useRouteHitTest(images);
 
   const { w, h } = size;
+  const dots = useMemo(
+    () =>
+      routes.flatMap((route) =>
+        dotsOnPage(route, breakpoint, w, h).map((dot, i) => ({
+          ...dot, route, index: i, name: route.sites[i].name,
+        })),
+      ),
+    [routes, breakpoint, w, h],
+  );
+
   const active = routes.find((route) => route.label === activeRoute) ?? null;
   const box = cornerBox(strip, touring, w, h);
   const chart = useMemo(
@@ -115,15 +141,19 @@ function RouteMap({
     () => ({
       /** Moves the marker; called every frame, so it skips React. */
       setPosition(pos) {
+        const was = travelled.current;
         travelled.current = pos;
         if (!active || !markerRef.current) return;
         const road = roadFor(active);
         setCurrent(nearestStop(road, pos)); // only re-renders when it changes
+        const at = arrivedAt(road, pos, was);
+        const id = at == null ? null : active.sites[at].id;
+        if (id && !visited.has(id)) setVisited((seen) => new Set(seen).add(id));
         const [x, y] = artPoint(road.chartAt(pos + LOOK));
         markerRef.current.style.transform = `translate(${x * chart.scale + chart.tx}px, ${y * chart.scale + chart.ty}px)`;
       },
     }),
-    [active, chart],
+    [active, chart, visited],
   );
 
   const pickPoint = (e) => {
@@ -132,6 +162,32 @@ function RouteMap({
     onPickPoint(
       pickOnChart(roadFor(active), chart, click, travelled.current + LOOK),
     );
+  };
+
+  const zoom = useMapZoom({ boxRef, zoomRef, edgesRef, size, enabled: !active });
+  // how far in, as the page needs to know it: 0 whole, 1 chrome on paper,
+  // 2 the hovered route's sites pinned where they are
+  const stage = zoom.level >= PINS_FROM - 0.01 ? 2 : zoom.level >= BACKED_FROM - 0.01 ? 1 : 0;
+  useEffect(() => onZoomed?.(stage), [stage, onZoomed]);
+  const pinned = !active && stage === 2 ? routes.find((r) => r.label === hoveredRoute) : null;
+  const pins = [
+    ...(pinned ? dots.filter((d) => d.route === pinned) : []),
+    ...(named && named.route !== pinned ? [named] : []),
+  ];
+  // nothing's named while the view is on the move
+  if (named && (zoom.moving || active)) setNamed(null);
+
+  // from close enough in, pointing at a dot names the site
+  const dotAt = (e) => {
+    const { z, x: px, y: py } = zoom.view();
+    if (z < NAMES_FROM - 0.01) return null;
+    const rect = boxRef.current.getBoundingClientRect();
+    const [x, y] = [e.clientX - rect.left, e.clientY - rect.top];
+    const near = (d) => Math.hypot(px + d.x * z - x, py + d.y * z - y);
+    const dot = dots.reduce((a, b) => (near(b) < near(a) ? b : a));
+    return near(dot) < DOT_REACH * Math.min(1, z / 2) + 6
+      ? { ...dot, left: px + dot.x * z, top: py + dot.y * z }
+      : null;
   };
 
   return (
@@ -151,16 +207,59 @@ function RouteMap({
 
       {/* the legend's buttons open the same routes from the keyboard */}
       <div
-        className={`map-paths${!active && hoveredRoute ? " is-hovering" : ""}`}
+        ref={zoomRef}
+        className={`map-zoom${zoom.level > 1 ? " is-zoomed" : ""}`}
+      >
+      <div
+        className={`map-paths${!active && (hoveredRoute || named) ? " is-hovering" : ""}`}
         style={{ transform }}
-        onMouseMove={(e) => onHoverRoute(routeAt(e.clientX, e.clientY))}
-        onMouseLeave={() => onHoverRoute(null)}
+        onPointerDown={zoom.handlers.onPointerDown}
+        onPointerMove={(e) => {
+          if (zoom.handlers.onPointerMove(e)) {
+            setNamed(null);
+            onPressRoute(null);
+          }
+        }}
+        onPointerUp={zoom.handlers.onPointerUp}
+        onPointerCancel={zoom.handlers.onPointerCancel}
+        onLostPointerCapture={zoom.handlers.onPointerCancel}
+        onMouseMove={(e) => {
+          if (zoom.dragged()) return;
+          onHoverRoute(routeAt(e.clientX, e.clientY));
+          if (!active) setNamed(dotAt(e));
+        }}
+        onMouseLeave={() => {
+          onHoverRoute(null);
+          setNamed(null);
+        }}
         onMouseDown={(e) => onPressRoute(routeAt(e.clientX, e.clientY))}
         onClick={(e) => {
+          if (zoom.dragged()) return;
+          // a named dot opens its route at that site
+          const dot = dotAt(e);
+          if (dot) return onPickRoute(dot.route.label, dot.index);
           const label = routeAt(e.clientX, e.clientY);
           if (label) onPickRoute(label);
         }}
       >
+        <Meadow routes={routes} breakpoint={breakpoint} w={w} h={h} ready={phase === "done"} />
+        {/* each unvisited site's dot calls out, until it's been gone to */}
+        <div className="map-sonar" aria-hidden="true">
+          {dots.map((dot) => (
+            <span
+              key={dot.id}
+              className={`sonar${visited.has(dot.id) ? " is-quiet" : ""}`}
+              style={{
+                left: dot.x - dot.w / 2,
+                top: dot.y - dot.h / 2,
+                width: dot.w,
+                height: dot.h,
+                "--tint": dot.route.color,
+                "--ping": `${dot.index * 0.22}s`,
+              }}
+            />
+          ))}
+        </div>
         <RouteLinks
           routes={routes}
           breakpoint={breakpoint}
@@ -190,6 +289,65 @@ function RouteMap({
               videoSrcs={clips[route.label] ?? {}}
             />
           </div>
+        ))}
+        {/* close in, a site's own block from the list, pinned above its dot: all
+            the paper goes down first, then the names, then every disc, so where sites
+            crowd one's paper never fogs another's name or number */}
+        <div className="map-pins" aria-hidden="true">
+          {["is-patch", "is-words"].flatMap((layer) =>
+            pins.map((dot, i) => (
+              <div
+                key={`${layer}-${dot.id}`}
+                className={`map-pin ${layer}`}
+                style={{ left: dot.x, top: dot.y, "--order": i }}
+              >
+                <span className="map-pin-text stops-text">
+                  <span className="stops-name">{dot.name}</span>
+                  <span className="stops-note">
+                    {siteNote(dot.route.sites, dot.index, SEGMENTS)}
+                  </span>
+                </span>
+              </div>
+            )),
+          )}
+          {pins.map((dot, i) => (
+            <div
+              key={dot.id}
+              className="map-pin"
+              style={{ left: dot.x, top: dot.y, "--route": dot.route.color, "--order": i }}
+            >
+              <span className="map-pin-stem" />
+              <span className="stops-dot">{dot.index + 1}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      </div>
+
+      {/* pushed past an edge, that side of the frame warms and gives */}
+      {["left", "right", "top", "bottom"].map((side, i) => (
+        <div
+          key={side}
+          ref={(el) => {
+            edgesRef.current[i] = el;
+          }}
+          className={`map-edge is-${side}`}
+          aria-hidden="true"
+        />
+      ))}
+
+      {/* closer in on the full map; once in, it's dragged about */}
+      <div className="zoom-toggle" role="group" aria-label="Zoom">
+        {ZOOMS.map((z) => (
+          <button
+            key={z}
+            type="button"
+            aria-pressed={Math.abs(zoom.level - z) < 0.01}
+            className={Math.abs(zoom.level - z) < 0.01 ? "is-on" : undefined}
+            onClick={() => zoom.zoomTo(z)}
+          >
+            {z}×
+          </button>
         ))}
       </div>
 

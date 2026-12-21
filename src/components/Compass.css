@@ -1,0 +1,48 @@
+/* which way is north, top right of the full map */
+.compass {
+  position: absolute;
+  z-index: 4;
+  top: 36px;
+  right: 40px;
+  width: 92px;
+  overflow: visible;
+  color: var(--ink);
+  pointer-events: none;
+  transition: opacity 0.5s ease 0.55s;
+}
+
+.compass text {
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.map-view.is-route-focused .compass {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.map-view.is-intro-hold .compass {
+  opacity: 0;
+  transition: none;
+}
+
+.map-view.is-intro-reveal .compass {
+  transition: opacity 0.5s ease 0.75s;
+}
+
+@media (max-width: 1024px) {
+  .compass {
+    top: 22px;
+    right: 22px;
+    width: 80px;
+  }
+}
+
+@media (max-width: 767px) {
+  .compass {
+    top: 54px;
+    right: 14px;
+    width: 64px;
+  }
+}

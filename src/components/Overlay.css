@@ -65,9 +65,13 @@
   width: 10px;
 }
 
+/* hidden until it's scrolled, so it doesn't sit beside the reading */
 .overlay-inner::-webkit-scrollbar-track {
   /* starts below the close button */
   margin: 60px 0 12px;
+}
+
+.overlay-inner.is-scrolling::-webkit-scrollbar-track {
   background: linear-gradient(
       color-mix(in srgb, var(--ink) 28%, transparent),
       color-mix(in srgb, var(--ink) 28%, transparent)
@@ -79,8 +83,12 @@
   min-height: 48px;
   border: 2px solid transparent;
   border-radius: 7px 5px 8px 4px / 14px 22px 12px 20px;
-  background: var(--ink);
+  background: transparent;
   background-clip: padding-box;
+}
+
+.overlay-inner.is-scrolling::-webkit-scrollbar-thumb {
+  background-color: var(--ink);
 }
 
 .overlay-inner::-webkit-scrollbar-thumb:hover {
@@ -91,6 +99,10 @@
 @supports not selector(::-webkit-scrollbar) {
   .overlay-inner {
     scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .overlay-inner.is-scrolling {
     scrollbar-color: var(--ink) color-mix(in srgb, var(--ink) 14%, transparent);
   }
 }
@@ -119,15 +131,16 @@
 .overlay-close {
   position: absolute;
   z-index: 2;
-  top: 14px;
-  right: 14px;
+  top: 16px;
+  right: 26px;
   display: grid;
   width: 44px;
   height: 44px;
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: #fdf9e3;
+  /* no fill of its own, so it never lies over the scrollbar beside it */
+  background: none;
   color: var(--ink);
   cursor: pointer;
   padding: 0;

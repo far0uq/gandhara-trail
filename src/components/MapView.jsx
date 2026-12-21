@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
+import Compass from "./Compass";
 import GandharaLogo from "./GandharaLogo";
 import RouteMap from "./RouteMap";
 import SitePreview from "./SitePreview";
@@ -98,6 +99,11 @@ function MapView({ intro = "done" }) {
   // the route being travelled. The road outlives it by one animation, so it
   // can lift away instead of vanishing
   const [focusedRoute, setFocusedRoute] = useState(null);
+  // the stop a route opens at: its first, unless a dot was picked on the map
+  const [startStop, setStartStop] = useState(0);
+  // how far into the full map: 0 whole; 1 (1.3x on) the chrome gets paper behind
+  // it; 2 (2x on) a hovered route's sites are pinned on the map, not listed
+  const [zoomStage, setZoomStage] = useState(0);
   const [shownRoute, roadLeaving] = useExitTransition(focusedRoute, ROAD_EXIT_MS);
   const focusRoute = ROUTES.find((r) => r.label === shownRoute);
   const focus = focusRoute && { route: focusRoute };
@@ -151,7 +157,8 @@ function MapView({ intro = "done" }) {
     go(roadRef.current);
   };
 
-  const openRoute = (label) => {
+  const openRoute = (label, stop = 0) => {
+    setStartStop(stop);
     setHoveredRoute(null);
     setFocusedRoute(label);
   };
@@ -296,7 +303,7 @@ function MapView({ intro = "done" }) {
         cinematic ? " is-cinematic" : ""
       }${cinematicExiting ? " is-cinematic-exiting" : ""}${
         roadLeaving ? " is-returning" : ""
-      }${
+      }${zoomStage > 0 ? " is-zoomed-in" : ""}${
         intro !== "done" ? ` is-intro-${intro}` : ""
       }`}
       style={{
@@ -316,6 +323,7 @@ function MapView({ intro = "done" }) {
           key={focusRoute.label}
           ref={roadRef}
           route={focusRoute}
+          startStop={startStop}
           locked={!!cinematic}
           leaving={roadLeaving}
           drop={cinematic ? CINEMATIC_DROP : 0}
@@ -354,7 +362,10 @@ function MapView({ intro = "done" }) {
         onPickPoint={(pos) => travelFromMap((road) => road?.travelToPoint(pos, QUICK))}
         onStep={(dir) => travelFromMap((road) => road?.step(dir, QUICK))}
         onExpand={closeRoute}
+        onZoomed={setZoomStage}
       />
+
+      <Compass />
 
       <header className="map-header">
         {/* on a route, the logo is the way home */}
@@ -398,7 +409,7 @@ function MapView({ intro = "done" }) {
 
       <SitePreview
         routes={ROUTES}
-        shown={!focusedRoute && breakpoint === "desktop" ? hoveredRoute : null}
+        shown={!focusedRoute && breakpoint === "desktop" && zoomStage < 2 ? hoveredRoute : null}
       />
 
       <a

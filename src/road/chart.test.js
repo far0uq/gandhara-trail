@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROUTES } from "../data/routes.js";
 import { LEGS, ROADS } from "./fixtures.js";
-import { artPoint, chartPoints, fitChart, framing, pickOnChart } from "./chart.js";
+import { ART_H, ART_W, DOT, artPoint, chartPoints, dotsOnPage, fitChart, framing, pickOnChart } from "./chart.js";
 import { LOOK } from "./path.js";
 
 const apply = (f, [x, y]) => [x * f.scale + f.tx, y * f.scale + f.ty];
@@ -60,3 +60,22 @@ for (const { route, road } of ROADS) {
     }
   });
 }
+
+test("the dots on the full map sit on each route's painted pins", () => {
+  assert.ok(DOT[0] > DOT[1] * 1.5, "wider than tall");
+  for (const route of ROUTES) {
+    const frame = framing(route, "desktop", 1440, 900);
+    const dots = dotsOnPage(route, "desktop", 1440, 900);
+    assert.equal(dots.length, route.sites.length);
+    dots.forEach((dot, i) => {
+      const [u, v] = route.sites[i].pin;
+      assert.equal(dot.id, route.sites[i].id);
+      assert.ok(Math.abs(dot.x - (u * ART_W * frame.scale + frame.tx)) < 1e-9);
+      assert.ok(Math.abs(dot.y - (v * ART_H * frame.scale + frame.ty)) < 1e-9);
+      assert.ok(dot.x > 0 && dot.x < 1440 && dot.y > 0 && dot.y < 900, dot.id);
+      // as big as the painted dot, a level oval, at this size
+      assert.ok(Math.abs(dot.w - DOT[0] * frame.scale) < 1e-9);
+      assert.ok(Math.abs(dot.h - DOT[1] * frame.scale) < 1e-9);
+    });
+  }
+});

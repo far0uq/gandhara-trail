@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROADS } from "./fixtures.js";
 import { LOOK } from "./path.js";
-import { clampPos, ease, nearestStop, neighbourStop, nudged, planTrip, tripOnMap, wheelToUnits } from "./travel.js";
+import { arrive, arrivedAt, clampPos, ease, land, nearestStop, neighbourStop, nudged, planTrip, tripOnMap, wheelToUnits } from "./travel.js";
 
 const { road } = ROADS[2];
 
@@ -77,7 +77,7 @@ test("trips picked on the map are quick, however far", () => {
         const from = a.s - LOOK;
         const to = b.s - LOOK;
         const quick = planTrip(road, from, to, { quick: true });
-        assert.ok(quick.ms <= 1300, `${a.id} to ${b.id}: ${quick.ms}`);
+        assert.ok(quick.ms <= 1500, `${a.id} to ${b.id}: ${quick.ms}`);
         assert.ok(quick.ms < planTrip(road, from, to).ms);
       }
 });
@@ -130,4 +130,62 @@ test("the map follows a journey all the way, with no leap where the view fades",
         last = now;
       }
     }
+});
+
+// speed and how fast it's changing, just short of the end
+const endOf = (f) => {
+  const d = 1e-3;
+  const v = (f(1) - f(1 - d)) / d;
+  const a = (f(1) - 2 * f(1 - d) + f(1 - 2 * d)) / d ** 2;
+  return { v, a };
+};
+
+test("a trip comes in to land: no speed and no braking left at the end", () => {
+  for (const f of [arrive, land]) {
+    assert.equal(f(0), 0);
+    assert.equal(f(1), 1);
+    for (let k = 0; k < 1; k += 0.01) assert.ok(f(k + 0.01) >= f(k));
+    const { v, a } = endOf(f);
+    assert.ok(Math.abs(v) < 0.01, `speed ${v}`);
+    assert.ok(Math.abs(a) < 0.1, `braking ${a}`);
+  }
+  // setting off from a standstill, too
+  assert.ok(arrive(0.01) < 0.002);
+});
+
+test("the last stretch is long and gentle", () => {
+  // the final 30% of the time covers under a tenth of the way
+  for (const f of [arrive, land]) assert.ok(1 - f(0.7) < 0.1, `${1 - f(0.7)}`);
+});
+
+test("a picked trip takes its time over the landing", () => {
+  for (const { road } of ROADS) {
+    const halts = road.stops.map((stop) => stop.s - LOOK);
+    const far = planTrip(road, halts[0], halts.at(-1), { quick: true });
+    assert.ok(far.walkMs >= 1000, `${far.walkMs}`);
+    const near = planTrip(road, halts[0] - 30, halts[0], { quick: true });
+    assert.ok(near.walkMs >= 550, `${near.walkMs}`);
+  }
+});
+
+test("a stop counts as visited only once the traveller is there", () => {
+  for (const { road } of ROADS)
+    road.stops.forEach((stop, i) => {
+      const halt = stop.s - LOOK;
+      assert.equal(arrivedAt(road, halt, halt), i);
+      assert.equal(arrivedAt(road, halt - 0.5, halt - 0.5), i);
+      assert.equal(arrivedAt(road, halt - 12, halt - 12), null);
+      // going by on the way somewhere else isn't a visit
+      assert.equal(arrivedAt(road, halt, halt - 1.5), null);
+    });
+});
+
+test("opening a route walks in from where the road appears, slowly enough to see", () => {
+  for (const { road } of ROADS) {
+    const halt = road.stops[0].s - LOOK;
+    const trip = planTrip(road, road.min, halt, { opening: true });
+    assert.equal(trip.cut, false);
+    assert.equal(trip.from, road.min);
+    assert.ok(trip.walkMs >= 2200 && trip.walkMs <= 3200, `${trip.walkMs}`);
+  }
 });

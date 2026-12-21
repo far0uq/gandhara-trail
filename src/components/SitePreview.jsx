@@ -1,6 +1,7 @@
 import SEGMENTS from "../data/segments.json";
 import "./RouteStops.css";
 import "./SitePreview.css";
+import { siteNote } from "../road/notes";
 
 /**
  * On the full map, the sites of the route being pointed at. Every route's list
@@ -18,8 +19,6 @@ function SitePreview({ routes, shown }) {
       >
         <ol className="stops-list">
           {route.sites.map((site, i) => {
-            const before = route.sites[i - 1];
-            const km = before && Math.round(SEGMENTS[`${before.id}--${site.id}`].distanceKm);
             const ends = i === route.sites.length - 1 || (i + 1) % rows === 0;
             return (
               <li key={site.id} className={ends ? "is-end" : undefined} style={{ "--order": i }}>
@@ -29,7 +28,7 @@ function SitePreview({ routes, shown }) {
                     <span className={`stops-name${site.name.length > 19 ? " is-long" : ""}`}>
                       {site.name}
                     </span>
-                    <span className="stops-note">{before ? `${km || "<1"} km on` : "the start"}</span>
+                    <span className="stops-note">{siteNote(route.sites, i, SEGMENTS)}</span>
                   </span>
                 </span>
               </li>

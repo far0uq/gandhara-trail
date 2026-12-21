@@ -10,10 +10,10 @@ export const ART_H = 648;
 // what point in artwork pixels, how big, and how far down the page. On tall
 // screens the road from Route 2 to Route 1 turns back on itself at `corner`
 const WIDE = {
-  shape: "wide", middle: [865, 226], zoom: 0.6, down: 0.44,
+  shape: "wide", middle: [865, 226], zoom: 0.54, down: 0.44,
 };
 const TALL = {
-  shape: "tall", middle: [710, 270], zoom: 0.85, down: 0.47,
+  shape: "tall", middle: [710, 270], zoom: 0.765, down: 0.47,
   corner: [874, 356],
 };
 const LAYOUT = { desktop: WIDE, tablet: TALL, mobile: TALL };
@@ -38,6 +38,18 @@ export function framing(route, breakpoint, w, h) {
   const { shape, scale, left, top } = spread(breakpoint, w, h);
   const [x, y] = route.place[shape];
   return { scale, tx: (x - left) * scale, ty: (y - top) * scale };
+}
+
+/** How big the painted dots are, in artwork pixels: level ovals, as if on the ground. */
+export const DOT = [21.5, 12];
+
+/** Where each of a route's dots is on the full map, and its size, in page pixels. */
+export function dotsOnPage(route, breakpoint, w, h) {
+  const { scale, tx, ty } = framing(route, breakpoint, w, h);
+  return route.sites.map(({ id, pin }) => {
+    const [x, y] = artPoint(pin);
+    return { id, x: x * scale + tx, y: y * scale + ty, w: DOT[0] * scale, h: DOT[1] * scale };
+  });
 }
 
 /** A route's whole line, in artwork pixels. */

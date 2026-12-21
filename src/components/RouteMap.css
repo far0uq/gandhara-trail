@@ -57,6 +57,331 @@
   transition-duration: 0.2s;
 }
 
+/* ---------- zoomed in on the full map ---------- */
+
+/* everything on the map, closer in and dragged about; sized as the page.
+   useMapZoom moves it, frame by frame */
+.map-zoom {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* a cross of arrows, lying flat on the ground as the drawings do */
+.map-zoom.is-zoomed .map-paths {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%23fdf9e3' stroke-width='4.6' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3Cpath stroke='%233b1a08' stroke-width='1.8' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3C/g%3E%3C/svg%3E") 16 16, move;
+  touch-action: none;
+}
+
+.map-zoom.is-zoomed .map-paths.is-hovering {
+  cursor: pointer;
+}
+
+.map-zoom.is-zoomed .map-paths:active {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%23fdf9e3' stroke-width='4.6' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3Cpath stroke='%233b1a08' stroke-width='1.8' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3C/g%3E%3C/svg%3E") 16 16, move;
+}
+
+/* pushed past an edge: that side of the frame warms to brown once, slowly,
+   and fades again */
+.map-edge {
+  position: absolute;
+  z-index: 6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.map-edge.is-left,
+.map-edge.is-right {
+  top: 0;
+  bottom: 0;
+  width: 18px;
+}
+
+.map-edge.is-top,
+.map-edge.is-bottom {
+  right: 0;
+  left: 0;
+  height: 18px;
+}
+
+.map-edge.is-left {
+  left: 0;
+  background: linear-gradient(to right, #9c6a3c, transparent);
+}
+
+.map-edge.is-right {
+  right: 0;
+  background: linear-gradient(to left, #9c6a3c, transparent);
+}
+
+.map-edge.is-top {
+  top: 0;
+  background: linear-gradient(to bottom, #9c6a3c, transparent);
+}
+
+.map-edge.is-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, #9c6a3c, transparent);
+}
+
+.map-edge.is-hit {
+  animation: edge-warm 1.6s ease-in-out;
+}
+
+@keyframes edge-warm {
+  35% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* close in, a site's block from the route's list, pinned above its dot like
+   a marker: the numbered disc rides a short stem up off the road, ringed in
+   paper so it stands clear of whatever's under it, and the name runs off to
+   its right on a patch of paper. It rides the zoom but keeps its size on
+   screen. */
+.map-pins {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  --lift: 30px;
+}
+
+.map-pin {
+  position: absolute;
+  width: 0;
+  height: 0;
+  color: var(--ink);
+  transform: scale(calc(1 / var(--z, 1)));
+  transform-origin: 0 0;
+}
+
+.map-pin-stem {
+  position: absolute;
+  left: -1.25px;
+  top: calc(var(--lift) * -1);
+  width: 2.5px;
+  height: var(--lift);
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px rgb(253 250 224 / 0.9);
+  transform-origin: bottom;
+  animation: pin-stem-in 0.2s ease both;
+  animation-delay: calc(var(--order) * 0.04s);
+}
+
+.map-pin .stops-dot {
+  position: absolute;
+  box-shadow: 0 0 0 2px #fdf9e3, 0 2px 6px 2px rgb(58 30 10 / 0.25);
+  translate: -50% calc(-50% - var(--lift));
+  animation: pin-in 0.22s ease both;
+  animation-delay: calc(var(--order) * 0.04s + 0.05s);
+}
+
+.map-pin-text {
+  position: absolute;
+  left: 20px;
+  top: calc(var(--lift) * -1);
+  display: block;
+  padding: 0 4px;
+  border-radius: 14px;
+  white-space: nowrap;
+  translate: 0 -50%;
+  animation: pin-in 0.22s ease both;
+  animation-delay: calc(var(--order) * 0.04s + 0.08s);
+}
+
+/* the names are drawn twice: once as paper alone, under all of them */
+.map-pin.is-patch .map-pin-text {
+  color: transparent;
+  background: rgb(253 250 224 / 0.92);
+  box-shadow: 0 0 12px 8px rgb(253 250 224 / 0.92);
+}
+
+@keyframes pin-stem-in {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes pin-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.zoom-toggle {
+  position: absolute;
+  z-index: 4;
+  right: 30px;
+  bottom: 24px;
+  display: flex;
+  padding: 3px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fdf9e3;
+  pointer-events: auto;
+  transition: opacity 0.4s ease;
+}
+
+.zoom-toggle button {
+  min-width: 44px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.zoom-toggle button:hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.zoom-toggle button.is-on {
+  background: var(--ink);
+  color: #fdf9e3;
+}
+
+.zoom-toggle button:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 2px;
+}
+
+.route-map.is-corner .zoom-toggle,
+.route-map.is-hold .zoom-toggle,
+.route-map.is-draw .zoom-toggle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 1024px) {
+  .zoom-toggle {
+    right: 20px;
+    bottom: 150px;
+  }
+}
+
+@media (max-width: 767px) {
+  .zoom-toggle {
+    right: 14px;
+    bottom: 142px;
+  }
+
+  .zoom-toggle button {
+    min-width: 38px;
+    height: 28px;
+    font-size: 12px;
+  }
+}
+
+/* ---------- the drawings on the ground ---------- */
+
+/* in the artwork's own pixels; under the roads, and only on the full map */
+.map-meadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  animation: meadow-in 0.8s ease both;
+  transition: opacity 0.4s ease;
+}
+
+@keyframes meadow-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.route-map.is-corner .map-meadow {
+  opacity: 0;
+  transition-duration: 0.2s;
+}
+
+.map-drawing {
+  position: absolute;
+  background-image: url("/map-drawings.png");
+  background-repeat: no-repeat;
+}
+
+/* ---------- the dots calling out, like sonar ---------- */
+
+/* above the routes, and only once they've all drawn in */
+.map-sonar {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 0.6s ease 0.3s;
+}
+
+.route-map.is-corner .map-sonar,
+.route-map.is-hold .map-sonar,
+.route-map.is-draw .map-sonar {
+  opacity: 0;
+  transition-delay: 0s;
+  transition-duration: 0.25s;
+}
+
+/* the size and shape of the painted dot, a level oval, in its route's colour */
+.sonar {
+  position: absolute;
+  transition: opacity 0.8s ease;
+}
+
+/* two rings, half a beat apart, so one is always on its way out */
+.sonar::before,
+.sonar::after {
+  position: absolute;
+  inset: 0;
+  /* the route's colour, a shade darker so it still shows over its own road */
+  border: 1.5px solid color-mix(in srgb, var(--tint, var(--ink)) 62%, var(--ink));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tint, var(--ink)) 14%, transparent);
+  content: "";
+  opacity: 0;
+  animation: sonar 2.8s cubic-bezier(0.25, 0.6, 0.3, 1) var(--ping, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.sonar::after {
+  animation-delay: calc(var(--ping, 0s) + 1.4s);
+}
+
+@keyframes sonar {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  14% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.4);
+  }
+}
+
+/* been there: it goes quiet */
+.sonar.is-quiet {
+  opacity: 0;
+}
+
+.sonar.is-quiet::before,
+.sonar.is-quiet::after {
+  animation-play-state: paused;
+}
+
 /* ---------- in the corner ---------- */
 
 /* a soft patch of bare paper, so the road never tangles with the map */
@@ -284,6 +609,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .map-edge.is-hit {
+    animation: none;
+  }
+
+  .map-sonar {
+    display: none;
+  }
+
   .map-paths {
     transition-duration: 0.01s;
   }

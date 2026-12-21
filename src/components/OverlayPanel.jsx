@@ -1,4 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+// how long the scrollbar stays after the last scroll
+const SCROLLBAR_MS = 900;
 import "./Overlay.css";
 
 /**
@@ -8,6 +11,15 @@ import "./Overlay.css";
  */
 function OverlayPanel({ panelRef, isExiting, label, onClose, children }) {
   const closeRef = useRef(null);
+  // the scrollbar only shows while it's in use, not over the reading
+  const [scrolling, setScrolling] = useState(false);
+  const quiet = useRef(null);
+  const onScroll = () => {
+    setScrolling(true);
+    clearTimeout(quiet.current);
+    quiet.current = setTimeout(() => setScrolling(false), SCROLLBAR_MS);
+  };
+  useEffect(() => () => clearTimeout(quiet.current), []);
 
   // take the keyboard on opening, and hand it back where it came from
   useEffect(() => {
@@ -47,7 +59,13 @@ function OverlayPanel({ panelRef, isExiting, label, onClose, children }) {
         </svg>
       </button>
       {/* focusable, so the arrow keys can scroll it */}
-      <div className="overlay-inner" tabIndex={0}>{children}</div>
+      <div
+        className={`overlay-inner${scrolling ? " is-scrolling" : ""}`}
+        tabIndex={0}
+        onScroll={onScroll}
+      >
+        {children}
+      </div>
     </aside>
   );
 }

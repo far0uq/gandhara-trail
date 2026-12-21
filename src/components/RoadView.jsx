@@ -7,11 +7,16 @@ import { roadFor } from "../road/roads";
 import { buildScenery } from "../road/scenery";
 import { loadArt } from "../road/siteArt";
 import { ease, nearestStop } from "../road/travel";
+import { glide as glideTo } from "../road/zoom";
 import { ROUTES } from "../data/routes";
 import SITES from "../data/sites.json";
 import "./RoadView.css";
 
 const PHONE_W = 768;
+// how long the road fades in before the walk to the first stop sets off
+const OPENING_DELAY = 550;
+// how long a panel takes to slide in (overlay-slide-in in Overlay.css)
+const PANEL_MS = 500;
 // how often the lines are redrawn slightly differently
 const BOIL_MS = 210;
 // dropping onto the road starts from this high above it
@@ -61,6 +66,7 @@ function placeButton(button, box, viewW, viewH) {
 function RoadView({
   ref,
   route,
+  startStop = 0,
   panel = null,
   locked = false,
   leaving = false,
@@ -95,10 +101,21 @@ function RoadView({
     [travel, road],
   );
 
-  // set off towards the first stop on arrival
+  // on arrival, wait while the road fades in, then walk in from where it
+  // appears to the first stop - unless the visitor has already set off. A
+  // stop further on, picked on the map, is travelled to as any other is
+  const startAt = useRef(startStop);
   useEffect(() => {
-    travel.goToStop(0);
-  }, [travel]);
+    const start = setTimeout(
+      () => {
+        if (travel.pos.current !== road.min) return;
+        if (startAt.current > 0) travel.goToStop(startAt.current);
+        else travel.goToStop(0, { opening: true });
+      },
+      prefersStill() ? 0 : OPENING_DELAY,
+    );
+    return () => clearTimeout(start);
+  }, [travel, road]);
 
   // what the frame loop reads, without restarting it on every change
   const live = useRef({});
@@ -161,6 +178,7 @@ function RoadView({
     let altitude = prefersStill() ? 0 : HIGH_UP;
     let shift = 0;
     let zoom = 1;
+    let sliding = { shift: null, zoom: null, room: null };
     let dropped = live.current.drop ?? 0;
     let room = 1;
     let request;
@@ -202,9 +220,16 @@ function RoadView({
             ? { shift: (open.left - w) / 2, zoom: 1 }
             : besidePanel(road, open.stop, { w, h, left: open.left });
       }
-      shift = glide(shift, want.shift);
-      zoom = glide(zoom, want.zoom);
-      room = glide(room, wantRoom / w);
+      // in time with the panel's own slide, so the two move as one
+      const slide = still ? 0 : PANEL_MS;
+      sliding = {
+        shift: glideTo(sliding.shift, want.shift, now, slide),
+        zoom: glideTo(sliding.zoom, want.zoom, now, slide),
+        room: glideTo(sliding.room, wantRoom / w, now, slide),
+      };
+      shift = sliding.shift.value;
+      zoom = sliding.zoom.value;
+      room = sliding.room.value;
 
       stops.forEach((stop, i) => {
         const on = lit.current.stop === i || open?.stop === i;

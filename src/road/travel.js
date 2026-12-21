@@ -17,6 +17,8 @@ const STEP_BACK = 30;
 
 // how long the paper takes to clear
 const CLEAR_MS = 650;
+// opening a route, the walk in from where the road appears to the first stop
+const OPENING_MS = 2600;
 
 export const clampPos = (road, pos) => Math.max(road.min, Math.min(road.max, pos));
 
@@ -30,6 +32,15 @@ export function wheelToUnits({ deltaY, deltaMode }, viewH) {
 export const ease = (pos, target, dt) =>
   pos + (target - pos) * (1 - Math.exp(-dt * 4.5));
 
+/**
+ * How far along a trip is, `k` of the way through its time: away from a
+ * standstill, then a long, soft landing with no braking left at the end.
+ */
+export const arrive = (k) => 1 - (1 - k) ** 3 * (1 + 3 * k);
+
+/** The same landing for a trip already moving, as one is out of a cut. */
+export const land = (k) => 1 - (1 - k) ** 3;
+
 /** Where a push of so much effort leads. */
 export const nudged = (road, pos, effort) =>
   clampPos(road, road.atEffort(road.effort(pos) + effort));
@@ -39,15 +50,17 @@ export const nudged = (road, pos, effort) =>
  * goes `from` here `to` there in `walkMs`. A `cut` first walks to `leaveTo`
  * in `leaveMs`, the view closing over the last `closeMs` of it, and comes out
  * again at `from`. `quick` is for places picked on the map, where the point
- * is to be there.
+ * is to be there; `opening` the slow walk in when a route is first opened.
  */
-export function planTrip(road, pos, to, { quick = false } = {}) {
+export function planTrip(road, pos, to, { quick = false, opening = false } = {}) {
+  if (opening)
+    return { cut: false, from: pos, to, walkMs: OPENING_MS, clearMs: CLEAR_MS, ms: OPENING_MS };
   const here = road.effort(pos);
   const effort = road.effort(to) - here;
   if (effort > WALK || effort < -WALK_BACK) {
     const reach = quick ? 46 : APPROACH;
     const from = Math.max(road.min, road.atEffort(road.effort(to) - reach));
-    const walkMs = from === to ? 200 : quick ? 650 : 1600;
+    const walkMs = from === to ? 200 : quick ? 1000 : 1600;
     const closeMs = quick ? 180 : 450;
     const leaveMs = quick ? closeMs : effort > 0 ? 1300 : 900;
     const setOff = quick ? 0 : effort > 0 ? SET_OFF : -STEP_BACK;
@@ -64,7 +77,7 @@ export function planTrip(road, pos, to, { quick = false } = {}) {
     };
   }
   const walkMs = quick
-    ? 300 + Math.abs(effort) * 3.5
+    ? 450 + Math.abs(effort) * 4
     : 500 + Math.abs(effort) * 9;
   return { cut: false, from: pos, to, walkMs, clearMs: CLEAR_MS, ms: walkMs };
 }
@@ -77,13 +90,25 @@ export function tripOnMap(road, start, { to, ms }, elapsed) {
   const k = Math.min(1, elapsed / ms);
   if (k === 1) return to;
   const a = road.effort(start);
-  return road.atEffort(a + (road.effort(to) - a) * k * k * (3 - 2 * k));
+  return road.atEffort(a + (road.effort(to) - a) * arrive(k));
 }
 
 /** The stop the traveller is at, or closest to. */
 export function nearestStop(road, pos) {
   const gap = (stop) => Math.abs(road.effort(stop.s - LOOK) - road.effort(pos));
   return road.stops.reduce((a, b) => (gap(b) < gap(a) ? b : a)).index;
+}
+
+// how near a stop's halt counts as being there, and how little a frame can
+// move for the traveller to have stopped
+const THERE = 1;
+const STILL = 0.05;
+
+/** The stop the traveller has come to a halt at, from `was` a frame ago. */
+export function arrivedAt(road, pos, was) {
+  if (Math.abs(pos - was) > STILL) return null;
+  const stop = road.stops.find((s) => Math.abs(s.s - LOOK - pos) <= THERE);
+  return stop ? stop.index : null;
 }
 
 /** The next stop in a direction, from wherever the traveller is. */
