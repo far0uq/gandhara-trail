@@ -266,10 +266,9 @@ function uncover({ data, when, uncovered, frame }, grown) {
 
 /**
  * The outline of a stretch of road, as ragged as the artwork's own: there,
- * every pixel along the edge strays a little. `widths`, if given, is how wide
- * it is at each point, against a painted route.
+ * every pixel along the edge strays a little.
  */
-function outline(line, count, seed, widths) {
+function outline(line, count, seed) {
   const points = line.slice(0, count);
   const sides = [[], []];
   points.forEach((p, i) => {
@@ -278,16 +277,15 @@ function outline(line, count, seed, widths) {
     const len = apart(a, b) || 1;
     const across = [(a[1] - b[1]) / len, (b[0] - a[0]) / len];
     [1, -1].forEach((dir, k) =>
-      sides[k].push(on(p, across, dir * ((LINE / 2) * (widths?.[i] ?? 1) + (hash(i * 2 + k + seed * 977) - 0.5) * ROUGH))),
+      sides[k].push(on(p, across, dir * (LINE / 2 + (hash(i * 2 + k + seed * 977) - 0.5) * ROUGH))),
     );
   });
   // a round end, as the painted ones have
   const tip = points.at(-1);
-  const tipWidth = widths?.[points.length - 1] ?? 1;
   const from = Math.atan2(sides[0].at(-1)[1] - tip[1], sides[0].at(-1)[0] - tip[0]);
   const cap = Array.from({ length: 45 }, (_, i) => {
     const a = from - ((i + 1) / 46) * Math.PI;
-    return on(tip, [Math.cos(a), Math.sin(a)], (LINE / 2) * tipWidth + (hash(i + seed * 31) - 0.5) * ROUGH);
+    return on(tip, [Math.cos(a), Math.sin(a)], LINE / 2 + (hash(i + seed * 31) - 0.5) * ROUGH);
   });
   return [...sides[0], ...cap, ...sides[1].reverse()];
 }
@@ -303,13 +301,13 @@ function fill(ctx, shape, style) {
 /** Dashes like the artwork's: a darker shade of whatever they're on. Only
  *  whole ones, spaced to fill what's between `from` and `to`, shown as far as
  *  `seen` says and as dark as `shade` says, by how far along they are. */
-function dashes(ctx, line, from, to, seen, shade, widths) {
+function dashes(ctx, line, from, to, seen, shade) {
   const count = Math.max(1, Math.round((to - from + GAP) / (DASH + GAP)));
   const step = (to - from + GAP) / count;
   const long = (step * DASH) / (DASH + GAP);
+  ctx.lineWidth = 5;
   for (let n = 0; n < count; n++) {
     const start = from + n * step;
-    ctx.lineWidth = 5 * (widths?.[Math.round(start + long / 2)] ?? 1);
     const dash = line.filter((_, i) => i >= start && i <= start + long && seen(i));
     if (dash.length < 5) continue;
     ctx.beginPath();
@@ -324,34 +322,27 @@ const shadeOf = (far, run) => 0.3 - 0.17 * smoothstep(PAST, run, far);
 const faint = (hex, alpha) => `${hex}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`;
 
 /** Draws as much of it all as has `grown` so far, from 0 to 1. `junction`
- *  is from `paintJoins`; `curve`, if given, is the globe (road/globe.js) the
- *  roads off the page are bent over as they go. */
-export function drawJoins(ctx, { links, roads }, junction, grown, curve) {
+ *  is from `paintJoins`. */
+export function drawJoins(ctx, { links, roads }, junction, grown) {
   if (grown <= 0) return;
-  for (const road of roads) {
-    const { run, seen, color, seed } = road;
-    const { points: line, widths } = curve ? curve.road(road.line) : { points: road.line };
-    // it holds on far enough to be seen bending over the curve, then fades,
-    // gone by the edge of the page
+  for (const { line, run, seen, color, seed } of roads) {
+    // it's fainter the further it goes, and gone by the edge of the page
     const grey = ctx.createLinearGradient(...line[0], ...line[seen - 1]);
-    const held = Math.min(0.5, PAST / seen);
-    grey.addColorStop(held, `rgba(${GREY},${GREY_SHOWS})`);
-    grey.addColorStop(held + (1 - held) * 0.6, `rgba(${GREY},${GREY_SHOWS * 0.8})`);
+    grey.addColorStop(Math.min(0.5, PAST / seen), `rgba(${GREY},${GREY_SHOWS})`);
     grey.addColorStop(1, `rgba(${GREY},0)`);
     const count = Math.max(2, Math.round(line.length * grown));
-    fill(ctx, outline(line, count, seed, widths), grey);
+    fill(ctx, outline(line, count, seed), grey);
     // the paint thins out along the road until only the grey is left
     const end = line[Math.min(line.length - 1, run)];
     const paint = ctx.createLinearGradient(...line[0], ...end);
     const solid = PAST / run;
     for (const [t, alpha] of [[0, 1], [0.25, 0.84], [0.5, 0.5], [0.75, 0.16], [1, 0]])
       paint.addColorStop(solid + (1 - solid) * t, faint(color, alpha));
-    fill(ctx, outline(line, Math.min(count, run), seed, widths), paint);
+    fill(ctx, outline(line, Math.min(count, run), seed), paint);
     dashes(
       ctx, line, PAST, line.length,
       (i) => i < count,
-      (i) => shadeOf(i, run) * smoothstep(seen, PAST + (seen - PAST) * 0.5, i),
-      widths,
+      (i) => shadeOf(i, run) * smoothstep(seen, PAST, i),
     );
   }
   const [one, two, three] = links.map(({ line }) => line);

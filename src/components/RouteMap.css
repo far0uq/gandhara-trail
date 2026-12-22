@@ -66,9 +66,8 @@
   inset: 0;
 }
 
-/* where the ground curves away at the page's edge it falls into a little
-   shade, as a globe's rim does: the roads drawn out there bend and thin over
-   the same curve (road/globe.js) */
+/* a soft haze and shade toward the page's edge, over the map, fixed to the
+   page while the map moves under it */
 .map-lens::after {
   content: "";
   position: absolute;

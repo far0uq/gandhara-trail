@@ -3,7 +3,6 @@ import LEGS from "../data/legs.json";
 import { prefersStill } from "../hooks/useTravel";
 import { spread } from "../road/chart";
 import { drawJoins, joinRoutes, paintJoins } from "../road/links";
-import { globe } from "../road/globe";
 
 // every road grows out of the routes' ends at once, `growAt` ms into the
 // map's drawing itself in: in to where they meet, and off the page
@@ -30,13 +29,6 @@ function RouteLinks({ routes, breakpoint, w, h, phase, growAt = 1200, onDrawn })
   const { left, top, scale } = view;
   const width = Math.ceil(view.right - left);
   const height = Math.ceil(view.bottom - top);
-  // the roads off the page bend over the curve of the ground as they go
-  const curve = useMemo(
-    () => globe(view),
-    // the view is made afresh each time, so go by what it's made from
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [left, top, width, height],
-  );
 
   useEffect(() => {
     const ctx = canvasRef.current.getContext("2d");
@@ -46,7 +38,7 @@ function RouteLinks({ routes, breakpoint, w, h, phase, growAt = 1200, onDrawn })
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, width, height);
       ctx.translate(-left, -top);
-      drawJoins(ctx, joins, painted.current.junction, grown, curve);
+      drawJoins(ctx, joins, painted.current.junction, grown);
     };
     if (phase === "hold") return undefined;
     if (phase === "done") {
@@ -64,7 +56,7 @@ function RouteLinks({ routes, breakpoint, w, h, phase, growAt = 1200, onDrawn })
     };
     request = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(request);
-  }, [joins, curve, left, top, width, height, phase, growAt, onDrawn]);
+  }, [joins, left, top, width, height, phase, growAt, onDrawn]);
 
   return (
     <canvas

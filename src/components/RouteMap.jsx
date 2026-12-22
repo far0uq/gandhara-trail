@@ -251,7 +251,7 @@ function RouteMap({
       )}
 
       {/* the legend's buttons open the same routes from the keyboard */}
-      {/* the page's edge, where the ground curves away: it stays put while
+      {/* the haze toward the page's edge: it stays put while
           the map moves under it */}
       <div className="map-lens">
       <div
