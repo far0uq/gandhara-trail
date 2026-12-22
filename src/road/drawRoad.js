@@ -10,7 +10,12 @@ const SEE_THINGS = 190;
 const SEE_GRASS = 95;
 // how far along the road a stop, milestone or river first shows
 const SEE_ALONG = 190;
-const HAND = '"Reenie Beanie", cursive';
+// the lettering on the road, as in the page's --letter and --title (index.css):
+// each face, and how much smaller it's set to stand in for the handwriting
+// (Reenie Beanie, at scale 1) it replaced
+const LETTER = { face: '"Poppins", sans-serif', scale: 0.75 };
+const TITLE = { face: '"Panchang", sans-serif', scale: 0.56 };
+const font = ({ face, scale }, size) => `${size * scale}px ${face}`;
 
 // ---------- hills ----------
 
@@ -347,9 +352,9 @@ function drawMilestone(pen, cam, stone, X, Z, lit, shown) {
     ctx.fillStyle = `rgba(${ink},${alpha})`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `${k * 0.95}px ${HAND}`;
+    ctx.font = font(LETTER, k * 0.95);
     ctx.fillText(String(stone.km), ox, oy - k * 0.85);
-    ctx.font = `${k * 0.5}px ${HAND}`;
+    ctx.font = font(LETTER, k * 0.5);
     ctx.fillText("km", ox, oy - k * 0.35);
   }
   return Z < 60
@@ -370,6 +375,7 @@ function linesFor(ctx, name, room) {
 /** Lays a stop's drawing into a box: paper, then pencil, then so much ink. */
 function drawArt(ctx, art, { x, y, w, h }, { alpha, faint = 1, inked, glow = 0 }) {
   const [bx, by, bw, bh] = art.box;
+  ctx.imageSmoothingQuality = "high";
   const put = (layer, amount) => {
     ctx.globalAlpha = amount * alpha;
     ctx.drawImage(layer, bx, by, bw, bh, x, y, w, h);
@@ -429,7 +435,7 @@ function drawStop(pen, cam, stop, X, Z, room, along) {
   let bottom = y;
   if (shown > 0) {
     const size = clamp(room * 0.047, 36, 62);
-    ctx.font = `${size}px ${HAND}`;
+    ctx.font = font(TITLE, size);
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     const lines = linesFor(ctx, name, Math.min(room - 48, 520));
@@ -448,7 +454,7 @@ function drawStop(pen, cam, stop, X, Z, room, along) {
     lines.forEach((line, i) => write(line, ty + i * size * 0.8));
     ty += (lines.length - 1) * size * 0.8;
     if (age) {
-      ctx.font = `${size * 0.56}px ${HAND}`;
+      ctx.font = font(LETTER, size * 0.56);
       write(age, ty + size * 0.66);
     }
     ctx.globalAlpha = 1;

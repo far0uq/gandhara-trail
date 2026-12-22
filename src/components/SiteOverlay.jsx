@@ -1,6 +1,8 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { prefersStill } from "../hooks/useTravel";
+import { isPanorama } from "../road/panorama";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
+import PanoramaView from "./PanoramaView";
 
 /**
  * Detail panel for a single site. Everything it shows comes from `site`, so it
@@ -9,7 +11,11 @@ import { ARROW_BACK, ARROW_ON } from "./arrows";
 function SiteOverlay({ site }) {
   const [broken, setBroken] = useState(() => new Set());
   const [current, setCurrent] = useState(0);
+  // the photos found, once loaded, to be panoramas, and the one shown whole
+  const [wide, setWide] = useState(() => new Set());
+  const [whole, setWhole] = useState(null);
   const trackRef = useRef(null);
+  const closeWhole = useCallback(() => setWhole(null), []);
 
   const images = (site.images ?? []).filter((_, i) => !broken.has(i));
   const markBroken = (index) =>
@@ -53,6 +59,10 @@ function SiteOverlay({ site }) {
                   decoding="async"
                   loading={i === 0 ? "eager" : "lazy"}
                   onError={() => markBroken(i)}
+                  onLoad={(e) => {
+                    const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                    if (isPanorama(w, h)) setWide((prev) => new Set(prev).add(src));
+                  }}
                 />
               ),
             )}
@@ -65,6 +75,19 @@ function SiteOverlay({ site }) {
             alt={site.name}
             draggable="false"
           />
+        )}
+
+        {wide.has(images[current]) && (
+          <button
+            type="button"
+            className="site-overlay-whole"
+            onClick={() => setWhole(images[current])}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5V4.2h5.3M14.7 4.1H20v5.3M20 14.6v5.2h-5.3M9.3 19.9H4v-5.3" />
+            </svg>
+            Panorama · see it whole
+          </button>
         )}
 
         {images.length > 1 &&
@@ -103,6 +126,15 @@ function SiteOverlay({ site }) {
           </div>
         )}
       </div>
+
+      {whole && (
+        <PanoramaView
+          src={whole}
+          name={site.name}
+          host={trackRef.current?.closest(".map-view") ?? document.body}
+          onClose={closeWhole}
+        />
+      )}
 
       <div className="site-overlay-head">
         <h2 className="site-overlay-name">{site.name}</h2>

@@ -12,7 +12,7 @@ const DRAG_PX = 5;
 export const NAMES_FROM = 1.5;
 /** From this zoom on, the page's chrome sits on a patch of paper so it reads over the map. */
 export const BACKED_FROM = 1.3;
-/** From this zoom on, pointing at a route pins every one of its sites in place. */
+/** From this zoom on, every site is pinned in place. */
 export const PINS_FROM = 2;
 
 /**

@@ -83,7 +83,8 @@
 
 .stops-text {
   min-width: 0;
-  font-family: "Reenie Beanie", cursive;
+  font-family: var(--letter);
+  font-size-adjust: var(--letter-adjust);
   line-height: 18px;
 }
 

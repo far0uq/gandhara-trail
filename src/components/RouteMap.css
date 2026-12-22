@@ -241,47 +241,87 @@
   }
 }
 
+/* a tab of the frame's own ink on the right edge, centred, the way the
+   ticket button hangs off the bottom: a rail with 2× at the top and 1× at
+   the foot, each step a link beside its tick, and a marker riding to the
+   one it's headed for */
 .zoom-toggle {
   position: absolute;
   z-index: 4;
-  right: 30px;
-  bottom: calc(24px + var(--foot, 0px));
-  display: flex;
-  padding: 3px;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  background: #fffdf3;
+  top: 50%;
+  right: 0;
+  width: 50px;
+  height: 104px;
+  translate: 0 -50%;
+  border-radius: 16px 0 0 16px;
+  background: var(--ink);
   pointer-events: auto;
   transition: opacity 0.4s ease;
 }
 
+.zoom-rail {
+  position: absolute;
+  top: 18px;
+  right: 11px;
+  bottom: 18px;
+  width: 1.5px;
+  border-radius: 1px;
+  background: color-mix(in srgb, #fffdf3 55%, transparent);
+}
+
+.zoom-thumb {
+  position: absolute;
+  top: calc((1 - var(--at)) * 100%);
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fffdf3;
+  translate: -50% -50%;
+  transition: top 0.45s cubic-bezier(0.16, 0.84, 0.44, 1);
+}
+
 .zoom-toggle button {
-  min-width: 44px;
-  height: 30px;
-  padding: 0 10px;
+  position: absolute;
+  /* the rail's own span: 18px in from each end of the tab */
+  top: calc(18px + (1 - var(--at)) * (100% - 36px));
+  right: 0;
+  left: 0;
+  display: flex;
+  height: 22px;
+  align-items: center;
+  padding: 0 0 0 7px;
   border: 0;
-  border-radius: 999px;
   background: none;
-  color: var(--ink);
+  color: color-mix(in srgb, #fffdf3 55%, transparent);
   cursor: pointer;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 13px;
+  font-size: 10.5px;
   font-weight: 700;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  translate: 0 -50%;
+  transition: color 0.2s ease;
 }
 
-.zoom-toggle button:hover {
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
+/* the tick on the rail */
+.zoom-toggle button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 7px;
+  height: 1.5px;
+  background: color-mix(in srgb, #fffdf3 55%, transparent);
 }
 
+.zoom-toggle button:hover,
 .zoom-toggle button.is-on {
-  background: var(--ink);
   color: #fffdf3;
 }
 
 .zoom-toggle button:focus-visible {
-  outline: 2.5px dashed var(--ink);
-  outline-offset: 2px;
+  outline: 2px dashed #fffdf3;
+  outline-offset: -2px;
 }
 
 .route-map.is-corner .zoom-toggle,
@@ -291,23 +331,9 @@
   pointer-events: none;
 }
 
-@media (max-width: 1024px) {
-  .zoom-toggle {
-    right: 20px;
-    bottom: calc(150px + var(--foot, 0px));
-  }
-}
-
-@media (max-width: 767px) {
-  .zoom-toggle {
-    right: 14px;
-    bottom: calc(142px + var(--foot, 0px));
-  }
-
-  .zoom-toggle button {
-    min-width: 38px;
-    height: 28px;
-    font-size: 12px;
+@media (prefers-reduced-motion: reduce) {
+  .zoom-thumb {
+    transition: none;
   }
 }
 
@@ -451,7 +477,8 @@
   color: var(--ink);
   cursor: pointer;
   padding: 8px 4px;
-  font-family: "Reenie Beanie", cursive;
+  font-family: var(--letter);
+  font-size-adjust: var(--letter-adjust);
   font-size: 26px;
   line-height: 1;
   text-decoration: underline;
@@ -501,7 +528,8 @@
   border-radius: 8px;
   background: #fffdf3;
   color: var(--ink);
-  font-family: "Reenie Beanie", cursive;
+  font-family: var(--letter);
+  font-size-adjust: var(--letter-adjust);
   font-size: 27px;
   line-height: 1;
   opacity: 0;
@@ -629,7 +657,8 @@
 }
 
 /* each route sweeps in from the left, one after another, while the logo and
-   title travel up into the header. LINKS_AT in RouteLinks.jsx follows on */
+   title travel up into the header. Then they rise together, and the grey
+   roads follow (RISE_AT and LINKS_AT in RouteMap.jsx) */
 .route-map.is-draw .map-path-group {
   animation: route-draw 0.85s cubic-bezier(0.3, 0.1, 0.1, 1)
     calc(0.05s + var(--intro-order, 0) * 0.34s) both;

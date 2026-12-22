@@ -52,6 +52,7 @@ function prepare(img) {
   const ink = layer();
   const ictx = ink.getContext("2d", { willReadFrequently: true });
   const fit = SIZE / Math.max(img.naturalWidth, img.naturalHeight);
+  ictx.imageSmoothingQuality = "high";
   ictx.drawImage(img, 0, 0, img.naturalWidth * fit, img.naturalHeight * fit);
   const { data } = ictx.getImageData(0, 0, SIZE, SIZE);
   const box = boundsOf(data);

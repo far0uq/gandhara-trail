@@ -488,13 +488,6 @@
     box-shadow 0.4s ease;
 }
 
-/* the switch is already on its own paper: it just gets the airbrushed edge */
-.map-view .zoom-toggle {
-  box-shadow: 0 0 22px 14px var(--haze);
-  transition:
-    opacity 0.4s ease,
-    box-shadow 0.4s ease;
-}
 
 .map-view.is-zoomed-in .map-header {
   width: max-content;

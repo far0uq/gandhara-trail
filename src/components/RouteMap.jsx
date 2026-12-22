@@ -5,10 +5,12 @@ import { LOOK } from "../road/path";
 import { roadFor } from "../road/roads";
 import useRouteClips from "../hooks/useRouteClips";
 import useRouteHitTest from "../hooks/useRouteHitTest";
-import { arrivedAt, nearestStop } from "../road/travel";
+import { nearestStop } from "../road/travel";
+import { prefersStill } from "../hooks/useTravel";
 import useMapZoom, { BACKED_FROM, NAMES_FROM, PINS_FROM } from "../hooks/useMapZoom";
 import SEGMENTS from "../data/segments.json";
 import { siteNote } from "../road/notes";
+import { clamp } from "../road/camera";
 import Meadow from "./Meadow";
 import Birds from "./Birds";
 import RouteLinks from "./RouteLinks";
@@ -22,13 +24,13 @@ import "./RouteMap.css";
  * The corner's box: bottom left, on a tour too, or a strip across the top of
  * small screens. There a tour moves it bottom right, beside its controls.
  */
-// the intro's flourish: a beat after the grey roads are in, every route is up
-// for as long as its rise takes, its clips at three times their speed (the
-// hover clip runs 1.03s, the leave 1.53s)
-const SHOW_AFTER = 100;
-const SHOW_RATE = 3;
-const SHOW_FOR = 360;
-const LEAVE_MS = 1530;
+// the intro: once the last route has drawn itself in (route-draw in
+// RouteMap.css ends at 1.58s), all three rise together for as long as the
+// hover clip runs (1.03s); the grey roads start growing just as they begin
+// to settle back, rather than waiting the leave clip out
+const RISE_AT = 1600;
+const RISE_MS = 1050;
+const LINKS_AT = RISE_AT + RISE_MS + 200;
 
 function cornerBox(strip, touring, w, h) {
   if (strip && touring) {
@@ -81,6 +83,7 @@ function RouteMap({
   onStep,
   onExpand,
   onZoomed,
+  seen,
 }) {
   const boxRef = useRef(null);
   const markerRef = useRef(null);
@@ -89,8 +92,6 @@ function RouteMap({
   // the site the traveller is nearest, and the one being pointed at
   const [current, setCurrent] = useState(0);
   const [pointed, setPointed] = useState(null);
-  // the sites the traveller has been to, whose dots stop calling
-  const [visited, setVisited] = useState(() => new Set());
   const [size, setSize] = useState(() => ({
     w: window.innerWidth,
     h: window.innerHeight,
@@ -112,29 +113,21 @@ function RouteMap({
   if (activeRoute && !drawn) setDrawn(true);
   const phase = drawn ? "done" : intro === "hold" ? "hold" : "draw";
 
-  // once the grey roads are in, the routes all rise together as if pointed
-  // at and settle back, quicker than a hover
+  // as soon as the routes have drawn themselves in, they all rise together
+  // as if pointed at and settle back, and only then do the grey roads grow
   const [showing, setShowing] = useState(false);
-  const [quick, setQuick] = useState(false);
-  const shown = useRef(false);
+  const still = prefersStill();
   useEffect(() => {
-    if (!drawn || activeRoute || shown.current) return undefined;
-    shown.current = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    setQuick(true);
-    const over = SHOW_AFTER + SHOW_FOR;
+    if (phase !== "draw" || still) return undefined;
     const timers = [
-      setTimeout(() => setShowing(true), SHOW_AFTER),
-      setTimeout(() => setShowing(false), over),
+      setTimeout(() => setShowing(true), RISE_AT),
+      setTimeout(() => setShowing(false), RISE_AT + RISE_MS),
     ];
-    // back to the clips' own speed once the last has settled
-    timers.push(setTimeout(() => setQuick(false), over + LEAVE_MS / SHOW_RATE + 100));
     return () => {
       timers.forEach(clearTimeout);
       setShowing(false);
-      setQuick(false);
     };
-  }, [drawn, activeRoute]);
+  }, [phase, still]);
 
   const zoomRef = useRef(null);
   const edgesRef = useRef([]);
@@ -174,19 +167,15 @@ function RouteMap({
     () => ({
       /** Moves the marker; called every frame, so it skips React. */
       setPosition(pos) {
-        const was = travelled.current;
         travelled.current = pos;
         if (!active || !markerRef.current) return;
         const road = roadFor(active);
         setCurrent(nearestStop(road, pos)); // only re-renders when it changes
-        const at = arrivedAt(road, pos, was);
-        const id = at == null ? null : active.sites[at].id;
-        if (id && !visited.has(id)) setVisited((seen) => new Set(seen).add(id));
         const [x, y] = artPoint(road.chartAt(pos + LOOK));
         markerRef.current.style.transform = `translate(${x * chart.scale + chart.tx}px, ${y * chart.scale + chart.ty}px)`;
       },
     }),
-    [active, chart, visited],
+    [active, chart],
   );
 
   const pickPoint = (e) => {
@@ -199,14 +188,12 @@ function RouteMap({
 
   const zoom = useMapZoom({ boxRef, zoomRef, edgesRef, size, enabled: !active });
   // how far in, as the page needs to know it: 0 whole, 1 chrome on paper,
-  // 2 the hovered route's sites pinned where they are
+  // 2 every site pinned where it is
   const stage = zoom.level >= PINS_FROM - 0.01 ? 2 : zoom.level >= BACKED_FROM - 0.01 ? 1 : 0;
   useEffect(() => onZoomed?.(stage), [stage, onZoomed]);
-  const pinned = !active && stage === 2 ? routes.find((r) => r.label === hoveredRoute) : null;
-  const pins = [
-    ...(pinned ? dots.filter((d) => d.route === pinned) : []),
-    ...(named && named.route !== pinned ? [named] : []),
-  ];
+  // from 2x in every site is pinned where it is; short of that, only the one
+  // being pointed at
+  const pins = !active && stage === 2 ? dots : named ? [named] : [];
   // nothing's named while the view is on the move
   if (named && (zoom.moving || active)) setNamed(null);
 
@@ -279,12 +266,12 @@ function RouteMap({
         }}
       >
         <Meadow routes={routes} breakpoint={breakpoint} w={w} h={h} ready={phase === "done"} />
-        {/* each unvisited site's dot calls out, until it's been gone to */}
+        {/* each site's dot calls out until its panel has been opened */}
         <div className="map-sonar" aria-hidden="true">
           {dots.map((dot) => (
             <span
               key={dot.id}
-              className={`sonar${visited.has(dot.id) ? " is-quiet" : ""}`}
+              className={`sonar${seen.has(dot.id) ? " is-quiet" : ""}`}
               style={{
                 left: dot.x - dot.w / 2,
                 top: dot.y - dot.h / 2,
@@ -302,6 +289,7 @@ function RouteMap({
           w={w}
           h={h}
           phase={phase}
+          growAt={still ? 0 : LINKS_AT}
           onDrawn={onDrawn}
         />
         {routes.map((route, i) => (
@@ -318,7 +306,6 @@ function RouteMap({
             <RoutePath
               route={route}
               hovered={!active && (hoveredRoute === route.label || showing)}
-              rate={quick ? SHOW_RATE : 1}
               pressed={!active && pressedRoute === route.label}
               imgRef={(el) => {
                 images.current[route.label] = el;
@@ -375,19 +362,30 @@ function RouteMap({
         />
       ))}
 
-      {/* closer in on the full map; once in, it's dragged about */}
+      {/* closer in on the full map, on a rail up the right side: 2× at the
+          top, 1× at the foot, and a marker that rides to wherever it's headed */}
       <div className="zoom-toggle" role="group" aria-label="Zoom">
-        {ZOOMS.map((z) => (
-          <button
-            key={z}
-            type="button"
-            aria-pressed={Math.abs(zoom.level - z) < 0.01}
-            className={Math.abs(zoom.level - z) < 0.01 ? "is-on" : undefined}
-            onClick={() => zoom.zoomTo(z)}
-          >
-            {z}×
-          </button>
-        ))}
+        <span className="zoom-rail" aria-hidden="true">
+          <span
+            className="zoom-thumb"
+            style={{ "--at": clamp(zoom.level - 1, 0, 1) }}
+          />
+        </span>
+        {ZOOMS.map((z) => {
+          const on = Math.abs(zoom.level - z) < 0.01;
+          return (
+            <button
+              key={z}
+              type="button"
+              aria-pressed={on}
+              className={on ? "is-on" : undefined}
+              style={{ "--at": z - 1 }}
+              onClick={() => zoom.zoomTo(z)}
+            >
+              {z}×
+            </button>
+          );
+        })}
       </div>
 
       {active && (

@@ -293,6 +293,144 @@
   transform: scale(1.35);
 }
 
+/* on a panorama, bottom left of the photo: open the whole view */
+.site-overlay-whole {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, #fffdf3 90%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  transition: background 0.15s ease;
+}
+
+.site-overlay-whole:hover {
+  background: #fffdf3;
+}
+
+.site-overlay-whole svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.site-overlay-whole:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+/* the whole panorama, over everything, on the page's own paper */
+.panorama {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: color-mix(in srgb, #fffdf3 96%, transparent);
+  animation: panorama-in 0.35s ease both;
+}
+
+@keyframes panorama-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.panorama-close {
+  top: 22px;
+  right: 26px;
+}
+
+.panorama-strip {
+  display: flex;
+  height: min(78vh, 900px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+  scrollbar-color: color-mix(in srgb, var(--ink) 40%, transparent) transparent;
+}
+
+.panorama-strip:active {
+  cursor: grabbing;
+}
+
+.panorama-strip:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: -4px;
+}
+
+.panorama-strip img {
+  display: block;
+  /* centred while it fits, and scrolled along once it doesn't */
+  height: 100%;
+  width: auto;
+  max-width: none;
+  margin: 0 auto;
+  padding: 0 40px;
+  user-select: none;
+}
+
+.panorama-caption {
+  position: absolute;
+  bottom: 26px;
+  left: 40px;
+  display: flex;
+  margin: 0;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ink);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 13px;
+}
+
+.panorama-caption strong {
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.panorama-caption span {
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+@media (max-width: 767px) {
+  .panorama-strip {
+    height: min(60vh, 520px);
+  }
+
+  .panorama-strip img {
+    padding: 0 16px;
+  }
+
+  .panorama-caption {
+    left: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panorama {
+    animation: none;
+  }
+}
+
 .site-overlay-drawing {
   display: block;
   width: 100%;
@@ -308,33 +446,37 @@
   margin-top: 28px;
 }
 
+/* the same face, weight and tracking as the site's name in the tour */
 .site-overlay-name {
   margin: 0;
   color: var(--ink);
-  font-family: "Reenie Beanie", cursive;
-  font-size: 56px;
-  font-weight: 400;
-  line-height: 0.9;
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
 }
 
 .site-overlay-number {
   display: grid;
   flex-shrink: 0;
-  width: 54px;
-  height: 54px;
+  width: 46px;
+  height: 46px;
   place-items: center;
   border: 2px solid var(--ink);
   border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%;
   color: var(--ink);
-  font-family: "Reenie Beanie", cursive;
-  font-size: 38px;
+  font-family: var(--title);
+  font-size-adjust: var(--title-adjust);
+  font-size: 32px;
   line-height: 1;
 }
 
 .site-overlay-age {
   margin: 6px 0 0;
   color: color-mix(in srgb, var(--ink) 75%, transparent);
-  font-family: "Reenie Beanie", cursive;
+  font-family: var(--letter);
+  font-size-adjust: var(--letter-adjust);
   font-size: 30px;
   line-height: 1;
 }
@@ -377,7 +519,8 @@
   border: 2px solid var(--ink);
   border-radius: 52% 48% 46% 54% / 48% 54% 46% 52%;
   color: var(--ink);
-  font-family: "Reenie Beanie", cursive;
+  font-family: var(--title);
+  font-size-adjust: var(--title-adjust);
   font-size: 32px;
   line-height: 1;
 }
@@ -401,7 +544,8 @@
   min-height: 44px;
   align-items: center;
   color: var(--ink);
-  font-family: "Reenie Beanie", cursive;
+  font-family: var(--title);
+  font-size-adjust: var(--title-adjust);
   font-size: 36px;
   line-height: 0.95;
 }
@@ -498,7 +642,8 @@
 
 .path-overlay-distance-value {
   color: var(--ink);
-  font-family: "Reenie Beanie", cursive;
+  font-family: var(--title);
+  font-size-adjust: var(--title-adjust);
   font-size: 60px;
   line-height: 0.9;
 }
@@ -512,7 +657,8 @@
 }
 
 .path-overlay-eta-value strong {
-  font-family: "Reenie Beanie", cursive;
+  font-family: var(--title);
+  font-size-adjust: var(--title-adjust);
   font-size: 60px;
   font-weight: 400;
   line-height: 0.9;
@@ -541,7 +687,7 @@
   }
 
   .site-overlay-name {
-    font-size: 48px;
+    font-size: 23px;
   }
 
   .path-overlay-stop-names span {
@@ -560,9 +706,13 @@
   }
 
   .site-overlay-number {
-    width: 46px;
-    height: 46px;
-    font-size: 32px;
+    width: 40px;
+    height: 40px;
+    font-size: 28px;
+  }
+
+  .site-overlay-name {
+    font-size: 21px;
   }
 
   .path-overlay-modes {

@@ -5,11 +5,9 @@ import { spread } from "../road/chart";
 import { drawJoins, joinRoutes, paintJoins } from "../road/links";
 import { globe } from "../road/globe";
 
-// once the three routes have drawn themselves in (route-draw in RouteMap.css),
-// every road grows out of their ends at once: in to where they meet, and off
-// the page
-const LINKS_AT = 1200;
-const LINKS_MS = 1200;
+// every road grows out of the routes' ends at once, `growAt` ms into the
+// map's drawing itself in: in to where they meet, and off the page
+const LINKS_MS = 900;
 
 // off at once, then a long, soft landing
 const settle = (t) => 1 - (1 - t ** 1.35) ** 4;
@@ -20,7 +18,7 @@ const settle = (t) => 1 - (1 - t ** 1.35) ** 4;
  * routes, whose ends cover the joins. `phase` is "hold" before the map is
  * shown, "draw" while it draws itself in, and then "done".
  */
-function RouteLinks({ routes, breakpoint, w, h, phase, onDrawn }) {
+function RouteLinks({ routes, breakpoint, w, h, phase, growAt = 1200, onDrawn }) {
   const canvasRef = useRef(null);
   const startedAt = useRef(null);
   const joins = useMemo(
@@ -59,14 +57,14 @@ function RouteLinks({ routes, breakpoint, w, h, phase, onDrawn }) {
     const frame = (time) => {
       startedAt.current ??= time;
       const now = prefersStill() ? Infinity : time - startedAt.current;
-      const t = Math.max(0, Math.min(1, (now - LINKS_AT) / LINKS_MS));
+      const t = Math.max(0, Math.min(1, (now - growAt) / LINKS_MS));
       if (t > 0) draw(settle(t));
       if (t < 1) request = requestAnimationFrame(frame);
       else onDrawn();
     };
     request = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(request);
-  }, [joins, curve, left, top, width, height, phase, onDrawn]);
+  }, [joins, curve, left, top, width, height, phase, growAt, onDrawn]);
 
   return (
     <canvas

@@ -10,7 +10,7 @@ const CLIMB_AFTER = 34;
 // the least space kept between a drawing and the side of the screen, in px
 const EDGE = 14;
 /** How wide a stop's drawing stands, in road units. */
-export const STOP_W = 20;
+export const STOP_W = 15;
 
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const smoothstep = (a, b, x) => {
@@ -103,7 +103,7 @@ export function besidePanel(road, index, { w, h, left }) {
  * shrunk only as far as the narration above it and the controls below need.
  */
 export function spotlight({ w, h, top, bottom, aspect }) {
-  const high = Math.min(h * 0.44, w * 0.84 * aspect, bottom - top);
+  const high = Math.min(h * 0.32, w * 0.6 * aspect, bottom - top);
   const y = clamp((h - high) / 2, top, bottom - high);
   const wide = high / aspect;
   return { x: (w - wide) / 2, y, w: wide, h: high };

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 /** One route's painted line, with the clips that play as it is hovered and
- *  pressed laid over the still artwork. `rate` is how fast they play. */
-function RoutePath({ route, hovered, pressed, imgRef, videoSrcs, rate = 1 }) {
+ *  pressed laid over the still artwork. */
+function RoutePath({ route, hovered, pressed, imgRef, videoSrcs }) {
   const hoverVideoRef = useRef(null);
   const leaveVideoRef = useRef(null);
   const pressVideoRef = useRef(null);
@@ -27,13 +27,6 @@ function RoutePath({ route, hovered, pressed, imgRef, videoSrcs, rate = 1 }) {
       },
     );
   };
-
-  // set before the hover effect below, so a clip it starts is already at speed
-  useEffect(() => {
-    [hoverVideoRef, leaveVideoRef, pressVideoRef, releaseVideoRef].forEach((ref) => {
-      if (ref.current) ref.current.playbackRate = rate;
-    });
-  }, [rate, videoSrcs]);
 
   const playLeave = () => {
     const video = leaveVideoRef.current;

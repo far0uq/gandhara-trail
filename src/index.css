@@ -15,6 +15,16 @@
   --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
+  /* the lettering that used to be handwritten (Reenie Beanie): titles and
+     numbers in the welcome screen's title face, the rest in its text face.
+     Each is shrunk to the handwriting's x-height so every size still fits.
+     To bring the handwriting back, set both faces to "Reenie Beanie",
+     cursive and both adjusts to none (and LETTER/TITLE in road/drawRoad.js). */
+  --letter: "Poppins", sans-serif;
+  --letter-adjust: 0.41;
+  --title: "Panchang", sans-serif;
+  --title-adjust: 0.28;
+
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
   color-scheme: light dark;

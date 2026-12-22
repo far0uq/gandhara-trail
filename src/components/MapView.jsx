@@ -110,6 +110,8 @@ function MapView({ intro = "done" }) {
 
   // { type: "site" | "path", data }
   const [overlay, setOverlay] = useState(null);
+  // the sites whose panels have been opened: their dots stop calling
+  const [seen, setSeen] = useState(() => new Set());
   const [shownOverlay, overlayExiting] = useExitTransition(
     overlay,
     OVERLAY_EXIT_MS,
@@ -248,6 +250,7 @@ function MapView({ intro = "done" }) {
 
   const openStop = (index) => {
     const site = focus.route.sites[index];
+    if (!seen.has(site.id)) setSeen((was) => new Set(was).add(site.id));
     setOverlay({
       type: "site",
       data: {
@@ -363,6 +366,7 @@ function MapView({ intro = "done" }) {
         onStep={(dir) => travelFromMap((road) => road?.step(dir, QUICK))}
         onExpand={closeRoute}
         onZoomed={setZoomStage}
+        seen={seen}
       />
 
       <Compass />
