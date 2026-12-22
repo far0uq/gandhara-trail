@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import { ROUTES } from "../data/routes";
+import { reach } from "../road/reach";
+
+// how close to a route the pointer has to come, in screen pixels
+const REACH_PX = 14;
 
 /**
  * Finds which painted line is under a point. The routes' boxes overlap on
@@ -40,19 +44,30 @@ export default function useRouteHitTest(images) {
     };
   }, []);
 
+  // right on a route, the one on top; only near, the nearest
   return useCallback(
-    (clientX, clientY) =>
-      ROUTES.findLast(({ label }) => {
+    (clientX, clientY) => {
+      let best = null;
+      let bestAt = Infinity;
+      for (const { label } of ROUTES) {
         const alpha = alphaMaps.current[label];
         const rect = images.current[label]?.getBoundingClientRect();
-        if (!alpha || !rect) return false;
-        const u = (clientX - rect.left) / rect.width;
-        const v = (clientY - rect.top) / rect.height;
-        if (u < 0 || u >= 1 || v < 0 || v >= 1) return false;
-        const x = Math.floor(u * alpha.width);
-        const y = Math.floor(v * alpha.height);
-        return alpha.data[(y * alpha.width + x) * 4 + 3] > 10;
-      })?.label ?? null,
+        if (!alpha || !rect?.width) continue;
+        const scale = alpha.width / rect.width;
+        const x = (clientX - rect.left) * scale;
+        const y = (clientY - rect.top) * scale;
+        const r = REACH_PX * scale;
+        if (x < -r || y < -r || x >= alpha.width + r || y >= alpha.height + r) continue;
+        // in screen pixels, so routes drawn at different scales compare fairly
+        const at = reach(alpha, x, y, r) / scale;
+        // a later route lies on top, so it wins a tie
+        if (at <= bestAt && at !== Infinity) {
+          best = label;
+          bestAt = at;
+        }
+      }
+      return best;
+    },
     [images],
   );
 }

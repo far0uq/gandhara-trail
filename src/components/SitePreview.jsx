@@ -14,7 +14,7 @@ function SitePreview({ routes, shown }) {
       <div
         key={route.label}
         className={`site-preview${shown === route.label ? " is-shown" : ""}`}
-        style={{ "--route": route.color, "--rows": rows, "--row-h": rows > 3 ? "40px" : "54px" }}
+        style={{ "--route": route.color, "--rows": rows, "--row-h": rows > 3 ? "40px" : "48px" }}
         aria-hidden="true"
       >
         <ol className="stops-list">
@@ -25,7 +25,7 @@ function SitePreview({ routes, shown }) {
                 <span className="stops-item">
                   <span className="stops-dot">{i + 1}</span>
                   <span className="stops-text">
-                    <span className={`stops-name${site.name.length > 19 ? " is-long" : ""}`}>
+                    <span className="stops-name">
                       {site.name}
                     </span>
                     <span className="stops-note">{siteNote(route.sites, i, SEGMENTS)}</span>

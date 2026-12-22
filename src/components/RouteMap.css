@@ -73,19 +73,37 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    ellipse 72% 78% at 50% 46%,
-    transparent 58%,
-    rgb(150 108 68 / 0.05) 82%,
-    rgb(150 108 68 / 0.11) 100%
-  );
+  /* toward the horizon the air thickens: a pale haze washes the ground out
+     near the edge, and the paper darkens a little under it, most at the very
+     edge. Gradients alone, no blur, so it costs nothing to draw */
+  background:
+    radial-gradient(
+      ellipse 78% 84% at 50% 46%,
+      transparent 66%,
+      rgb(130 90 54 / 0.06) 80%,
+      rgb(115 78 44 / 0.16) 92%,
+      rgb(100 66 36 / 0.26) 100%
+    ),
+    radial-gradient(
+      ellipse 72% 78% at 50% 46%,
+      transparent 58%,
+      rgb(255 254 248 / 0.3) 78%,
+      rgb(255 253 246 / 0.45) 100%
+    );
   pointer-events: none;
-  transition: opacity 0.4s ease;
+  opacity: 0;
+  /* in step with the grey roads growing (LINKS_MS in RouteLinks.jsx) */
+  transition: opacity 0.9s ease;
+}
+
+.route-map.is-hazy .map-lens::after {
+  opacity: 1;
 }
 
 .route-map.is-corner .map-lens::after,
 .route-map.is-hold .map-lens::after {
   opacity: 0;
+  transition-duration: 0.4s;
 }
 
 .map-zoom {
@@ -227,6 +245,35 @@
   color: transparent;
   background: rgb(255 254 240 / 0.92);
   box-shadow: 0 0 12px 8px rgb(255 254 240 / 0.92);
+}
+
+/* zoomed back out, the arrival played backwards: the last pin in goes first,
+   and each folds name, disc, then stem (PIN_OUT_MS in RouteMap.jsx) */
+.map-pins.is-leaving .map-pin-text {
+  animation: pin-out 0.22s ease both;
+  animation-delay: calc((var(--count) - 1 - var(--order)) * 0.03s);
+}
+
+.map-pins.is-leaving .map-pin .stops-dot {
+  animation: pin-out 0.22s ease both;
+  animation-delay: calc((var(--count) - 1 - var(--order)) * 0.03s + 0.03s);
+}
+
+.map-pins.is-leaving .map-pin-stem {
+  animation: pin-stem-out 0.2s ease both;
+  animation-delay: calc((var(--count) - 1 - var(--order)) * 0.03s + 0.14s);
+}
+
+@keyframes pin-stem-out {
+  to {
+    scale: 1 0;
+  }
+}
+
+@keyframes pin-out {
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes pin-stem-in {

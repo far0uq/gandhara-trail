@@ -331,9 +331,12 @@ export function drawJoins(ctx, { links, roads }, junction, grown, curve) {
   for (const road of roads) {
     const { run, seen, color, seed } = road;
     const { points: line, widths } = curve ? curve.road(road.line) : { points: road.line };
-    // it's fainter the further it goes, and gone by the edge of the page
+    // it holds on far enough to be seen bending over the curve, then fades,
+    // gone by the edge of the page
     const grey = ctx.createLinearGradient(...line[0], ...line[seen - 1]);
-    grey.addColorStop(Math.min(0.5, PAST / seen), `rgba(${GREY},${GREY_SHOWS})`);
+    const held = Math.min(0.5, PAST / seen);
+    grey.addColorStop(held, `rgba(${GREY},${GREY_SHOWS})`);
+    grey.addColorStop(held + (1 - held) * 0.6, `rgba(${GREY},${GREY_SHOWS * 0.8})`);
     grey.addColorStop(1, `rgba(${GREY},0)`);
     const count = Math.max(2, Math.round(line.length * grown));
     fill(ctx, outline(line, count, seed, widths), grey);
@@ -347,7 +350,7 @@ export function drawJoins(ctx, { links, roads }, junction, grown, curve) {
     dashes(
       ctx, line, PAST, line.length,
       (i) => i < count,
-      (i) => shadeOf(i, run) * smoothstep(seen, PAST, i),
+      (i) => shadeOf(i, run) * smoothstep(seen, PAST + (seen - PAST) * 0.5, i),
       widths,
     );
   }

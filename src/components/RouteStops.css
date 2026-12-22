@@ -15,8 +15,9 @@
   display: grid;
   grid-auto-flow: column;
   grid-template-rows: repeat(var(--rows), var(--row-h));
-  grid-auto-columns: 236px;
-  column-gap: 10px;
+  /* each column as wide as its longest name, so no name breaks */
+  grid-auto-columns: max-content;
+  column-gap: 22px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -88,17 +89,12 @@
   line-height: 18px;
 }
 
-/* the distance sits under a name, or follows on from one that needs both
-   lines */
+/* a name on one line, the distance under it */
 .stops-name {
   display: block;
   font-size: 23px;
+  white-space: nowrap;
   text-underline-offset: 2px;
-}
-
-.stops-name.is-long {
-  display: inline;
-  margin-right: 8px;
 }
 
 .stops-note {
@@ -121,12 +117,6 @@
 .stops-item:focus-visible {
   outline: 2.5px dashed var(--ink);
   outline-offset: 1px;
-}
-
-@media (max-width: 1024px) {
-  .stops-list {
-    grid-auto-columns: 212px;
-  }
 }
 
 /* a phone has no room beside the map: the line runs across above the
@@ -184,8 +174,8 @@
 
 .stops.is-strip .stops-name {
   display: block;
-  margin-right: 0;
   font-size: 21px;
+  white-space: normal;
 }
 
 .stops.is-strip .stops-note {

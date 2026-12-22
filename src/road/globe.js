@@ -3,14 +3,19 @@
 // Out there the ground drops a little at the sides and what's on it comes out
 // thinner and smaller, the way a globe's edge does. Nothing moves sideways, so
 // everything still reaches the edge of the page.
-import { smoothstep } from "./camera.js";
+import { clamp, smoothstep } from "./camera.js";
 
-// how far the sides drop, as a share of half the page's height
-const DROP = 0.08;
+// how far the sides drop, as a share of half the page's height: enough to
+// see the ground fall away
+const DROP = 0.17;
+// how far out, as a share of half the page's width, the ground starts to fall
+const FALL_FROM = 0.45;
 // how much thinner and smaller things are at the edge
 const THIN = 0.38;
+// the roads only thin this much there, so they still read as roads
+const ROAD_THIN = 0.05;
 // how far a road runs out from under a painted end before it bends
-const EASE_IN = 120;
+const EASE_IN = 260;
 
 /** The curve over a `view` ({ left, right, top, bottom }, artwork pixels). */
 export function globe({ left, right, top, bottom }) {
@@ -19,8 +24,10 @@ export function globe({ left, right, top, bottom }) {
   const across = ([x, y]) => [(x - cx) / hw, (y - cy) / hh];
 
   /** Where a point on the ground is drawn. */
+  // a little short of halfway out it starts to fall, gently, steepening
+  // evenly out to the edge, as the rim of a globe does
   const place = (p) => {
-    const side = smoothstep(0.45, 1.1, Math.abs(across(p)[0]));
+    const side = clamp((Math.abs(across(p)[0]) - FALL_FROM) / (1 - FALL_FROM));
     return [p[0], p[1] + DROP * hh * side * side];
   };
   /** How big what's drawn at a point is, against the middle of the map. */
@@ -37,7 +44,7 @@ export function globe({ left, right, top, bottom }) {
       const k = smoothstep(0, EASE_IN, i);
       const q = place(p);
       points.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]);
-      widths.push(1 - k * (1 - size(p)));
+      widths.push(1 - k * (1 - size(p)) * (ROAD_THIN / THIN));
     });
     return { points, widths };
   };

@@ -65,3 +65,15 @@ export function wingPath(pose, mirrored = false) {
   );
   return `M${tip}C${c1} ${c2} ${elbow}C${c3} ${c4} ${shoulder}`;
 }
+
+/** How long a flock is up: until its slowest bird is across, in ms. */
+export const flightTime = (birds) => Math.max(...birds.map((b) => b.delay + b.ms));
+
+/**
+ * The flocks still crossing at `now` (each carries the time it `ends`). The
+ * same list when none has landed, so nothing redraws for it.
+ */
+export function stillFlying(flocks, now) {
+  const left = flocks.filter((f) => f.ends > now);
+  return left.length === flocks.length ? flocks : left;
+}

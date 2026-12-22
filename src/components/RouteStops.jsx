@@ -2,9 +2,6 @@ import { useEffect, useRef } from "react";
 import { roadFor } from "../road/roads";
 import "./RouteStops.css";
 
-// a name past this many letters needs two lines
-const LONG = 19;
-
 /**
  * Every site on a route, listed along a length of its painted line. Picking
  * one goes there; picking the one you're at opens its details.
@@ -30,8 +27,7 @@ function RouteStops({ route, strip, current, pointed, onPoint, onPick, onOpen })
       className={`stops${strip ? " is-strip" : ""}`}
       style={{
         "--route": route.color, "--rows": rows,
-        // shorter routes have the height to give long names more room
-        "--row-h": rows > 3 ? "40px" : "54px",
+        "--row-h": rows > 3 ? "40px" : "48px",
       }}
       aria-label={`Sites on ${route.label}`}
     >
@@ -61,7 +57,7 @@ function RouteStops({ route, strip, current, pointed, onPoint, onPick, onOpen })
               >
                 <span className="stops-dot">{i + 1}</span>
                 <span className="stops-text">
-                  <span className={`stops-name${site.name.length > LONG ? " is-long" : ""}`}>{site.name}</span>
+                  <span className="stops-name">{site.name}</span>
                   <span className="stops-note">
                     {here ? "you are here" : km == null ? "the start" : `${km || "<1"} km on`}
                   </span>

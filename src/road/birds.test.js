@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SHOULDER, WINGBEAT, nextFlightIn, planFlight, wingPath } from "./birds.js";
+import { SHOULDER, WINGBEAT, flightTime, nextFlightIn, planFlight, stillFlying, wingPath } from "./birds.js";
 
 // a fixed run of "random" numbers, so a flight can be checked
 const seeded = (seed) => () => {
@@ -65,4 +65,16 @@ test("the beat goes up, then down below the shoulder", () => {
   const tipY = WINGBEAT.map((pose) => pose[0][1]);
   assert.ok(Math.min(...tipY) < SHOULDER[1] - 12);
   assert.ok(Math.max(...tipY) > SHOULDER[1] + 4);
+});
+
+test("a flock is gone once its slowest bird's crossing is over", () => {
+  const birds = [{ delay: 0, ms: 16000 }, { delay: 600, ms: 18000 }];
+  assert.equal(flightTime(birds), 18600);
+  const flocks = [
+    { id: 1, ends: 10000 },
+    { id: 2, ends: 30000 },
+  ];
+  assert.deepEqual(stillFlying(flocks, 20000).map((f) => f.id), [2]);
+  // nothing landed: the same list back, so nothing redraws
+  assert.equal(stillFlying(flocks, 5000), flocks);
 });

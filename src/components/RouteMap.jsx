@@ -50,6 +50,9 @@ function cornerBox(strip, touring, w, h) {
 // switch goes straight to
 const DOT_REACH = 16;
 const ZOOMS = [1, 1.5, 2];
+// how long the pins take to fold away: each a beat after the next, and the
+// last one's own fold (the .map-pins.is-leaving timings in RouteMap.css)
+const PIN_OUT_MS = (count) => Math.max(0, count - 1) * 30 + 340;
 // the ruler's ticks from 1× to 2×: long ones at each step, short between
 const TICKS = 16;
 
@@ -118,12 +121,16 @@ function RouteMap({
   // as soon as the routes have drawn themselves in, they all rise together
   // as if pointed at and settle back, and only then do the grey roads grow
   const [showing, setShowing] = useState(false);
+  // the haze toward the horizon comes in with the grey roads
+  const [hazed, setHazed] = useState(false);
   const still = prefersStill();
+  const hazy = hazed || phase === "done" || (still && phase === "draw");
   useEffect(() => {
     if (phase !== "draw" || still) return undefined;
     const timers = [
       setTimeout(() => setShowing(true), RISE_AT),
       setTimeout(() => setShowing(false), RISE_AT + RISE_MS),
+      setTimeout(() => setHazed(true), LINKS_AT),
     ];
     return () => {
       timers.forEach(clearTimeout);
@@ -193,9 +200,25 @@ function RouteMap({
   // 2 every site pinned where it is
   const stage = zoom.level >= PINS_FROM - 0.01 ? 2 : zoom.level >= BACKED_FROM - 0.01 ? 1 : 0;
   useEffect(() => onZoomed?.(stage), [stage, onZoomed]);
+  // zoomed back out from 2x, every pin folds away again, its arrival played
+  // backwards, before it goes
+  const [leaving, setLeaving] = useState(false);
+  const pinned = !active && stage === 2;
+  const wasPinned = useRef(pinned);
+  useEffect(() => {
+    const was = wasPinned.current;
+    wasPinned.current = pinned;
+    if (pinned || active || !was || prefersStill()) {
+      setLeaving(false);
+      return undefined;
+    }
+    setLeaving(true);
+    const timer = setTimeout(() => setLeaving(false), PIN_OUT_MS(dots.length));
+    return () => clearTimeout(timer);
+  }, [pinned, active, dots.length]);
   // from 2x in every site is pinned where it is; short of that, only the one
   // being pointed at
-  const pins = !active && stage === 2 ? dots : named ? [named] : [];
+  const pins = pinned || leaving ? dots : named ? [named] : [];
   // nothing's named while the view is on the move
   if (named && (zoom.moving || active)) setNamed(null);
 
@@ -217,7 +240,7 @@ function RouteMap({
       ref={boxRef}
       className={`route-map${active ? " is-corner" : ""}${strip ? " is-strip" : ""}${
         drawn ? "" : ` is-${phase}`
-      }`}
+      }${hazy ? " is-hazy" : ""}`}
       inert={inert}
     >
       {active && (
@@ -320,7 +343,11 @@ function RouteMap({
         {/* close in, a site's own block from the list, pinned above its dot: all
             the paper goes down first, then the names, then every disc, so where sites
             crowd one's paper never fogs another's name or number */}
-        <div className="map-pins" aria-hidden="true">
+        <div
+          className={`map-pins${leaving ? " is-leaving" : ""}`}
+          style={{ "--count": pins.length }}
+          aria-hidden="true"
+        >
           {["is-patch", "is-words"].flatMap((layer) =>
             pins.map((dot, i) => (
               <div
