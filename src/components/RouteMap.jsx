@@ -13,6 +13,7 @@ import { siteNote } from "../road/notes";
 import { clamp } from "../road/camera";
 import Meadow from "./Meadow";
 import Birds from "./Birds";
+import BentMap from "./BentMap";
 import RouteLinks from "./RouteLinks";
 import RoutePath from "./RoutePath";
 import RouteStops from "./RouteStops";
@@ -139,6 +140,12 @@ function RouteMap({
   }, [phase, still]);
 
   const zoomRef = useRef(null);
+  // the map seen on a curved screen, when the page can draw it
+  const pathsRef = useRef(null);
+  const bendRef = useRef(null);
+  const [bent, setBent] = useState(false);
+  // the flat spot of the map under a point of the screen
+  const flatAt = (e) => bendRef.current?.unbend(e.clientX, e.clientY) ?? [e.clientX, e.clientY];
   const edgesRef = useRef([]);
   const [named, setNamed] = useState(null);
   const clips = useRouteClips();
@@ -227,7 +234,8 @@ function RouteMap({
     const { z, x: px, y: py } = zoom.view();
     if (z < NAMES_FROM - 0.01) return null;
     const rect = boxRef.current.getBoundingClientRect();
-    const [x, y] = [e.clientX - rect.left, e.clientY - rect.top];
+    const [cx, cy] = flatAt(e);
+    const [x, y] = [cx - rect.left, cy - rect.top];
     const near = (d) => Math.hypot(px + d.x * z - x, py + d.y * z - y);
     const dot = dots.reduce((a, b) => (near(b) < near(a) ? b : a));
     return near(dot) < DOT_REACH * Math.min(1, z / 2) + 6
@@ -240,7 +248,7 @@ function RouteMap({
       ref={boxRef}
       className={`route-map${active ? " is-corner" : ""}${strip ? " is-strip" : ""}${
         drawn ? "" : ` is-${phase}`
-      }${hazy ? " is-hazy" : ""}`}
+      }${hazy ? " is-hazy" : ""}${bent ? " is-bent" : ""}`}
       inert={inert}
     >
       {active && (
@@ -254,11 +262,13 @@ function RouteMap({
       {/* the haze toward the page's edge: it stays put while
           the map moves under it */}
       <div className="map-lens">
+      <BentMap pathsRef={pathsRef} bendRef={bendRef} flat={!!active || phase === "hold"} onBent={setBent} />
       <div
         ref={zoomRef}
         className={`map-zoom${zoom.level > 1 ? " is-zoomed" : ""}`}
       >
       <div
+        ref={pathsRef}
         className={`map-paths${!active && (hoveredRoute || named) ? " is-hovering" : ""}`}
         style={{ transform }}
         onPointerDown={zoom.handlers.onPointerDown}
@@ -273,20 +283,20 @@ function RouteMap({
         onLostPointerCapture={zoom.handlers.onPointerCancel}
         onMouseMove={(e) => {
           if (zoom.dragged()) return;
-          onHoverRoute(routeAt(e.clientX, e.clientY));
+          onHoverRoute(routeAt(...flatAt(e)));
           if (!active) setNamed(dotAt(e));
         }}
         onMouseLeave={() => {
           onHoverRoute(null);
           setNamed(null);
         }}
-        onMouseDown={(e) => onPressRoute(routeAt(e.clientX, e.clientY))}
+        onMouseDown={(e) => onPressRoute(routeAt(...flatAt(e)))}
         onClick={(e) => {
           if (zoom.dragged()) return;
           // a named dot opens its route at that site
           const dot = dotAt(e);
           if (dot) return onPickRoute(dot.route.label, dot.index);
-          const label = routeAt(e.clientX, e.clientY);
+          const label = routeAt(...flatAt(e));
           if (label) onPickRoute(label);
         }}
       >
@@ -297,6 +307,8 @@ function RouteMap({
             <span
               key={dot.id}
               className={`sonar${seen.has(dot.id) ? " is-quiet" : ""}`}
+              data-bx={dot.x}
+              data-by={dot.y}
               style={{
                 left: dot.x - dot.w / 2,
                 top: dot.y - dot.h / 2,
@@ -353,6 +365,8 @@ function RouteMap({
               <div
                 key={`${layer}-${dot.id}`}
                 className={`map-pin ${layer}`}
+                data-bx={dot.x}
+                data-by={dot.y}
                 style={{ left: dot.x, top: dot.y, "--order": i }}
               >
                 <span className="map-pin-text stops-text">
@@ -368,6 +382,8 @@ function RouteMap({
             <div
               key={dot.id}
               className="map-pin"
+              data-bx={dot.x}
+              data-by={dot.y}
               style={{ left: dot.x, top: dot.y, "--route": dot.route.color, "--order": i }}
             >
               <span className="map-pin-stem" />

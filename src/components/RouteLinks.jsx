@@ -39,6 +39,8 @@ function RouteLinks({ routes, breakpoint, w, h, phase, growAt = 1200, onDrawn })
       ctx.clearRect(0, 0, width, height);
       ctx.translate(-left, -top);
       drawJoins(ctx, joins, painted.current.junction, grown);
+      // so a copy of it elsewhere knows it has changed
+      ctx.canvas.drawn = (ctx.canvas.drawn ?? 0) + 1;
     };
     if (phase === "hold") return undefined;
     if (phase === "done") {
