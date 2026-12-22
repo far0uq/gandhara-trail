@@ -50,6 +50,8 @@ function cornerBox(strip, touring, w, h) {
 // switch goes straight to
 const DOT_REACH = 16;
 const ZOOMS = [1, 1.5, 2];
+// the ruler's ticks from 1× to 2×: long ones at each step, short between
+const TICKS = 16;
 
 /** The CSS for where a route goes; its artwork starts out as wide as the page. */
 const placed = ({ scale, tx, ty }, w) =>
@@ -362,12 +364,21 @@ function RouteMap({
         />
       ))}
 
-      {/* closer in on the full map, on a rail up the right side: 2× at the
-          top, 1× at the foot, and a marker that rides to wherever it's headed */}
+      {/* closer in on the full map: a ruler in a tab of the frame, up the
+          right side, 2× at the top and 1× at the foot */}
       <div className="zoom-toggle" role="group" aria-label="Zoom">
-        <span className="zoom-rail" aria-hidden="true">
+        {/* a ruler: a long tick at each step, short ones between, and a
+            needle riding to the level it's headed for */}
+        <span className="zoom-ruler" aria-hidden="true">
+          {Array.from({ length: TICKS + 1 }, (_, i) => (
+            <span
+              key={i}
+              className={i % (TICKS / 2) ? "zoom-tick" : "zoom-tick is-long"}
+              style={{ "--at": 1 - i / TICKS }}
+            />
+          ))}
           <span
-            className="zoom-thumb"
+            className="zoom-needle"
             style={{ "--at": clamp(zoom.level - 1, 0, 1) }}
           />
         </span>

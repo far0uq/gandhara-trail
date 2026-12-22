@@ -241,77 +241,79 @@
   }
 }
 
-/* a tab of the frame's own ink on the right edge, centred, the way the
-   ticket button hangs off the bottom: a rail with 2× at the top and 1× at
-   the foot, each step a link beside its tick, and a marker riding to the
-   one it's headed for */
+/* a thin tab of the frame's ink on the right, centred, square where it
+   meets the frame like the ticket button; in it a ruler runs from 2× at the top to 1× at the
+   foot, a long tick at each step and short ones between */
 .zoom-toggle {
+  --pad: 32px;
   position: absolute;
   z-index: 4;
   top: 50%;
   right: 0;
-  width: 50px;
-  height: 104px;
+  width: 42px;
+  height: 250px;
   translate: 0 -50%;
-  border-radius: 16px 0 0 16px;
+  border-radius: 10px 0 0 10px;
   background: var(--ink);
   pointer-events: auto;
   transition: opacity 0.4s ease;
 }
 
-.zoom-rail {
+.zoom-ruler {
   position: absolute;
-  top: 18px;
-  right: 11px;
-  bottom: 18px;
-  width: 1.5px;
-  border-radius: 1px;
-  background: color-mix(in srgb, #fffdf3 55%, transparent);
+  top: var(--pad);
+  right: 0;
+  bottom: var(--pad);
+  width: 12px;
 }
 
-.zoom-thumb {
+.zoom-tick,
+.zoom-needle {
   position: absolute;
   top: calc((1 - var(--at)) * 100%);
-  left: 50%;
+  right: 0;
+  height: 1px;
+  translate: 0 -50%;
+}
+
+.zoom-tick {
+  width: 5px;
+  background: color-mix(in srgb, #fffdf3 40%, transparent);
+}
+
+.zoom-tick.is-long {
   width: 9px;
-  height: 9px;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
+  background: color-mix(in srgb, #fffdf3 75%, transparent);
+}
+
+/* where it's headed: a brighter, longer line that slides along the ruler */
+.zoom-needle {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
   background: #fffdf3;
-  translate: -50% -50%;
   transition: top 0.45s cubic-bezier(0.16, 0.84, 0.44, 1);
 }
 
 .zoom-toggle button {
   position: absolute;
-  /* the rail's own span: 18px in from each end of the tab */
-  top: calc(18px + (1 - var(--at)) * (100% - 36px));
+  top: calc(var(--pad) + (1 - var(--at)) * (100% - 2 * var(--pad)));
   right: 0;
   left: 0;
   display: flex;
   height: 22px;
   align-items: center;
-  padding: 0 0 0 7px;
+  padding: 0 0 0 11px;
   border: 0;
   background: none;
-  color: color-mix(in srgb, #fffdf3 55%, transparent);
+  color: color-mix(in srgb, #fffdf3 50%, transparent);
   cursor: pointer;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 700;
+  letter-spacing: -0.2px;
   translate: 0 -50%;
   transition: color 0.2s ease;
-}
-
-/* the tick on the rail */
-.zoom-toggle button::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  width: 7px;
-  height: 1.5px;
-  background: color-mix(in srgb, #fffdf3 55%, transparent);
 }
 
 .zoom-toggle button:hover,
@@ -332,7 +334,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zoom-thumb {
+  .zoom-needle {
     transition: none;
   }
 }
