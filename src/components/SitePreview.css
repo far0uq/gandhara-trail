@@ -4,7 +4,7 @@
   z-index: 4;
   right: 30px;
   /* above the zoom switch */
-  bottom: 74px;
+  bottom: calc(74px + var(--foot, 0px));
   visibility: hidden;
   pointer-events: none;
   /* zoomed in, the map runs under it: a patch of paper, airbrushed at the edge */

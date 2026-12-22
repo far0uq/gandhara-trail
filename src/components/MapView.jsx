@@ -412,6 +412,15 @@ function MapView({ intro = "done" }) {
         shown={!focusedRoute && breakpoint === "desktop" && zoomStage < 2 ? hoveredRoute : null}
       />
 
+      <footer className="map-credits" inert={!!focusedRoute || !!cinematic}>
+        <span>Designed and developed by Farouq Haider</span>
+        <span>
+          In collaboration with the Directorate of Archaeology &amp; Museums, Khyber
+          Pakhtunkhwa
+        </span>
+        <span>Photography courtesy of the Directorate</span>
+      </footer>
+
       <a
         className="map-cta"
         ref={ctaRef}

@@ -61,6 +61,33 @@
 
 /* everything on the map, closer in and dragged about; sized as the page.
    useMapZoom moves it, frame by frame */
+.map-lens {
+  position: absolute;
+  inset: 0;
+}
+
+/* where the ground curves away at the page's edge it falls into a little
+   shade, as a globe's rim does: the roads drawn out there bend and thin over
+   the same curve (road/globe.js) */
+.map-lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 72% 78% at 50% 46%,
+    transparent 58%,
+    rgb(150 108 68 / 0.05) 82%,
+    rgb(150 108 68 / 0.11) 100%
+  );
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.route-map.is-corner .map-lens::after,
+.route-map.is-hold .map-lens::after {
+  opacity: 0;
+}
+
 .map-zoom {
   position: absolute;
   inset: 0;
@@ -70,7 +97,7 @@
 
 /* a cross of arrows, lying flat on the ground as the drawings do */
 .map-zoom.is-zoomed .map-paths {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%23fdf9e3' stroke-width='4.6' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3Cpath stroke='%233b1a08' stroke-width='1.8' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3C/g%3E%3C/svg%3E") 16 16, move;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%23fffdf3' stroke-width='4.6' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3Cpath stroke='%233b1a08' stroke-width='1.8' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3C/g%3E%3C/svg%3E") 16 16, move;
   touch-action: none;
 }
 
@@ -79,7 +106,7 @@
 }
 
 .map-zoom.is-zoomed .map-paths:active {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%23fdf9e3' stroke-width='4.6' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3Cpath stroke='%233b1a08' stroke-width='1.8' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3C/g%3E%3C/svg%3E") 16 16, move;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='%23fffdf3' stroke-width='4.6' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3Cpath stroke='%233b1a08' stroke-width='1.8' d='M4 16h24M16 8.2v15.6M7.6 13.8 4 16l3.6 2.2M24.4 13.8 28 16l-3.6 2.2M13.3 10.1 16 8.2l2.7 1.9M13.3 21.9 16 23.8l2.7-1.9'/%3E%3C/g%3E%3C/svg%3E") 16 16, move;
 }
 
 /* pushed past an edge: that side of the frame warms to brown once, slowly,
@@ -94,7 +121,7 @@
 .map-edge.is-left,
 .map-edge.is-right {
   top: 0;
-  bottom: 0;
+  bottom: var(--foot, 0px);
   width: 18px;
 }
 
@@ -121,7 +148,7 @@
 }
 
 .map-edge.is-bottom {
-  bottom: 0;
+  bottom: var(--foot, 0px);
   background: linear-gradient(to top, #9c6a3c, transparent);
 }
 
@@ -168,7 +195,7 @@
   height: var(--lift);
   border-radius: 2px;
   background: var(--ink);
-  box-shadow: 0 0 0 1.5px rgb(253 250 224 / 0.9);
+  box-shadow: 0 0 0 1.5px rgb(255 254 240 / 0.9);
   transform-origin: bottom;
   animation: pin-stem-in 0.2s ease both;
   animation-delay: calc(var(--order) * 0.04s);
@@ -176,7 +203,7 @@
 
 .map-pin .stops-dot {
   position: absolute;
-  box-shadow: 0 0 0 2px #fdf9e3, 0 2px 6px 2px rgb(58 30 10 / 0.25);
+  box-shadow: 0 0 0 2px #fffdf3, 0 2px 6px 2px rgb(58 30 10 / 0.25);
   translate: -50% calc(-50% - var(--lift));
   animation: pin-in 0.22s ease both;
   animation-delay: calc(var(--order) * 0.04s + 0.05s);
@@ -198,8 +225,8 @@
 /* the names are drawn twice: once as paper alone, under all of them */
 .map-pin.is-patch .map-pin-text {
   color: transparent;
-  background: rgb(253 250 224 / 0.92);
-  box-shadow: 0 0 12px 8px rgb(253 250 224 / 0.92);
+  background: rgb(255 254 240 / 0.92);
+  box-shadow: 0 0 12px 8px rgb(255 254 240 / 0.92);
 }
 
 @keyframes pin-stem-in {
@@ -218,12 +245,12 @@
   position: absolute;
   z-index: 4;
   right: 30px;
-  bottom: 24px;
+  bottom: calc(24px + var(--foot, 0px));
   display: flex;
   padding: 3px;
   border: 1.5px solid var(--ink);
   border-radius: 999px;
-  background: #fdf9e3;
+  background: #fffdf3;
   pointer-events: auto;
   transition: opacity 0.4s ease;
 }
@@ -249,7 +276,7 @@
 
 .zoom-toggle button.is-on {
   background: var(--ink);
-  color: #fdf9e3;
+  color: #fffdf3;
 }
 
 .zoom-toggle button:focus-visible {
@@ -267,14 +294,14 @@
 @media (max-width: 1024px) {
   .zoom-toggle {
     right: 20px;
-    bottom: 150px;
+    bottom: calc(150px + var(--foot, 0px));
   }
 }
 
 @media (max-width: 767px) {
   .zoom-toggle {
     right: 14px;
-    bottom: 142px;
+    bottom: calc(142px + var(--foot, 0px));
   }
 
   .zoom-toggle button {
@@ -388,8 +415,8 @@
 .corner-patch {
   position: absolute;
   border-radius: 40px;
-  background: #fdf9e3;
-  box-shadow: 0 0 18px 16px #fdf9e3;
+  background: #fffdf3;
+  box-shadow: 0 0 18px 16px #fffdf3;
   opacity: 0.88;
   transition: opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease);
   animation: corner-in 0.4s ease 0.5s backwards;
@@ -420,7 +447,7 @@
   left: 0;
   border: 0;
   border-radius: 12px;
-  background: #fdf9e3;
+  background: #fffdf3;
   color: var(--ink);
   cursor: pointer;
   padding: 8px 4px;
@@ -472,7 +499,7 @@
   /* names open away from the edge of the screen */
   left: 0;
   border-radius: 8px;
-  background: #fdf9e3;
+  background: #fffdf3;
   color: var(--ink);
   font-family: "Reenie Beanie", cursive;
   font-size: 27px;
@@ -541,7 +568,7 @@
   box-sizing: border-box;
   width: 16px;
   height: 16px;
-  border: 3px solid #fdf9e3;
+  border: 3px solid #fffdf3;
   border-radius: 50%;
   background: var(--ink);
   box-shadow: 0 0 0 2px var(--ink);
@@ -631,4 +658,62 @@
     -webkit-mask-image: none;
     mask-image: none;
   }
+}
+
+/* now and then a few birds cross the full map, drawn as loosely as the trees */
+.map-birds {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.route-map.is-corner .map-birds {
+  opacity: 0;
+}
+
+.map-bird {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  animation: bird-cross var(--ms) linear var(--delay) both;
+}
+
+@keyframes bird-cross {
+  from {
+    transform: translate(var(--x0), var(--y0));
+  }
+  to {
+    transform: translate(var(--x1), var(--y1));
+  }
+}
+
+/* a slow rise and fall on the air */
+.map-bird-bob {
+  position: absolute;
+  animation: bird-bob 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes bird-bob {
+  to {
+    translate: 0 7px;
+  }
+}
+
+.map-bird-wings {
+  position: absolute;
+  /* the shoulder over the bird's own point */
+  left: -13px;
+  top: -7.6px;
+  width: 26px;
+  overflow: visible;
+  fill: none;
+  stroke: #cdb877;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: scale(calc(var(--size) * var(--facing)), var(--size));
 }

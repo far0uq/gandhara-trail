@@ -3,6 +3,7 @@ import DRAWINGS from "../data/drawings.json";
 import LEGS from "../data/legs.json";
 import { spread } from "../road/chart";
 import { allRoads, placeDrawings } from "../road/meadow";
+import { globe } from "../road/globe";
 
 // the page's words and marks, which no drawing goes under
 const WORDS = ".map-header, .map-legend, .map-cta, .compass, .zoom-toggle";
@@ -45,6 +46,8 @@ function Meadow({ routes, breakpoint, w, h, ready }) {
     [roads, keepOut, left, top, scale],
   );
   if (!drawings) return null;
+  // out toward the edges they sit on the curve of the ground, and shrink
+  const curve = globe(view);
 
   const [sheetW, sheetH] = DRAWINGS.sheet;
   return (
@@ -53,7 +56,11 @@ function Meadow({ routes, breakpoint, w, h, ready }) {
       style={{ transform: `scale(${scale}) translate(${-left}px, ${-top}px)` }}
       aria-hidden="true"
     >
-      {drawings.map(({ piece, x, y, w: dw, h: dh }) => {
+      {drawings.map((drawing) => {
+        const { piece, x, y } = drawing;
+        const [gx, gy] = curve.place([x, y]);
+        const size = curve.size([x, y]);
+        const [dw, dh] = [drawing.w * size, drawing.h * size];
         const p = DRAWINGS.pieces[piece];
         const [kx, ky] = [dw / p.w, dh / p.h];
         return (
@@ -61,8 +68,8 @@ function Meadow({ routes, breakpoint, w, h, ready }) {
             key={`${piece}@${x},${y}`}
             className="map-drawing"
             style={{
-              left: x - dw / 2,
-              top: y - dh / 2,
+              left: gx - dw / 2,
+              top: gy - dh / 2,
               width: dw,
               height: dh,
               backgroundPosition: `${-p.x * kx}px ${-p.y * ky}px`,

@@ -35,7 +35,7 @@
   bottom: 26px;
   box-sizing: border-box;
   width: min(520px, 40vw);
-  background: #fdf9e3;
+  background: #fffdf3;
   box-shadow: 0 10px 34px color-mix(in srgb, var(--ink) 20%, transparent);
   /* scrolling lives on the inner element so the animated one stays a plain
      composited layer */
@@ -182,7 +182,7 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, #fdf9e3 88%, transparent);
+  background: color-mix(in srgb, #fffdf3 88%, transparent);
   color: var(--ink);
   cursor: pointer;
   padding: 0;
@@ -198,7 +198,7 @@
 }
 
 .site-overlay-arrow:hover {
-  background: #fdf9e3;
+  background: #fffdf3;
 }
 
 /* stays focusable at the ends, so the keyboard doesn't lose its place */

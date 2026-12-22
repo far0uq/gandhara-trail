@@ -8,6 +8,9 @@
 
 .map-view {
   --ink: #391701;
+  /* the credits band along the bottom of the full map; what sits at the
+     bottom stands on it */
+  --foot: 24px;
   transition: --ink 0.6s ease;
   position: fixed;
   inset: 0;
@@ -17,7 +20,7 @@
   /* #root still carries text-align: center from the Vite scaffold, which
      only shows up once a label wraps onto a second line */
   text-align: left;
-  background: #fdfae0 url("/Map_Paper.png") top center / 100% auto
+  background: #fffef0 url("/Map_Paper.png") top center / 100% auto
     no-repeat;
 }
 
@@ -65,7 +68,7 @@
   position: absolute;
   z-index: 4;
   left: 30px;
-  bottom: 100px;
+  bottom: calc(100px + var(--foot));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -129,7 +132,7 @@
   position: absolute;
   z-index: 4;
   left: 0;
-  bottom: 0;
+  bottom: var(--foot);
   display: flex;
   width: 300px;
   height: 60px;
@@ -284,7 +287,7 @@
   .map-legend {
     left: 0;
     right: 0;
-    bottom: 100px;
+    bottom: calc(100px + var(--foot));
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
@@ -319,7 +322,7 @@
   .map-cta {
     left: 16px;
     right: 16px;
-    bottom: 16px;
+    bottom: calc(16px + var(--foot));
     width: auto;
     height: 64px;
     border-radius: 999px;
@@ -357,7 +360,7 @@
   .map-legend {
     left: 16px;
     right: 16px;
-    bottom: 88px;
+    bottom: calc(88px + var(--foot));
     flex-wrap: nowrap;
     padding: 0;
   }
@@ -454,11 +457,11 @@
 /* zoomed in, the map runs under the chrome: each piece gets a soft patch of
    paper behind it, airbrushed at the edges, so it still reads */
 .map-view {
-  --haze: rgb(253 250 224 / 0);
+  --haze: rgb(255 254 240 / 0);
 }
 
 .map-view.is-zoomed-in {
-  --haze: rgb(253 250 224 / 0.92);
+  --haze: rgb(255 254 240 / 0.92);
 }
 
 .map-view .map-header,
@@ -495,4 +498,93 @@
 
 .map-view.is-zoomed-in .map-header {
   width: max-content;
+}
+
+/* who made it, along the bottom of the full map: a strip of the frame's own
+   ink that the ticket button rises out of */
+.map-credits {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  height: var(--foot);
+  align-items: center;
+  /* out of the way, along to the right */
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  /* the frame's border runs on under the band: sit the words in the middle
+     of the two together */
+  padding: 4px 30px 0;
+  background: var(--ink);
+  color: rgb(255 253 243 / 0.62);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  text-align: center;
+  transition:
+    opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease),
+    translate var(--chrome-fade, 0.45s) var(--chrome-ease, ease);
+}
+
+.map-credits span + span::before {
+  content: "·";
+  margin: 0 9px;
+  opacity: 0.7;
+}
+
+/* only on the full map: a route or the tour has the whole frame */
+.map-view.is-route-focused,
+.map-view.is-cinematic {
+  --foot: 0px;
+}
+
+.map-view.is-route-focused .map-credits,
+.map-view.is-cinematic .map-credits {
+  opacity: 0;
+  translate: 0 100%;
+  pointer-events: none;
+}
+
+.map-view.is-intro-hold .map-credits {
+  opacity: 0;
+  transition: none;
+}
+
+.map-view.is-intro-reveal .map-credits {
+  transition: opacity 0.5s ease 0.75s;
+}
+
+/* narrower screens have no room for one line: one credit to a line */
+@media (max-width: 1024px) {
+  .map-view {
+    --foot: 50px;
+  }
+
+  .map-credits {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    padding: 4px 16px 0;
+    font-size: 9.5px;
+  }
+
+  .map-credits span + span::before {
+    content: none;
+  }
+}
+
+/* and on a phone the middle one takes two */
+@media (max-width: 767px) {
+  .map-view {
+    --foot: 58px;
+  }
+
+  .map-credits {
+    font-size: 8.5px;
+  }
 }

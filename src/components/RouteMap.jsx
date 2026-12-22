@@ -10,6 +10,7 @@ import useMapZoom, { BACKED_FROM, NAMES_FROM, PINS_FROM } from "../hooks/useMapZ
 import SEGMENTS from "../data/segments.json";
 import { siteNote } from "../road/notes";
 import Meadow from "./Meadow";
+import Birds from "./Birds";
 import RouteLinks from "./RouteLinks";
 import RoutePath from "./RoutePath";
 import RouteStops from "./RouteStops";
@@ -21,6 +22,14 @@ import "./RouteMap.css";
  * The corner's box: bottom left, on a tour too, or a strip across the top of
  * small screens. There a tour moves it bottom right, beside its controls.
  */
+// the intro's flourish: a beat after the grey roads are in, every route is up
+// for as long as its rise takes, its clips at three times their speed (the
+// hover clip runs 1.03s, the leave 1.53s)
+const SHOW_AFTER = 100;
+const SHOW_RATE = 3;
+const SHOW_FOR = 360;
+const LEAVE_MS = 1530;
+
 function cornerBox(strip, touring, w, h) {
   if (strip && touring) {
     // what's left of the bottom row, beyond the buttons in its middle
@@ -102,6 +111,30 @@ function RouteMap({
   const onDrawn = useCallback(() => setDrawn(true), []);
   if (activeRoute && !drawn) setDrawn(true);
   const phase = drawn ? "done" : intro === "hold" ? "hold" : "draw";
+
+  // once the grey roads are in, the routes all rise together as if pointed
+  // at and settle back, quicker than a hover
+  const [showing, setShowing] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!drawn || activeRoute || shown.current) return undefined;
+    shown.current = true;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    setQuick(true);
+    const over = SHOW_AFTER + SHOW_FOR;
+    const timers = [
+      setTimeout(() => setShowing(true), SHOW_AFTER),
+      setTimeout(() => setShowing(false), over),
+    ];
+    // back to the clips' own speed once the last has settled
+    timers.push(setTimeout(() => setQuick(false), over + LEAVE_MS / SHOW_RATE + 100));
+    return () => {
+      timers.forEach(clearTimeout);
+      setShowing(false);
+      setQuick(false);
+    };
+  }, [drawn, activeRoute]);
 
   const zoomRef = useRef(null);
   const edgesRef = useRef([]);
@@ -206,6 +239,9 @@ function RouteMap({
       )}
 
       {/* the legend's buttons open the same routes from the keyboard */}
+      {/* the page's edge, where the ground curves away: it stays put while
+          the map moves under it */}
+      <div className="map-lens">
       <div
         ref={zoomRef}
         className={`map-zoom${zoom.level > 1 ? " is-zoomed" : ""}`}
@@ -281,7 +317,8 @@ function RouteMap({
           >
             <RoutePath
               route={route}
-              hovered={!active && hoveredRoute === route.label}
+              hovered={!active && (hoveredRoute === route.label || showing)}
+              rate={quick ? SHOW_RATE : 1}
               pressed={!active && pressedRoute === route.label}
               imgRef={(el) => {
                 images.current[route.label] = el;
@@ -290,6 +327,7 @@ function RouteMap({
             />
           </div>
         ))}
+        <Birds w={w} h={h} flying={phase === "done" && !active && !touring} />
         {/* close in, a site's own block from the list, pinned above its dot: all
             the paper goes down first, then the names, then every disc, so where sites
             crowd one's paper never fogs another's name or number */}
@@ -321,6 +359,7 @@ function RouteMap({
             </div>
           ))}
         </div>
+      </div>
       </div>
       </div>
 

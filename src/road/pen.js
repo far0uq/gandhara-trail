@@ -1,7 +1,7 @@
 // The hand that draws everything: wobbly ink lines and loose washes.
 import { hash } from "./noise.js";
 
-export const PAPER = "#fdf9e3";
+export const PAPER = "#fffdf3";
 
 /** "#ff3e37" -> "255,62,55", optionally darkened, for building rgba()s. */
 export const rgb = (hex, shade = 1) =>
