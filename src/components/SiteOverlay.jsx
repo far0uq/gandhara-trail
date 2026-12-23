@@ -4,6 +4,9 @@ import { isPanorama } from "../road/panorama";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
 import PanoramaView from "./PanoramaView";
 
+// up to this many photos, a dot each; past it, a count
+const DOTS_UP_TO = 6;
+
 /**
  * Detail panel for a single site. Everything it shows comes from `site`, so it
  * renders any entry from src/data/sites.json unchanged.
@@ -110,7 +113,14 @@ function SiteOverlay({ site }) {
             );
           })}
 
-        {images.length > 1 && (
+        {/* where you are among the photos, bottom right, clear of the
+            panorama's label: a dot each, or past a handful a count */}
+        {images.length > DOTS_UP_TO && (
+          <p className="site-overlay-count" aria-live="polite">
+            {current + 1} / {images.length}
+          </p>
+        )}
+        {images.length > 1 && images.length <= DOTS_UP_TO && (
           <div className="site-overlay-dots">
             {images.map((src, i) => (
               <button

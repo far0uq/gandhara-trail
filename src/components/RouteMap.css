@@ -26,6 +26,12 @@
 .map-path-group {
   position: absolute;
   inset: 0;
+  /* at least as tall as the artwork (977 x 648) at this width: the intro's
+     mask only covers the box, and on a wide screen the art runs below the
+     screen-sized box, which cut a route off until the intro ended */
+  bottom: auto;
+  aspect-ratio: 977 / 648;
+  min-height: 100%;
   pointer-events: none;
   transform-origin: 0 0;
   transition: opacity 0.5s ease;

@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
+// how tall the strip along the foot is that belongs to the scrollbar
+const BAR_PX = 18;
+
 /**
  * A panorama shown whole: as tall as the screen allows, and dragged (or
  * scrolled) sideways to look along it. Escape, the cross or a click on the
@@ -38,8 +41,19 @@ function PanoramaView({ src, name, host, onClose }) {
     };
   }, [onClose]);
 
+  // on the scrollbar, or the strip along the foot where it shows: on a Mac it
+  // floats over the bottom of the strip rather than taking room of its own
+  const onBar = (e) => {
+    const strip = stripRef.current;
+    const box = strip.getBoundingClientRect();
+    const foot = Math.min(box.bottom - BAR_PX, box.top + strip.clientTop + strip.clientHeight);
+    return e.clientY >= foot;
+  };
   const onPointerDown = (e) => {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
+    // the scrollbar works on its own: grabbing the picture moves the view the
+    // other way to grabbing the bar, so a drag of the bar must not be both
+    if (onBar(e)) return;
     drag.current = { x: e.clientX, left: stripRef.current.scrollLeft, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -56,6 +70,8 @@ function PanoramaView({ src, name, host, onClose }) {
   };
   const onPaperClick = (e) => {
     if (drag.current?.moved) return;
+    // a click on the scrollbar's track isn't a click on the paper either
+    if (onBar(e)) return;
     if (e.target === e.currentTarget) onClose();
   };
   // a mouse wheel only goes up and down: send it along the view instead

@@ -264,14 +264,33 @@
   scroll-snap-stop: always;
 }
 
+/* bottom right, level with the panorama's label at the bottom left */
 .site-overlay-dots {
   position: absolute;
-  right: 0;
-  bottom: 12px;
-  left: 0;
+  right: 16px;
+  bottom: 22px;
   display: flex;
-  justify-content: center;
   gap: 7px;
+}
+
+.site-overlay-count {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #fffdf3 90%, transparent);
+  color: var(--ink);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+  pointer-events: none;
 }
 
 .site-overlay-dot {
@@ -363,6 +382,10 @@
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
+  /* room under the picture for the scrollbar (BAR_PX in PanoramaView.jsx),
+     so grabbing the bar never grabs the picture */
+  padding-bottom: 18px;
+  box-sizing: border-box;
   cursor: grab;
   scrollbar-color: color-mix(in srgb, var(--ink) 40%, transparent) transparent;
 }
