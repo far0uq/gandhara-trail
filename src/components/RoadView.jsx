@@ -3,6 +3,7 @@ import useTravel, { prefersStill } from "../hooks/useTravel";
 import { besidePanel, cameraAt, clamp, midScreen, smoothstep, spotlight } from "../road/camera";
 import { LOOK } from "../road/path";
 import { drawRoad } from "../road/drawRoad";
+import { createGLContext } from "../road/glCanvas";
 import { roadFor } from "../road/roads";
 import { buildScenery } from "../road/scenery";
 import { loadArt } from "../road/siteArt";
@@ -125,7 +126,8 @@ function RoadView({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
+    // drawn on the graphics card where it can be, else as a plain 2D canvas
+    const ctx = createGLContext(canvas) ?? canvas.getContext("2d");
     const stops = road.stops.map((stop, i) => ({
       ...stop,
       name: route.sites[i].name,
@@ -300,6 +302,7 @@ function RoadView({
         w,
         h,
       });
+      ctx.flush?.();
       stops.forEach((_, i) => {
         const box = placed.stops[i];
         placeButton(stopButtons.current[i], box, w, h);

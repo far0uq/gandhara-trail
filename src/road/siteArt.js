@@ -141,5 +141,7 @@ export function brushIn(art, amount) {
   }
   ctx.globalCompositeOperation = "source-in";
   ctx.drawImage(art.ink, 0, 0);
+  // so a copy of it on the graphics card knows to take it again
+  art.wet.version = (art.wet.version ?? 0) + 1;
   return art.wet;
 }

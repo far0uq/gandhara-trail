@@ -1,15 +1,28 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 // how tall the strip along the foot is that belongs to the scrollbar
 const BAR_PX = 18;
+// as long as the fade it opens with, played backwards on the way out
+const FADE_MS = 350;
 
 /**
  * A panorama shown whole: as tall as the screen allows, and dragged (or
  * scrolled) sideways to look along it. Escape, the cross or a click on the
  * paper around it puts it away, and only it: the panel stays open beneath.
  */
-function PanoramaView({ src, name, host, onClose }) {
+function PanoramaView({ src, name, host, onClose: done }) {
+  const [closing, setClosing] = useState(false);
+  const leaving = useRef(false);
+  // fades out the way it faded in, and only then is put away; without motion
+  // the fade has no length and it goes at once
+  const onClose = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+    setClosing(true);
+    setTimeout(done, FADE_MS);
+  }, [done]);
   const stripRef = useRef(null);
   const closeRef = useRef(null);
   const drag = useRef(null);
@@ -68,11 +81,24 @@ function PanoramaView({ src, name, host, onClose }) {
     // a drag that ends on the paper isn't a click on it
     setTimeout(() => (drag.current = null));
   };
+  // anywhere but the picture puts it away
   const onPaperClick = (e) => {
     if (drag.current?.moved) return;
+    if (e.target.closest("button")) return;
+    // by where it lands, not what it lands on: a press on the picture hands
+    // the click to the strip it scrolls in
+    const img = stripRef.current.querySelector("img");
+    const pic = img.getBoundingClientRect();
+    // the picture itself, not the paper padded either side of it
+    const pad = parseFloat(getComputedStyle(img).paddingLeft) || 0;
+    const strip = stripRef.current.getBoundingClientRect();
+    const left = Math.max(pic.left + pad, strip.left);
+    const right = Math.min(pic.right - pad, strip.right);
+    if (e.clientX >= left && e.clientX <= right && e.clientY >= pic.top && e.clientY <= pic.bottom)
+      return;
     // a click on the scrollbar's track isn't a click on the paper either
-    if (onBar(e)) return;
-    if (e.target === e.currentTarget) onClose();
+    if (e.target === stripRef.current && onBar(e)) return;
+    onClose();
   };
   // a mouse wheel only goes up and down: send it along the view instead
   const onWheel = (e) => {
@@ -81,7 +107,8 @@ function PanoramaView({ src, name, host, onClose }) {
 
   return createPortal(
     <div
-      className="panorama"
+      className={`panorama${closing ? " is-closing" : ""}`}
+      onClick={onPaperClick}
       role="dialog"
       aria-modal="true"
       aria-label={`${name}, the whole view`}
@@ -106,7 +133,6 @@ function PanoramaView({ src, name, host, onClose }) {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
-        onClick={onPaperClick}
         onWheel={onWheel}
       >
         <img src={src} alt={`${name}, panorama`} draggable="false" />

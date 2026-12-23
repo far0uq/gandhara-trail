@@ -141,8 +141,13 @@ export const shownAt = (road, s) =>
 
 /** Fills a stretch of road, thinning it out wherever it fades. */
 function fillSurface(pen, road, left, right, widen, tint, alpha) {
-  const part = (from, to, style) =>
+  const part = (from, to, style) => {
+    // one edge out and the other back: a band, which the graphics card's
+    // drawing lays as a strip (a 2D canvas pays this no mind)
+    pen.ctx.band = true;
     pen.fill([...widen(left.slice(from, to), -1), ...widen(right.slice(from, to), 1).reverse()], style);
+    pen.ctx.band = false;
+  };
   const shown = left.map(({ s }) => shownAt(road, s));
   let from = 0;
   while (from < left.length - 1) {

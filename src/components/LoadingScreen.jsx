@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import GandharaLogo from "./GandharaLogo";
 import { ROUTES } from "../data/routes";
+import SITES from "../data/sites.json";
 import "./LoadingScreen.css";
 
 // the map's paper and painted routes, and every site's drawing, so a route can
@@ -12,6 +13,30 @@ const CRITICAL_IMAGES = [
   ...ROUTES.map((route) => `${route.art}/idle.png`),
   ...ROUTES.flatMap((route) => route.sites.map((site) => site.icon)),
 ];
+
+// every site's photos, so a panel opens on pictures already here: each site's
+// first photo before anyone's second, the one a panel opens on
+const SITE_PHOTOS = (() => {
+  const lists = Object.values(SITES).map((site) => site.images ?? []);
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  return Array.from({ length: longest }, (_, i) => lists.map((list) => list[i]))
+    .flat()
+    .filter(Boolean);
+})();
+// photos fetched at once, so they never crowd out the map's own art
+const PHOTOS_AT_ONCE = 6;
+
+/** Settles every one of `srcs`, a few at a time, in order. */
+const settleInTurn = (srcs, onEach) => {
+  let next = 0;
+  const worker = async () => {
+    while (next < srcs.length) {
+      await settle(srcs[next++]);
+      onEach();
+    }
+  };
+  return Promise.all(Array.from({ length: PHOTOS_AT_ONCE }, worker));
+};
 
 const TITLE = "The Gandhara Trail";
 const SEEN_KEY = "gandhara-intro-seen";
@@ -161,17 +186,21 @@ function LoadingScreen({ onReveal, onComplete }) {
       setReady(true);
     };
 
-    // count each critical image in as it lands, then wait out the hold
+    // count each image in as it lands, then wait out the hold: the map's own
+    // art first, then the sites' photos. Past MAX_HOLD_MS the prompt shows
+    // anyway and the photos still to come carry on loading behind the map.
     let loaded = 0;
-    const assets = [
-      ...CRITICAL_IMAGES.map(settle),
-      document.fonts?.ready ?? Promise.resolve(),
-    ].map((p) =>
-      p.then(() => {
-        loaded += 1;
-        if (!cancelled) setProgress(loaded / (CRITICAL_IMAGES.length + 1));
-      }),
+    const total = CRITICAL_IMAGES.length + 1 + SITE_PHOTOS.length;
+    const count = () => {
+      loaded += 1;
+      if (!cancelled) setProgress(loaded / total);
+    };
+    const critical = Promise.all(
+      [...CRITICAL_IMAGES.map(settle), document.fonts?.ready ?? Promise.resolve()].map((p) =>
+        p.then(count),
+      ),
     );
+    const assets = [critical.then(() => settleInTurn(SITE_PHOTOS, count))];
 
     const minHold = reduced
       ? 600

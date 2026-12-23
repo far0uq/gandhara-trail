@@ -60,35 +60,54 @@
   padding: 52px 17px 32px 34px;
 }
 
-/* an ink stroke riding on a thin pencil line */
+/* an ink stroke riding on a thin pencil line, hidden until it's scrolled so it
+   doesn't sit beside the reading. Its colours are animatable properties of the
+   panel, so it fades in and out: a scrollbar's own parts can't be faded */
+@property --bar-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --bar-line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.overlay-inner {
+  --bar-ink: transparent;
+  --bar-line: transparent;
+  /* slow to fade away */
+  transition:
+    --bar-ink 0.6s ease,
+    --bar-line 0.6s ease;
+}
+
+.overlay-inner.is-scrolling {
+  --bar-ink: var(--ink);
+  --bar-line: color-mix(in srgb, var(--ink) 28%, transparent);
+  /* quick to show */
+  transition-duration: 0.15s;
+}
+
 .overlay-inner::-webkit-scrollbar {
   width: 10px;
 }
 
-/* hidden until it's scrolled, so it doesn't sit beside the reading */
 .overlay-inner::-webkit-scrollbar-track {
   /* starts below the close button */
   margin: 60px 0 12px;
-}
-
-.overlay-inner.is-scrolling::-webkit-scrollbar-track {
-  background: linear-gradient(
-      color-mix(in srgb, var(--ink) 28%, transparent),
-      color-mix(in srgb, var(--ink) 28%, transparent)
-    )
-    center / 1.5px 100% no-repeat;
+  background: linear-gradient(var(--bar-line), var(--bar-line)) center / 1.5px
+    100% no-repeat;
 }
 
 .overlay-inner::-webkit-scrollbar-thumb {
   min-height: 48px;
   border: 2px solid transparent;
   border-radius: 7px 5px 8px 4px / 14px 22px 12px 20px;
-  background: transparent;
+  background-color: var(--bar-ink);
   background-clip: padding-box;
-}
-
-.overlay-inner.is-scrolling::-webkit-scrollbar-thumb {
-  background-color: var(--ink);
 }
 
 .overlay-inner::-webkit-scrollbar-thumb:hover {
@@ -99,11 +118,7 @@
 @supports not selector(::-webkit-scrollbar) {
   .overlay-inner {
     scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  .overlay-inner.is-scrolling {
-    scrollbar-color: var(--ink) color-mix(in srgb, var(--ink) 14%, transparent);
+    scrollbar-color: var(--bar-ink) var(--bar-line);
   }
 }
 
@@ -165,8 +180,7 @@
 
 .overlay-close:focus-visible,
 .path-overlay-mode:focus-visible,
-.site-overlay-arrow:focus-visible,
-.site-overlay-dot:focus-visible {
+.site-overlay-arrow:focus-visible {
   outline: 2.5px dashed var(--ink);
   outline-offset: 3px;
 }
@@ -264,15 +278,8 @@
   scroll-snap-stop: always;
 }
 
-/* bottom right, level with the panorama's label at the bottom left */
-.site-overlay-dots {
-  position: absolute;
-  right: 16px;
-  bottom: 22px;
-  display: flex;
-  gap: 7px;
-}
-
+/* where you are among the photos, bottom right, level with the panorama's
+   label at the bottom left */
 .site-overlay-count {
   position: absolute;
   right: 10px;
@@ -291,25 +298,6 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.2px;
   pointer-events: none;
-}
-
-.site-overlay-dot {
-  width: 7px;
-  height: 7px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(252, 250, 233, 0.55);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
-  cursor: pointer;
-  padding: 0;
-  transition:
-    background 0.2s ease,
-    transform 0.2s ease;
-}
-
-.site-overlay-dot.is-current {
-  background: #fcfae9;
-  transform: scale(1.35);
 }
 
 /* on a panorama, bottom left of the photo: open the whole view */
@@ -367,6 +355,18 @@
 
 @keyframes panorama-in {
   from {
+    opacity: 0;
+  }
+}
+
+/* the way in, backwards */
+.panorama.is-closing {
+  pointer-events: none;
+  animation: panorama-out 0.35s ease both;
+}
+
+@keyframes panorama-out {
+  to {
     opacity: 0;
   }
 }
