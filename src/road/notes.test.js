@@ -10,6 +10,6 @@ test("the first site is the start", () => {
 });
 
 test("later sites say how far on, rounded, never zero", () => {
-  assert.equal(siteNote(sites, 1, segments), "34 km on");
-  assert.equal(siteNote(sites, 2, segments), "<1 km on");
+  assert.equal(siteNote(sites, 1, segments), "34 km from Site 1");
+  assert.equal(siteNote(sites, 2, segments), "<1 km from Site 2");
 });

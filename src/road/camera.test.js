@@ -139,3 +139,8 @@ test("the walking bob can be stilled by degrees", () => {
   assert.ok(Math.abs(h(0.5) - (h(0) + h(1)) / 2) < 1e-9);
   assert.notEqual(h(1), h(0));
 });
+
+test("the tour's drawing stands about a quarter of the screen high", () => {
+  const box = spotlight({ w: 1440, h: 900, top: 120, bottom: 820, aspect: 0.8 });
+  assert.ok(Math.abs(box.h - 900 * 0.26) < 0.01, `${box.h}`);
+});

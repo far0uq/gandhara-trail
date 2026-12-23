@@ -59,7 +59,7 @@ function RouteStops({ route, strip, current, pointed, onPoint, onPick, onOpen })
                 <span className="stops-text">
                   <span className="stops-name">{site.name}</span>
                   <span className="stops-note">
-                    {here ? "you are here" : km == null ? "the start" : `${km || "<1"} km on`}
+                    {here ? "you are here" : km == null ? "the start" : `${km || "<1"} km from Site ${i}`}
                   </span>
                 </span>
               </button>

@@ -4,5 +4,5 @@ export function siteNote(sites, i, segments) {
   const before = sites[i - 1];
   if (!before) return "the start";
   const km = Math.round(segments[`${before.id}--${sites[i].id}`].distanceKm);
-  return `${km || "<1"} km on`;
+  return `${km || "<1"} km from Site ${i}`;
 }
