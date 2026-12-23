@@ -93,3 +93,27 @@ for (const { route, road } of ROADS) {
 test("milestone spacing", () => {
   assert.deepEqual([2, 10, 13, 16, 42, 113].map(milestoneStep), [1, 1, 1, 5, 5, 10]);
 });
+
+// a panel opens over the right of the screen, so every drawing stands on the
+// left of the road, where opening one needn't slide the view far
+for (const { route, road } of ROADS)
+  test(`${route.label}: every stop stands on the left of the road`, async () => {
+    const { cameraAt, toView } = await import("./camera.js");
+    for (const stop of road.stops) {
+      const cam = cameraAt(road, stop.s - LOOK, { w: 1440, h: 900, aside: 0 });
+      assert.ok(toView(cam, stop.x, stop.z)[0] < 0, stop.id);
+    }
+  });
+
+// one that stands nearer, to keep clear of a bend, is drawn smaller, so every
+// drawing looks the same size from where the traveller halts
+for (const { route, road } of ROADS)
+  test(`${route.label}: every stop looks the same size from its halt`, () => {
+    const seen = road.stops.map((stop) => {
+      const [x, z] = road.at(stop.s - LOOK);
+      return (stop.scale ?? 1) / Math.hypot(stop.x - x, stop.z - z);
+    });
+    const typical = 1 / Math.hypot(LOOK, 13.7);
+    for (const [i, size] of seen.entries())
+      assert.ok(Math.abs(size / typical - 1) < 0.12, `${road.stops[i].id}: ${size / typical}`);
+  });

@@ -4,7 +4,8 @@
    and closing in around each site as it's told. Inside that, the shade swells
    and sinks slowly, so the page seems to breathe. Only opacity and scale move:
    anything that has to be repainted at this size makes the whole tour stutter.
-   BREATH_MS in RoadView.jsx must match the breath's duration. */
+   The road itself holds still: swelling its canvas made Firefox shake it a
+   pixel up and down every frame. */
 .cinematic-vignette {
   --deep: color-mix(in srgb, var(--vignette, #c49a62) 38%, #2e0a06);
   position: absolute;
@@ -59,11 +60,21 @@
   animation-play-state: paused;
 }
 
-/* border-width animates, so the frame thickens and thins with the tour */
+/* the frame thickens and thins with the tour. It's drawn over the page rather
+   than by widening the border, which would resize the road's canvas on every
+   frame of the change and make it judder */
 .map-view {
-  transition:
-    border-width 0.7s cubic-bezier(0.4, 0, 0.2, 1),
-    --ink 0.6s ease;
+  transition: --ink 0.6s ease;
+}
+
+.map-view::after {
+  content: "";
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  box-shadow: inset 0 0 0 0 var(--ink);
+  pointer-events: none;
+  transition: box-shadow 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* coming out of the tour is deliberately slower than going in, so the map and
@@ -71,13 +82,14 @@
 .map-view.is-cinematic-exiting {
   --chrome-fade: 1.15s;
   --chrome-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  transition:
-    border-width 1.25s cubic-bezier(0.22, 1, 0.36, 1),
-    --ink 0.6s ease;
 }
 
-.map-view.is-cinematic {
-  border-width: 10px;
+.map-view.is-cinematic-exiting::after {
+  transition: box-shadow 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.map-view.is-cinematic::after {
+  box-shadow: inset 0 0 0 5px var(--ink);
 }
 
 /* everything that isn't the route itself steps aside, both sides together.
@@ -88,7 +100,6 @@
 .map-view.is-cinematic .map-cta,
 .map-view.is-cinematic .route-hints,
 .map-view.is-cinematic .stops,
-.map-view.is-cinematic .corner-patch,
 .map-view.is-cinematic .corner-expand,
 .map-view.is-cinematic .corner-step {
   opacity: 0;
@@ -96,7 +107,7 @@
 }
 
 /* all but the little map, which comes out in front of the shadows to show the
-   way being travelled */
+   way being travelled, on its patch of paper so it reads over the road */
 .map-view.is-cinematic .route-map {
   z-index: 7;
 }

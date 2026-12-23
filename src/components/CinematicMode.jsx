@@ -72,20 +72,14 @@ function PlayIcon() {
 function CinematicMode({
   story,
   route,
-  startStop = 0,
   isExiting,
   onBeat,
   onTell,
   onExit,
 }) {
   const beats = story.beats;
-  // picks up at the site the visitor is at; from the first one it opens with
-  // the route's introduction
-  const [start] = useState(() =>
-    startStop > 0
-      ? Math.max(0, beats.findIndex((b) => b.siteId === route.sites[startStop].id))
-      : 0,
-  );
+  // always told from the top: the route's introduction, then the first site
+  const start = 0;
   const [index, setIndex] = useState(start);
   // "out" as the words leave, "travel" on the way to the next stop, "in" once
   // there
@@ -296,7 +290,7 @@ function CinematicMode({
       }${phase === "in" ? " is-telling" : ""}`}
       onClick={handleStageClick}
     >
-      {/* the edges of the page breathe, in time with the road (RoadView) */}
+      {/* the edges of the page breathe */}
       <div className="cinematic-vignette" aria-hidden="true" />
 
       <span className="cinematic-paused-label" aria-live="polite">

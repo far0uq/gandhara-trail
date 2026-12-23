@@ -423,7 +423,7 @@ function drawStop(pen, cam, stop, X, Z, room, along) {
   const { ctx, ink } = pen;
   const { art, name, age, glow } = stop;
   const [x, y] = project(cam, X, 0, Z);
-  const w = (STOP_W * cam.focal) / Z;
+  const w = (STOP_W * stop.scale * cam.focal) / Z;
   const inked = smoothstep(74, 42, Z);
   let h = w * 0.8;
   if (art) {

@@ -129,8 +129,6 @@ function MapView({ intro = "done" }) {
 
   // bumped on every start so the tour remounts and replays from the top
   const [cinematicRun, setCinematicRun] = useState(0);
-  // the stop it starts from: wherever the traveller already is
-  const [cinematicStop, setCinematicStop] = useState(0);
   const cinematicLock = useRef(null);
 
   const lockCinematic = (ms) => {
@@ -186,7 +184,6 @@ function MapView({ intro = "done" }) {
         lockCinematic(CINEMATIC_EXIT_LOCK_MS);
       } else if (focusedRoute && STORIES[focusedRoute]) {
         setOverlay(null);
-        setCinematicStop(roadRef.current?.currentStop() ?? 0);
         setCinematicRun((run) => run + 1);
         setCinematic(focusedRoute);
         lockCinematic(CINEMATIC_ENTER_LOCK_MS);
@@ -463,7 +460,6 @@ function MapView({ intro = "done" }) {
           key={cinematicRun}
           story={STORIES[shownCinematic]}
           route={cinematicRoute}
-          startStop={cinematicStop}
           isExiting={cinematicExiting}
           onBeat={handleCinematicBeat}
           onTell={setTold}

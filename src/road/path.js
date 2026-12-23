@@ -10,8 +10,13 @@
 export const LOOK = 37;
 /** Road travelled before the first stop. */
 export const LEAD_IN = 45;
+/** Which side of the road the stops stand on, as seen going along it. */
+const LEFT = -1;
+
 /** How far to the side of the view a stop stands. */
 export const STOP_OFFSET = 13.7;
+/** The least room kept between a stop and any of the road near it. */
+const STOP_CLEAR = 12;
 /** The shortest leg there is room for, between leaving one stop and nearing the next. */
 const MIN_LEG = 88;
 
@@ -209,27 +214,48 @@ export function buildRoad(sites, legs, segments) {
     return [x + Math.sin(h) * off, z - Math.cos(h) * off];
   };
 
-  // ---- stops stand ahead of where the traveller halts, on whichever side
-  // is clearer of the road, taking turns when there's nothing in it
-  let before = 1;
+  // ---- stops stand ahead of where the traveller halts, always on the left
+  // of the road: a site's panel opens over the right of the screen, so a
+  // drawing on the left needs no great slide of the view to stay in sight
   const stops = sites.map((site, index) => {
-    const s = stopAt[index];
-    const h = gaze(s - LOOK);
-    const eye = at(s - LOOK);
-    const [fx, fz] = [Math.cos(h), Math.sin(h)];
-    const spots = [-1, 1].map((side) => {
-      const x = eye[0] + fx * LOOK + fz * side * STOP_OFFSET;
-      const z = eye[1] + fz * LOOK - fx * side * STOP_OFFSET;
-      let clear = 14;
+    const side = LEFT;
+    // the spot `off` to the left and LOOK ahead of a halt at `at(s - LOOK)`
+    const placed = (s, off) => {
+      const h = gaze(s - LOOK);
+      const eye = at(s - LOOK);
+      const [fx, fz] = [Math.cos(h), Math.sin(h)];
+      return {
+        s,
+        off,
+        x: eye[0] + fx * LOOK + fz * side * off,
+        z: eye[1] + fz * LOOK - fx * side * off,
+        view: { x: eye[0], z: eye[1], fx, fz },
+      };
+    };
+    const clearOf = ({ s, x, z }) => {
+      let clear = Infinity;
       for (let d = -LOOK; d < 60; d++) {
         const [rx, rz] = at(s + d);
         clear = Math.min(clear, Math.hypot(x - rx, z - rz));
       }
-      return { side, x, z, score: clear + (side !== before ? 2 : 0) };
-    });
-    const { side, x, z } = spots[0].score > spots[1].score ? spots[0] : spots[1];
-    before = side;
-    return { id: site.id, index, s, side, x, z, view: { x: eye[0], z: eye[1], fx, fz } };
+      return clear;
+    };
+    // where the road bends left just past it, the drawing steps further out;
+    // where it turns hard left, the traveller halts a few steps sooner, so the
+    // drawing stands inside the bend. It never stands on the road
+    const tries = [];
+    for (let back = 0; back <= LOOK / 2; back += 2)
+      for (let off = STOP_OFFSET; off <= STOP_OFFSET * 2; off += 1)
+        tries.push([Math.max(LOOK, stopAt[index] - back), off]);
+    const spot = tries.map((t) => placed(...t)).find((p) => clearOf(p) >= STOP_CLEAR)
+      ?? placed(stopAt[index], STOP_OFFSET);
+    // one stood further out is drawn bigger, so every drawing looks the same
+    // size from its halt
+    const scale = Math.hypot(LOOK, spot.off) / Math.hypot(LOOK, STOP_OFFSET);
+    const { s, x, z, view } = spot;
+    // the legs between stops start and end where the traveller now halts
+    stopAt[index] = s;
+    return { id: site.id, index, s, side, x, z, scale, view };
   });
 
   const list = traces.map(({ key, km }, index) => ({

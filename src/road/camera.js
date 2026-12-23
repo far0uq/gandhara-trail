@@ -75,7 +75,7 @@ export function cameraAt(
     const [X, Z] = toView(cam, stop.x, stop.z);
     const size = cam.focal / Math.max(Z, 20);
     const x = w / 2 + X * size;
-    const half = (STOP_W * size) / 2 + EDGE;
+    const half = (STOP_W * stop.scale * size) / 2 + EDGE;
     const wanted = phone ? w / 2 : clamp(x, half, Math.max(half, w - half));
     cam.cx += near * (wanted - x);
   }
@@ -92,7 +92,7 @@ export function besidePanel(road, index, { w, h, left }) {
   const halted = (zoom) => {
     const cam = cameraAt(road, stop.s - LOOK, { w, h, zoom, bob: 0 });
     const [X, Z] = toView(cam, stop.x, stop.z);
-    return { x: project(cam, X, 0, Z)[0], width: (STOP_W * cam.focal) / Z };
+    return { x: project(cam, X, 0, Z)[0], width: (STOP_W * stop.scale * cam.focal) / Z };
   };
   const zoom = Math.min(1, (left * 0.92) / halted(1).width);
   return { zoom, shift: panelShift(halted(zoom).x, w, left) };

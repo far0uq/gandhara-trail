@@ -29,10 +29,6 @@ const HOVER_PX = 5;
 const HOVER_MS = 14000;
 // what the tour's controls take up along the bottom
 const CONTROLS_H = 104;
-// on the tour the page breathes: it swells this much and sinks back. The
-// vignette in Cinematic.css keeps the same time
-const BREATH = 1.026;
-const BREATH_MS = 3400;
 // the most pixels worth redrawing every frame
 const MAX_PIXELS = 4.5e6;
 
@@ -329,33 +325,6 @@ function RoadView({
       document.removeEventListener("visibilitychange", start);
     };
   }, [road, route, routeIndex, scenery, travel]);
-
-  const touring = !!tour;
-  const breathing = useRef(null);
-  useEffect(() => {
-    if (!touring || prefersStill()) return undefined;
-    const canvas = canvasRef.current;
-    const breath = canvas.animate([{ scale: 1 }, { scale: BREATH }], {
-      duration: BREATH_MS,
-      direction: "alternate",
-      easing: "ease-in-out",
-      iterations: Infinity,
-    });
-    breathing.current = breath;
-    return () => {
-      breathing.current = null;
-      // let the last breath out rather than snapping back
-      const { scale } = getComputedStyle(canvas);
-      breath.cancel();
-      canvas.animate([{ scale }, { scale: 1 }], { duration: 900, easing: "ease-out" });
-    };
-  }, [touring]);
-
-  const held = !!tour?.paused;
-  useEffect(() => {
-    if (held) breathing.current?.pause();
-    else breathing.current?.play();
-  }, [held, touring]);
 
   const light = (kind, i) => ({
     onPointerEnter: (e) => {
