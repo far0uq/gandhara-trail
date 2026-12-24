@@ -1,5 +1,6 @@
 // Draws one frame of the road as the traveller sees it, far things first.
 import { STOP_W, clamp, project, smoothstep, toView } from "./camera.js";
+import { blurCopies, inFocus } from "./focus.js";
 import { hash, noise } from "./noise.js";
 import { PAPER, makePen, rgb } from "./pen.js";
 import { brushIn } from "./siteArt.js";
@@ -353,14 +354,18 @@ function drawMilestone(pen, cam, stone, X, Z, lit, shown) {
   pen.fill(shape, lit ? "#f3e3b4" : PAPER);
   ctx.globalAlpha = 1;
   pen.stroke(shape, clamp(22 / Z, 0.8, 3), alpha, stone.s, clamp(6 / Z, 0.15, 0.7));
-  if (Z < 70) {
-    ctx.fillStyle = `rgba(${ink},${alpha})`;
+  // its words come up out of a blur as it nears, rather than all at once
+  const { clear, blur } = inFocus(Z);
+  if (clear > 0) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = font(LETTER, k * 0.95);
-    ctx.fillText(String(stone.km), ox, oy - k * 0.85);
-    ctx.font = font(LETTER, k * 0.5);
-    ctx.fillText("km", ox, oy - k * 0.35);
+    for (const { dx, dy, alpha: a } of blurCopies(alpha * clear, blur * k)) {
+      ctx.fillStyle = `rgba(${ink},${a})`;
+      ctx.font = font(LETTER, k * 0.95);
+      ctx.fillText(String(stone.km), ox + dx, oy - k * 0.85 + dy);
+      ctx.font = font(LETTER, k * 0.5);
+      ctx.fillText("km", ox + dx, oy - k * 0.35 + dy);
+    }
   }
   return Z < 60
     ? { x: ox - k * 0.6, y: oy - k * 1.5, w: k * 1.2, h: k * 1.5, z: Z }
