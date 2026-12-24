@@ -493,6 +493,7 @@ function MapView({ intro = "done" }) {
           onPoint={setPointedSite}
           onSite={openSite}
           onBack={() => dispatch({ type: "back" })}
+          onClose={goHome}
           onImmersive={() => dispatch({ type: "immersive" })}
           onTour={startTour}
         />

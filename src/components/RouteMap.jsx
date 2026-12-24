@@ -487,6 +487,22 @@ function RouteMap({
         })}
       </div>
 
+      {/* the way back to the route's screen: top left, beside the logo, or on
+          a phone just under the strip map along the top */}
+      {active && !onScreen && (
+        <button
+          type="button"
+          className="corner-expand"
+          style={strip ? { left: 12, top: box.y + box.h + 10 } : undefined}
+          onClick={onExpand}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={ARROW_BACK} />
+          </svg>
+          Map View
+        </button>
+      )}
+
       {active && !onScreen && (
         <div
           // a tour moves the strip, so it fades in there afresh
@@ -496,9 +512,6 @@ function RouteMap({
         >
           {/* a shortcut for the pointer: the dots and arrow keys do the same */}
           <div className="corner-chart" onClick={pickPoint} />
-          <button type="button" className="corner-expand" onClick={onExpand}>
-            map view
-          </button>
           {active.sites.map((site, i) => {
             const [x, y] = artPoint(site.pin);
             const left = x * chart.scale + chart.tx;

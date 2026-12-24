@@ -10,6 +10,7 @@ const AWAKE_MS = 900;
  * pointed at, so it never sits beside the reading. It can be dragged, and a
  * click on its track pages that way. `scroller` is the element that scrolls,
  * down or, with `across`, sideways; the rail is placed by its panel's CSS.
+ * Scrolling down, the scroller carries `data-more` while there's more below.
  */
 function ScrollThumb({ scroller, across = false }) {
   const railRef = useRef(null);
@@ -33,6 +34,11 @@ function ScrollThumb({ scroller, across = false }) {
     };
 
     const place = () => {
+      // marks the scroller while there's more of it below, for its fade
+      if (!across) {
+        const b = box();
+        scroller.toggleAttribute("data-more", b.scrollHeight - b.clientHeight - b.scrollTop > 2);
+      }
       const t = thumbFor(box(), track());
       rail.classList.toggle("is-idle", !t);
       if (!t) return;

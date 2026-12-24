@@ -227,17 +227,28 @@
   pointer-events: auto;
 }
 
+/* growing up off its stem: quick, with the slightest settle, its ring
+   coming in with it */
 .route-map.is-screen .map-pin .stops-dot {
-  transition: scale 0.18s ease;
+  transform-origin: 50% 100%;
+  transition:
+    scale 0.22s cubic-bezier(0.25, 1.25, 0.5, 1),
+    box-shadow 0.22s ease-out;
+  will-change: scale;
 }
 
-.route-map.is-screen .map-pin.is-pointed .stops-dot,
-.route-map.is-screen .map-pin.is-open .stops-dot {
+.route-map.is-screen .map-pin.is-pointed .stops-dot {
   scale: 1.18;
 }
 
+/* the open site's pin stands out: half again as big, ringed, over the rest */
+.route-map.is-screen .map-pin.is-open {
+  z-index: 1;
+}
+
 .route-map.is-screen .map-pin.is-open .stops-dot {
-  box-shadow: 0 0 0 2px var(--cream), 0 0 0 4.5px var(--ink), 0 2px 6px 2px rgb(58 30 10 / 0.25);
+  scale: 1.6;
+  box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--ink), 0 3px 10px 3px rgb(58 30 10 / 0.3);
 }
 
 
@@ -554,37 +565,54 @@
   cursor: pointer;
 }
 
+/* back to the route's screen: top left of the page, level with the logo and
+   clear of it, in the look of a site card's way back (.site-back) */
 .corner-expand {
   position: absolute;
-  bottom: calc(100% + 12px);
-  left: 0;
+  z-index: 5;
+  top: 48px;
+  left: 128px;
+  display: flex;
+  height: 38px;
+  align-items: center;
+  gap: 6px;
   border: 0;
-  border-radius: 12px;
-  background: var(--cream);
+  border-radius: 999px;
+  background: none;
   color: var(--ink);
   cursor: pointer;
-  padding: 8px 4px;
-  font-family: var(--letter);
-  font-size-adjust: var(--letter-adjust);
-  font-size: 26px;
-  line-height: 1;
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  padding: 0 10px 0 4px;
+  pointer-events: auto;
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 14px;
+  white-space: nowrap;
   transition: opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease);
 }
 
-/* on a short screen the space above belongs to the site's name */
-@media (min-width: 1025px) and (max-height: 820px) {
-  .route-map:not(.is-strip) .corner-expand {
-    bottom: 0;
-    left: calc(100% + 14px);
-    white-space: nowrap;
+/* level with the smaller logo of a narrower screen (.map-header in MapView.css) */
+@media (max-width: 1024px) {
+  .corner-expand {
+    top: 25px;
+    left: 92px;
   }
 }
 
+.corner-expand svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* as a site card's way back: its words underline */
 .corner-expand:hover {
-  text-decoration-thickness: 3px;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 
 .corner-stop {
@@ -690,14 +718,12 @@
   pointer-events: none;
 }
 
-/* a strip across the top: back, the map, on, and the way out */
+/* a strip across the top: back, the map, on; the way back to the map sits
+   just under it, at the left (placed from the strip's own box) */
 .is-strip .corner-expand {
-  top: 50%;
-  bottom: auto;
-  left: calc(100% + 50px);
-  padding: 12px 4px;
-  font-size: 25px;
-  translate: 0 -50%;
+  height: 34px;
+  padding: 0 10px 0 4px;
+  font-size: 13px;
   white-space: nowrap;
 }
 

@@ -60,6 +60,12 @@
   padding: 52px 17px 32px 34px;
 }
 
+/* a card's foot: its words fade out while there's more below (ScrollThumb
+   marks it) */
+.overlay-inner[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+}
+
 /* the browser's own scrollbar is hidden: the card draws its own (ScrollThumb) */
 .overlay-inner {
   scrollbar-width: none;
@@ -168,11 +174,12 @@
   opacity: 0.6;
 }
 
+/* the same space above it as beside it, on every card */
 .overlay-close {
   position: absolute;
   z-index: 2;
-  top: 16px;
-  right: 26px;
+  top: 18px;
+  right: 18px;
   display: grid;
   width: 44px;
   height: 44px;
@@ -397,7 +404,7 @@
 
 .panorama-close {
   top: 22px;
-  right: 26px;
+  right: 22px;
 }
 
 .panorama-strip {

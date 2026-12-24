@@ -13,6 +13,8 @@
   left: 30px;
   box-sizing: border-box;
   width: min(max(360px, 31.25%), calc(100% - 350px));
+  display: flex;
+  flex-direction: column;
   padding-top: 80px;
   background: var(--cream);
   box-shadow: 0 10px 34px color-mix(in srgb, var(--ink) 20%, transparent);
@@ -28,6 +30,14 @@
   35% {
     opacity: 1;
   }
+}
+
+/* what scrolls, above a site card's fixed foot; the scroll thumb is placed
+   in it */
+.route-panel-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 /* inside the drawn frame, as a site's card keeps its words and scrollbar */
@@ -47,9 +57,15 @@
   flex: 1 0 auto;
 }
 
-/* its thumb runs below the logo's band */
+/* its thumb runs the height of what scrolls */
 .route-panel .scroll-rail {
-  top: 92px;
+  top: 12px;
+  bottom: 12px;
+}
+
+/* a site's photo, shorter here than on the road, so its story starts higher */
+.route-panel .site-overlay-media {
+  aspect-ratio: 4 / 3;
 }
 
 /* a card turning to the next: in from the side it's headed */
@@ -75,6 +91,7 @@
   }
 }
 
+/* a site's card's top: the way back and onto the road */
 .route-panel-bar {
   display: flex;
   align-items: center;
@@ -83,8 +100,9 @@
   margin-bottom: 16px;
 }
 
+/* level with the button beside it: none of its own offsets here */
 .route-panel-bar .site-back {
-  margin-bottom: 0;
+  margin: 0 0 0 -6px;
 }
 
 .route-panel-button.is-small {
@@ -193,8 +211,11 @@
   font-size: 14px;
 }
 
+/* pointed at, its words underline; the arrow stays as it is */
 .site-back:hover {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
 }
 
 .site-back svg,
@@ -209,12 +230,20 @@
   stroke-width: 1.8;
 }
 
+/* over a site card's foot its story fades out while there's more below */
+.route-panel-body:has(+ .route-panel-steps) .route-panel-inner[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+}
+
+/* a site's way to the sites either side: fixed at the card's foot, ruled
+   off from the story scrolling above it */
 .route-panel-steps {
   display: grid;
+  flex-shrink: 0;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: 26px;
-  padding-top: 18px;
+  margin: 0 24px 14px 26px;
+  padding-top: 12px;
   border-top: 1.5px solid var(--ink);
 }
 
@@ -287,7 +316,11 @@
   }
 
   .route-panel .scroll-rail {
-    top: 16px;
+    top: 12px;
+  }
+
+  .route-panel-steps {
+    margin: 0 16px 10px 20px;
   }
 
   .route-panel-title {
