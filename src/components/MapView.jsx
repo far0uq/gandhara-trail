@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import Compass from "./Compass";
@@ -10,10 +10,14 @@ import CinematicMode from "./CinematicMode";
 import OverlayPanel from "./OverlayPanel";
 import SiteOverlay from "./SiteOverlay";
 import PathOverlay from "./PathOverlay";
+import RoutePanel from "./RoutePanel";
+import { LANDING, step } from "../road/view";
+import { roadFor } from "../road/roads";
+import { nearestStop } from "../road/travel";
+import { siteCard } from "../data/siteCard";
 import useExitTransition from "../hooks/useExitTransition";
 import useMediaQuery from "../hooks/useMediaQuery";
 import { ROUTES } from "../data/routes";
-import SITES from "../data/sites.json";
 import SEGMENTS from "../data/segments.json";
 import STORIES from "../data/cinematic.json";
 import "./MapView.css";
@@ -58,6 +62,8 @@ const STRIP = "(max-width: 767px), (max-height: 500px)";
 // move back to full size in RouteMap.css
 const ROAD_EXIT_MS = 900;
 
+// must match --chrome-fade, the credits band's rise in MapView.css
+const CREDITS_RISE_MS = 450;
 // must match the overlay-slide-out animation in Overlay.css
 const OVERLAY_EXIT_MS = 380;
 
@@ -96,15 +102,26 @@ function MapView({ intro = "done" }) {
     return () => window.removeEventListener("mouseup", onUp);
   }, []);
 
-  // the route being travelled. The road outlives it by one animation, so it
-  // can lift away instead of vanishing
-  const [focusedRoute, setFocusedRoute] = useState(null);
-  // the stop a route opens at: its first, unless a dot was picked on the map
-  const [startStop, setStartStop] = useState(0);
+  // which screen shows: the full map, a route's screen (its map beside a
+  // panel), or Immersive view (the road), and where each key leads from it
+  const [view, dispatch] = useReducer(step, LANDING);
+  const focusedRoute = view.mode === "landing" ? null : view.route;
+  // back on the full map, the ticket button rises with the credits band for
+  // as long as that band takes (.map-credits' transition in MapView.css)
+  const [, routeLeaving] = useExitTransition(focusedRoute, CREDITS_RISE_MS);
+  const activeRoute = ROUTES.find((r) => r.label === focusedRoute);
+  const immersive = view.mode === "immersive";
+  // the site pointed at on a route's screen: its pin and its row light together
+  const [pointedSite, setPointedSite] = useState(null);
   // how far into the full map: 0 whole; 1 (1.3x on) the chrome gets paper behind
   // it; 2 (2x on) a hovered route's sites are pinned on the map, not listed
   const [zoomStage, setZoomStage] = useState(0);
-  const [shownRoute, roadLeaving] = useExitTransition(focusedRoute, ROAD_EXIT_MS);
+  // the road is only there in Immersive view, and outlives it by one
+  // animation so it can lift away instead of vanishing
+  const [shownRoute, roadLeaving] = useExitTransition(
+    immersive ? view.route : null,
+    ROAD_EXIT_MS,
+  );
   const focusRoute = ROUTES.find((r) => r.label === shownRoute);
   const focus = focusRoute && { route: focusRoute };
 
@@ -118,7 +135,7 @@ function MapView({ intro = "done" }) {
   );
 
   // the route currently playing its story, or null
-  const [cinematic, setCinematic] = useState(null);
+  const cinematic = immersive && view.tour ? view.route : null;
   // the tour unmounts a beat later than the class comes off, so its words and
   // the border have something to transition back from
   const [shownCinematic, cinematicExiting] = useExitTransition(
@@ -140,7 +157,14 @@ function MapView({ intro = "done" }) {
 
   useEffect(() => () => clearTimeout(cinematicLock.current), []);
 
-  const exitCinematic = useCallback(() => setCinematic(null), []);
+  // the tour ends where it is, on the road
+  const exitCinematic = useCallback(() => dispatch({ type: "endTour" }), []);
+  const startTour = () => {
+    setOverlay(null);
+    setCinematicRun((run) => run + 1);
+    dispatch({ type: "tour" });
+    lockCinematic(CINEMATIC_ENTER_LOCK_MS);
+  };
 
   // each passage travels to the stop it describes; the opening one waits
   // where the road begins. Returns how long the way there takes
@@ -157,15 +181,23 @@ function MapView({ intro = "done" }) {
     go(roadRef.current);
   };
 
-  const openRoute = (label, stop = 0) => {
-    setStartStop(stop);
+  // a dot picked on the full map opens its route with that site's card
+  const openRoute = (label, stop = null) => {
     setHoveredRoute(null);
-    setFocusedRoute(label);
+    setPointedSite(null);
+    dispatch({ type: "route", route: label });
+    if (stop != null) dispatch({ type: "site", index: stop });
   };
 
-  const closeRoute = useCallback(() => {
+  const goHome = useCallback(() => {
     setOverlay(null);
-    setFocusedRoute(null);
+    dispatch({ type: "home" });
+  }, []);
+
+  // from the road back to the route's screen, at the site last reached
+  const toMapView = useCallback(() => {
+    setOverlay(null);
+    dispatch({ type: "map" });
   }, []);
 
   // Escape steps back one layer at a time; X starts and stops the tour
@@ -173,25 +205,23 @@ function MapView({ intro = "done" }) {
     const onKeyDown = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape") {
-        if (cinematic) exitCinematic();
-        else if (overlay) setOverlay(null);
-        else if (focusedRoute) closeRoute();
+        // a site's panel on the road closes first, the tour before the road
+        if (overlay && !cinematic) setOverlay(null);
+        else dispatch({ type: "back" });
         return;
       }
+      // X starts and stops the tour, on the road
       if (e.key.toLowerCase() !== "x" || cinematicLock.current != null) return;
       if (cinematic) {
         exitCinematic();
         lockCinematic(CINEMATIC_EXIT_LOCK_MS);
-      } else if (focusedRoute && STORIES[focusedRoute]) {
-        setOverlay(null);
-        setCinematicRun((run) => run + 1);
-        setCinematic(focusedRoute);
-        lockCinematic(CINEMATIC_ENTER_LOCK_MS);
+      } else if (immersive && STORIES[view.route]) {
+        startTour();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [cinematic, overlay, focusedRoute, exitCinematic, closeRoute]);
+  });
 
   // where the open panel's left edge rests. offsetLeft ignores the slide-in
   // transform, so this is right from the first frame
@@ -245,19 +275,17 @@ function MapView({ intro = "done" }) {
     });
   };
 
+  // a site's card on a route's screen; its dot stops calling too
+  const openSite = (index) => {
+    const id = activeRoute.sites[index].id;
+    if (!seen.has(id)) setSeen((was) => new Set(was).add(id));
+    dispatch({ type: "site", index });
+  };
+
   const openStop = (index) => {
     const site = focus.route.sites[index];
     if (!seen.has(site.id)) setSeen((was) => new Set(was).add(site.id));
-    setOverlay({
-      type: "site",
-      data: {
-        ...SITES[site.id],
-        id: site.id,
-        name: site.name,
-        icon: site.icon,
-        number: index + 1,
-      },
-    });
+    setOverlay({ type: "site", data: siteCard(focus.route, index) });
   };
 
   const { contextSafe } = useGSAP({ scope: ctaRef });
@@ -300,6 +328,10 @@ function MapView({ intro = "done" }) {
   return (
     <div
       className={`map-view${focusedRoute ? " is-route-focused" : ""}${
+        routeLeaving ? " is-leaving-route" : ""
+      }${
+        view.mode === "route" ? " is-route-screen" : ""
+      }${
         cinematic ? " is-cinematic" : ""
       }${cinematicExiting ? " is-cinematic-exiting" : ""}${
         roadLeaving ? " is-returning" : ""
@@ -309,7 +341,7 @@ function MapView({ intro = "done" }) {
       style={{
         // the focused route tints every piece of chrome; back on the full map
         // the token falls back to its default and eases home
-        ...(focusedRoute && focusRoute ? { "--ink": focusRoute.ink } : {}),
+        ...(activeRoute ? { "--ink": activeRoute.ink } : {}),
         ...(cinematicRoute
           ? {
               "--vignette": cinematicRoute.vignette,
@@ -323,7 +355,7 @@ function MapView({ intro = "done" }) {
           key={focusRoute.label}
           ref={roadRef}
           route={focusRoute}
-          startStop={startStop}
+          startStop={immersive ? view.site : 0}
           locked={!!cinematic}
           leaving={roadLeaving}
           drop={cinematic ? CINEMATIC_DROP : 0}
@@ -339,7 +371,11 @@ function MapView({ intro = "done" }) {
           }
           onSelectStop={openStop}
           onSelectLeg={openLeg}
-          onTravel={(pos) => mapRef.current?.setPosition(pos)}
+          onTravel={(pos) => {
+            mapRef.current?.setPosition(pos);
+            // keeps track of the site reached, for coming back to the map
+            dispatch({ type: "reached", index: nearestStop(roadFor(focusRoute), pos) });
+          }}
         />
       )}
 
@@ -349,6 +385,10 @@ function MapView({ intro = "done" }) {
         breakpoint={breakpoint}
         strip={strip}
         activeRoute={focusedRoute}
+        screen={view.mode === "route"}
+        openSite={view.mode === "route" ? view.site : null}
+        pointedSite={pointedSite}
+        onPointSite={setPointedSite}
         touring={!!cinematic}
         hoveredRoute={hoveredRoute}
         pressedRoute={pressedRoute}
@@ -358,10 +398,13 @@ function MapView({ intro = "done" }) {
         onPressRoute={setPressedRoute}
         onPickRoute={openRoute}
         onPickStop={(i) => travelFromMap((road) => road?.travelTo(i, QUICK))}
-        onOpenStop={openStop}
+        onOpenStop={(i) =>
+          view.mode === "route" ? openSite(i) : openStop(i)
+        }
         onPickPoint={(pos) => travelFromMap((road) => road?.travelToPoint(pos, QUICK))}
         onStep={(dir) => travelFromMap((road) => road?.step(dir, QUICK))}
-        onExpand={closeRoute}
+        onExpand={toMapView}
+        onAway={goHome}
         onZoomed={setZoomStage}
         seen={seen}
       />
@@ -375,7 +418,7 @@ function MapView({ intro = "done" }) {
           className="map-home"
           aria-label="Back to the full map"
           disabled={!focusedRoute}
-          onClick={closeRoute}
+          onClick={goHome}
         >
           <GandharaLogo />
         </button>
@@ -441,13 +484,27 @@ function MapView({ intro = "done" }) {
         <ArrowIcon ref={arrowRef} />
       </a>
 
+      {view.mode === "route" && (
+        <RoutePanel
+          key={`panel-${view.route}`}
+          route={activeRoute}
+          site={view.site}
+          pointed={pointedSite}
+          onPoint={setPointedSite}
+          onSite={openSite}
+          onBack={() => dispatch({ type: "back" })}
+          onImmersive={() => dispatch({ type: "immersive" })}
+          onTour={startTour}
+        />
+      )}
+
       {focus && !roadLeaving && (
         <div className="route-hints">
           <span className="route-hint">
             <span className="route-hint-key">scroll</span> - Travel
           </span>
           <span className="route-hint">
-            <span className="route-hint-key">[esc]</span> - Full Map
+            <span className="route-hint-key">[esc]</span> - Map view
           </span>
           <span className="route-hint">
             <span className="route-hint-key">[X]</span> - Cinematic Tour

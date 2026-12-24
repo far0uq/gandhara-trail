@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import ScrollThumb from "./ScrollThumb";
 
-// how tall the strip along the foot is that belongs to the scrollbar
-const BAR_PX = 18;
 // as long as the fade it opens with, played backwards on the way out
 const FADE_MS = 350;
 
@@ -24,6 +23,8 @@ function PanoramaView({ src, name, host, onClose: done }) {
     setTimeout(done, FADE_MS);
   }, [done]);
   const stripRef = useRef(null);
+  // the strip as state too, for its scroll thumb
+  const [strip, setStrip] = useState(null);
   const closeRef = useRef(null);
   const drag = useRef(null);
 
@@ -54,19 +55,8 @@ function PanoramaView({ src, name, host, onClose: done }) {
     };
   }, [onClose]);
 
-  // on the scrollbar, or the strip along the foot where it shows: on a Mac it
-  // floats over the bottom of the strip rather than taking room of its own
-  const onBar = (e) => {
-    const strip = stripRef.current;
-    const box = strip.getBoundingClientRect();
-    const foot = Math.min(box.bottom - BAR_PX, box.top + strip.clientTop + strip.clientHeight);
-    return e.clientY >= foot;
-  };
   const onPointerDown = (e) => {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
-    // the scrollbar works on its own: grabbing the picture moves the view the
-    // other way to grabbing the bar, so a drag of the bar must not be both
-    if (onBar(e)) return;
     drag.current = { x: e.clientX, left: stripRef.current.scrollLeft, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -84,7 +74,8 @@ function PanoramaView({ src, name, host, onClose: done }) {
   // anywhere but the picture puts it away
   const onPaperClick = (e) => {
     if (drag.current?.moved) return;
-    if (e.target.closest("button")) return;
+    // nor a press on its scroll thumb, which works on its own
+    if (e.target.closest("button, .scroll-rail")) return;
     // by where it lands, not what it lands on: a press on the picture hands
     // the click to the strip it scrolls in
     const img = stripRef.current.querySelector("img");
@@ -96,8 +87,6 @@ function PanoramaView({ src, name, host, onClose: done }) {
     const right = Math.min(pic.right - pad, strip.right);
     if (e.clientX >= left && e.clientX <= right && e.clientY >= pic.top && e.clientY <= pic.bottom)
       return;
-    // a click on the scrollbar's track isn't a click on the paper either
-    if (e.target === stripRef.current && onBar(e)) return;
     onClose();
   };
   // a mouse wheel only goes up and down: send it along the view instead
@@ -124,8 +113,12 @@ function PanoramaView({ src, name, host, onClose: done }) {
           <path d="M5 5.6C9 9.4 14.6 14.4 19 19M18.8 4.8C14.4 9.6 9.8 14 5.2 19.2" />
         </svg>
       </button>
+      <div className="panorama-frame">
       <div
-        ref={stripRef}
+        ref={(el) => {
+          stripRef.current = el;
+          setStrip(el);
+        }}
         className="panorama-strip"
         tabIndex={0}
         onPointerDown={onPointerDown}
@@ -136,6 +129,8 @@ function PanoramaView({ src, name, host, onClose: done }) {
         onWheel={onWheel}
       >
         <img src={src} alt={`${name}, panorama`} draggable="false" />
+      </div>
+      <ScrollThumb scroller={strip} across />
       </div>
       <p className="panorama-caption">
         <strong>{name}</strong>

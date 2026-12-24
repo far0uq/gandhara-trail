@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import ScrollThumb from "./ScrollThumb";
 
-// how long the scrollbar stays after the last scroll
-const SCROLLBAR_MS = 900;
 import "./Overlay.css";
 
 /**
@@ -9,17 +8,24 @@ import "./Overlay.css";
  * frame, the enter/exit motion and where the keyboard goes - the contents
  * come from `children`.
  */
+/** A panel's frame: drawn, not ruled. A route screen's panel wears it too. */
+export function DrawnFrame() {
+  return (
+    <svg
+      className="overlay-frame"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path d="M.6 .7C30 .2 62 .9 99.3 .4 99.7 32 99.1 66 99.5 99.5 70 99.8 34 99.2 .5 99.6 .9 68 .2 36 .6 .7Z" />
+      <path d="M.2 .5C40 1 70 .3 99.6 .8 99.2 40 99.8 70 99.2 99.2 60 99.5 28 99.9 .8 99.3 .4 60 .8 30 .2 .5Z" />
+    </svg>
+  );
+}
+
 function OverlayPanel({ panelRef, isExiting, label, onClose, children }) {
   const closeRef = useRef(null);
-  // the scrollbar only shows while it's in use, not over the reading
-  const [scrolling, setScrolling] = useState(false);
-  const quiet = useRef(null);
-  const onScroll = () => {
-    setScrolling(true);
-    clearTimeout(quiet.current);
-    quiet.current = setTimeout(() => setScrolling(false), SCROLLBAR_MS);
-  };
-  useEffect(() => () => clearTimeout(quiet.current), []);
+  const [scroller, setScroller] = useState(null);
 
   // take the keyboard on opening, and hand it back where it came from
   useEffect(() => {
@@ -37,16 +43,7 @@ function OverlayPanel({ panelRef, isExiting, label, onClose, children }) {
       role="dialog"
       aria-label={label}
     >
-      {/* the frame is drawn, not ruled */}
-      <svg
-        className="overlay-frame"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path d="M.6 .7C30 .2 62 .9 99.3 .4 99.7 32 99.1 66 99.5 99.5 70 99.8 34 99.2 .5 99.6 .9 68 .2 36 .6 .7Z" />
-        <path d="M.2 .5C40 1 70 .3 99.6 .8 99.2 40 99.8 70 99.2 99.2 60 99.5 28 99.9 .8 99.3 .4 60 .8 30 .2 .5Z" />
-      </svg>
+      <DrawnFrame />
       <button
         ref={closeRef}
         type="button"
@@ -59,13 +56,10 @@ function OverlayPanel({ panelRef, isExiting, label, onClose, children }) {
         </svg>
       </button>
       {/* focusable, so the arrow keys can scroll it */}
-      <div
-        className={`overlay-inner${scrolling ? " is-scrolling" : ""}`}
-        tabIndex={0}
-        onScroll={onScroll}
-      >
+      <div ref={setScroller} className="overlay-inner" tabIndex={0}>
         {children}
       </div>
+      <ScrollThumb scroller={scroller} />
     </aside>
   );
 }

@@ -4,12 +4,14 @@ import "./RouteStops.css";
 
 /**
  * Every site on a route, listed along a length of its painted line. Picking
- * one goes there; picking the one you're at opens its details.
+ * one goes there; picking the one you're at opens its details. As a `column`
+ * (a route's screen) it's one run down the panel, with no "you are here":
+ * picking any site opens it.
  */
-function RouteStops({ route, strip, current, pointed, onPoint, onPick, onOpen }) {
+function RouteStops({ route, strip, column = false, current, pointed, onPoint, onPick, onOpen }) {
   const listRef = useRef(null);
   const { legs } = roadFor(route);
-  const rows = Math.ceil(route.sites.length / 2);
+  const rows = column ? route.sites.length : Math.ceil(route.sites.length / 2);
 
   // on a phone the list runs off the side, so it follows the traveller
   useEffect(() => {
@@ -24,16 +26,16 @@ function RouteStops({ route, strip, current, pointed, onPoint, onPick, onOpen })
 
   return (
     <nav
-      className={`stops${strip ? " is-strip" : ""}`}
+      className={`stops${column ? " is-column" : strip ? " is-strip" : ""}`}
       style={{
         "--route": route.color, "--rows": rows,
-        "--row-h": rows > 3 ? "40px" : "48px",
+        "--row-h": column ? "52px" : rows > 3 ? "40px" : "48px",
       }}
       aria-label={`Sites on ${route.label}`}
     >
       <ol ref={listRef} className="stops-list">
         {route.sites.map((site, i) => {
-          const here = i === current;
+          const here = !column && i === current;
           const km = i > 0 ? Math.round(legs[i - 1].km) : null;
           // the line stops at the foot of each column, and at the last site
           const ends =
@@ -47,7 +49,7 @@ function RouteStops({ route, strip, current, pointed, onPoint, onPick, onOpen })
                 }`}
                 aria-current={here ? "location" : undefined}
                 aria-label={
-                  here ? `${site.name}, details` : `Go to ${site.name}`
+                  here || column ? `${site.name}, details` : `Go to ${site.name}`
                 }
                 onClick={() => (here ? onOpen(i) : onPick(i))}
                 onMouseEnter={() => onPoint?.(i)}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import LEGS from "../data/legs.json";
-import { ART_W, artPoint, chartPoints, dotsOnPage, fitChart, framing, pickOnChart } from "../road/chart";
+import { artPoint, artTransform, chartPoints, dotsOnPage, fitChart, framing, pickOnChart } from "../road/chart";
 import { LOOK } from "../road/path";
 import { roadFor } from "../road/roads";
 import useRouteClips from "../hooks/useRouteClips";
@@ -11,6 +11,7 @@ import useMapZoom, { BACKED_FROM, NAMES_FROM, PINS_FROM } from "../hooks/useMapZ
 import SEGMENTS from "../data/segments.json";
 import { siteNote } from "../road/notes";
 import { clamp } from "../road/camera";
+import { paneFor } from "../road/pane";
 import Meadow from "./Meadow";
 import Birds from "./Birds";
 import RouteLinks from "./RouteLinks";
@@ -46,6 +47,18 @@ function cornerBox(strip, touring, w, h) {
   return { x: 26, y: h - size.h - 22, ...size };
 }
 
+// on a route's screen the route is fitted, whole, short of the pane's top, so
+// the numbered pins standing up off its dots (and the booking button over the
+// top on a laptop) have room; then drawn at ROUTE_SIZE of that, so the trees
+// and birds around it show
+const ROUTE_SIZE = 0.8;
+const fitRoom = (pane, strip) => {
+  const top = strip ? 34 : 70;
+  const [w, h] = [pane.w, Math.max(120, pane.h - top)];
+  const [sw, sh] = [w * ROUTE_SIZE, h * ROUTE_SIZE];
+  return { ...pane, x: pane.x + (w - sw) / 2, y: pane.y + top + (h - sh) / 2, w: sw, h: sh };
+};
+
 // how near a dot the pointer must be to name it, in px, and the zooms the
 // switch goes straight to
 const DOT_REACH = 16;
@@ -56,17 +69,22 @@ const PIN_OUT_MS = (count) => Math.max(0, count - 1) * 30 + 340;
 // the ruler's ticks from 1× to 2×: long ones at each step, short between
 const TICKS = 16;
 
-/** The CSS for where a route goes; its artwork starts out as wide as the page. */
-const placed = ({ scale, tx, ty }, w) =>
-  `translate(${tx}px, ${ty}px) scale(${(scale * ART_W) / w})`;
+/** The CSS for where a route's artwork goes. */
+const placed = (frame, w, h) => {
+  const { scale, tx, ty } = artTransform(frame, w, h);
+  return `translate(${tx}px, ${ty}px) scale(${scale})`;
+};
 
 /**
  * The painted map. With no `activeRoute` it fills the screen with all three
  * routes; with one, that same artwork slides and shrinks into the corner and
  * marks where the traveller is. Clicking anywhere on the corner map calls
- * `onPickPoint` with that place on the road; only its "full map" link calls
+ * `onPickPoint` with that place on the road; only its "map view" link calls
  * `onExpand`. While `touring` it's only there to follow along on: no names, no
- * links.
+ * links. With `screen` the route goes not to the corner but to the right of a
+ * route's screen, every one of its sites pinned with its name: `openSite` is
+ * the one open in the panel, `pointedSite` the one pointed at; a click
+ * anywhere but the route and its pins calls `onAway`.
  */
 function RouteMap({
   ref,
@@ -74,6 +92,10 @@ function RouteMap({
   breakpoint,
   strip,
   activeRoute,
+  screen = false,
+  openSite = null,
+  pointedSite = null,
+  onPointSite,
   touring,
   hoveredRoute,
   pressedRoute,
@@ -87,6 +109,7 @@ function RouteMap({
   onPickPoint,
   onStep,
   onExpand,
+  onAway,
   onZoomed,
   seen,
 }) {
@@ -156,7 +179,9 @@ function RouteMap({
   );
 
   const active = routes.find((route) => route.label === activeRoute) ?? null;
-  const box = cornerBox(strip, touring, w, h);
+  const onScreen = !!active && screen;
+  const pane = paneFor(w, h, strip).map;
+  const box = onScreen ? fitRoom(pane, strip) : cornerBox(strip, touring, w, h);
   const chart = useMemo(
     () => active && fitChart(chartPoints(active, LEGS), box.w, box.h, box.pad),
     [active, box.w, box.h, box.pad],
@@ -165,10 +190,14 @@ function RouteMap({
   // the slide and scale that carry the route's artwork from its place on the
   // full map exactly onto the corner's
   let transform = "translate(0px, 0px) scale(1)";
+  let k = 1;
+  const slide = { x: 0, y: 0 };
   if (active) {
     const full = framing(active, breakpoint, w, h);
-    const k = chart.scale / full.scale;
-    transform = `translate(${box.x + chart.tx - k * full.tx}px, ${box.y + chart.ty - k * full.ty}px) scale(${k})`;
+    k = chart.scale / full.scale;
+    slide.x = box.x + chart.tx - k * full.tx;
+    slide.y = box.y + chart.ty - k * full.ty;
+    transform = `translate(${slide.x}px, ${slide.y}px) scale(${k})`;
   }
 
   useImperativeHandle(
@@ -218,7 +247,9 @@ function RouteMap({
   }, [pinned, active, dots.length]);
   // from 2x in every site is pinned where it is; short of that, only the one
   // being pointed at
-  const pins = pinned || leaving ? dots : named ? [named] : [];
+  const pins = onScreen
+    ? dots.filter((dot) => dot.route === active)
+    : pinned || leaving ? dots : named ? [named] : [];
   // nothing's named while the view is on the move
   if (named && (zoom.moving || active)) setNamed(null);
 
@@ -235,20 +266,41 @@ function RouteMap({
       : null;
   };
 
+  // on a route's screen a pin is a way into its site, lit with its list row
+  const pinState = (dot) =>
+    !onScreen
+      ? ""
+      : `${dot.index === openSite ? " is-open" : ""}${dot.index === pointedSite ? " is-pointed" : ""}`;
+  const pinHandlers = (dot) =>
+    onScreen
+      ? {
+          onClick: (e) => {
+            e.stopPropagation();
+            onOpenStop(dot.index);
+          },
+          onMouseEnter: () => onPointSite?.(dot.index),
+          onMouseLeave: () => onPointSite?.(null),
+        }
+      : {};
+
   return (
     <div
       ref={boxRef}
-      className={`route-map${active ? " is-corner" : ""}${strip ? " is-strip" : ""}${
+      className={`route-map${onScreen ? " is-screen" : active ? " is-corner" : ""}${strip ? " is-strip" : ""}${
         drawn ? "" : ` is-${phase}`
       }${hazy ? " is-hazy" : ""}`}
       inert={inert}
     >
-      {active && (
+      {active && !onScreen && (
         <div
           className="corner-patch"
           style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
         />
       )}
+
+      {/* on a route's screen, the paper the shrunken map doesn't reach also
+          goes back to the full map */}
+      {onScreen && <div className="screen-away" aria-hidden="true" onClick={onAway} />}
 
       {/* the legend's buttons open the same routes from the keyboard */}
       {/* the haze toward the page's edge: it stays put while
@@ -260,7 +312,7 @@ function RouteMap({
       >
       <div
         className={`map-paths${!active && (hoveredRoute || named) ? " is-hovering" : ""}`}
-        style={{ transform }}
+        style={{ transform, "--k": k }}
         onPointerDown={zoom.handlers.onPointerDown}
         onPointerMove={(e) => {
           if (zoom.handlers.onPointerMove(e)) {
@@ -286,14 +338,19 @@ function RouteMap({
           // a named dot opens its route at that site
           const dot = dotAt(e);
           if (dot) return onPickRoute(dot.route.label, dot.index);
-          const label = routeAt(e.clientX, e.clientY);
-          if (label) onPickRoute(label);
+          // on a route's screen the route stands alone: its pins open its
+          // sites, and a click off it goes back to the full map
+          const label = routeAt(e.clientX, e.clientY, onScreen ? active.label : null);
+          if (onScreen) {
+            if (!label) onAway?.();
+          } else if (label) onPickRoute(label);
         }}
       >
         <Meadow routes={routes} breakpoint={breakpoint} w={w} h={h} ready={phase === "done"} />
         {/* each site's dot calls out until its panel has been opened */}
         <div className="map-sonar" aria-hidden="true">
-          {dots.map((dot) => (
+          {/* on a route's screen, only that route's sites call out */}
+          {(onScreen ? dots.filter((dot) => dot.route === active) : dots).map((dot) => (
             <span
               key={dot.id}
               className={`sonar${seen.has(dot.id) ? " is-quiet" : ""}`}
@@ -324,7 +381,8 @@ function RouteMap({
             style={{
               // staggers the intro's draw-in, one route after another
               "--intro-order": i,
-              transform: placed(framing(route, breakpoint, w, h), w),
+              transform: placed(framing(route, breakpoint, w, h), w, h),
+              // a route open stands alone
               opacity: active && active !== route ? 0 : 1,
             }}
           >
@@ -339,7 +397,7 @@ function RouteMap({
             />
           </div>
         ))}
-        <Birds w={w} h={h} flying={phase === "done" && !active && !touring} />
+        <Birds w={w} h={h} flying={phase === "done" && (!active || onScreen) && !touring} />
         {/* close in, a site's own block from the list, pinned above its dot: all
             the paper goes down first, then the names, then every disc, so where sites
             crowd one's paper never fogs another's name or number */}
@@ -348,12 +406,14 @@ function RouteMap({
           style={{ "--count": pins.length }}
           aria-hidden="true"
         >
-          {["is-patch", "is-words"].flatMap((layer) =>
+          {/* a route's screen pins numbers only: its panel lists the names */}
+          {(onScreen ? [] : ["is-patch", "is-words"]).flatMap((layer) =>
             pins.map((dot, i) => (
               <div
                 key={`${layer}-${dot.id}`}
-                className={`map-pin ${layer}`}
+                className={`map-pin ${layer}${pinState(dot)}`}
                 style={{ left: dot.x, top: dot.y, "--order": i }}
+                {...pinHandlers(dot)}
               >
                 <span className="map-pin-text stops-text">
                   <span className="stops-name">{dot.name}</span>
@@ -367,8 +427,9 @@ function RouteMap({
           {pins.map((dot, i) => (
             <div
               key={dot.id}
-              className="map-pin"
+              className={`map-pin${pinState(dot)}`}
               style={{ left: dot.x, top: dot.y, "--route": dot.route.color, "--order": i }}
+              {...pinHandlers(dot)}
             >
               <span className="map-pin-stem" />
               <span className="stops-dot">{dot.index + 1}</span>
@@ -426,7 +487,7 @@ function RouteMap({
         })}
       </div>
 
-      {active && (
+      {active && !onScreen && (
         <div
           // a tour moves the strip, so it fades in there afresh
           key={strip && touring ? "tour" : "corner"}
@@ -436,7 +497,7 @@ function RouteMap({
           {/* a shortcut for the pointer: the dots and arrow keys do the same */}
           <div className="corner-chart" onClick={pickPoint} />
           <button type="button" className="corner-expand" onClick={onExpand}>
-            full map
+            map view
           </button>
           {active.sites.map((site, i) => {
             const [x, y] = artPoint(site.pin);
@@ -474,7 +535,7 @@ function RouteMap({
         </div>
       )}
 
-      {active && (
+      {active && !onScreen && (
         <RouteStops
           route={active}
           strip={strip}

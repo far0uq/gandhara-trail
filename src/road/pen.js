@@ -1,7 +1,8 @@
 // The hand that draws everything: wobbly ink lines and loose washes.
 import { hash } from "./noise.js";
 
-export const PAPER = "#fffdf3";
+// the paper the road is drawn on: the page's own cream (theme.js)
+export { CREAM as PAPER } from "../theme.js";
 
 /** "#ff3e37" -> "255,62,55", optionally darkened, for building rgba()s. */
 export const rgb = (hex, shade = 1) =>

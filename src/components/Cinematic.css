@@ -381,7 +381,7 @@
 }
 
 .cinematic-timer-track {
-  fill: color-mix(in srgb, #fcfae9 70%, transparent);
+  fill: color-mix(in srgb, var(--cream) 70%, transparent);
   stroke: color-mix(in srgb, var(--ink) 14%, transparent);
   stroke-width: 3.5;
 }
@@ -432,7 +432,7 @@
   place-items: center;
   border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent);
   border-radius: 50%;
-  background: color-mix(in srgb, #fcfae9 80%, transparent);
+  background: color-mix(in srgb, var(--cream) 80%, transparent);
   color: var(--ink);
   cursor: pointer;
   padding: 0;
@@ -445,7 +445,7 @@
 
 .cinematic-button:hover:not(:disabled) {
   border-color: var(--ink);
-  background: #fcfae9;
+  background: var(--cream);
 }
 
 .cinematic-button:active:not(:disabled) {
@@ -467,7 +467,7 @@
   height: 48px;
   border-color: var(--ink);
   background: var(--ink);
-  color: #fcfae9;
+  color: var(--cream);
 }
 
 .cinematic-button.is-primary:hover {

@@ -33,6 +33,16 @@ export function spread(breakpoint, w, h) {
 
 export const artPoint = ([u, v]) => [u * ART_W, v * ART_H];
 
+/**
+ * The scale and slide that carry a route's artwork onto `frame` (from
+ * `framing`). The artwork is laid out at least as tall as the page, keeping
+ * its shape, so on a tall screen it starts out wider than the page.
+ */
+export function artTransform({ scale, tx, ty }, w, h) {
+  const laidOut = Math.max(w, (h * ART_W) / ART_H);
+  return { scale: (scale * ART_W) / laidOut, tx, ty };
+}
+
 /** Where a route's artwork lands on a map of this size, as a scale and slide. */
 export function framing(route, breakpoint, w, h) {
   const { shape, scale, left, top } = spread(breakpoint, w, h);

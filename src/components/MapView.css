@@ -20,8 +20,10 @@
   /* #root still carries text-align: center from the Vite scaffold, which
      only shows up once a label wraps onto a second line */
   text-align: left;
-  background: #fffef0 url("/Map_Paper.png") top center / 100% auto
+  /* the cream (theme.js), with the paper's grain shaded over it */
+  background: var(--cream) url("/paper-grain.png") top center / 100% auto
     no-repeat;
+  background-blend-mode: multiply;
 }
 
 /* all chrome shares one fade so the two sides of the screen stay in step;
@@ -150,7 +152,7 @@
 .map-cta-text {
   display: inline-flex;
   white-space: pre;
-  color: #fcfae9;
+  color: var(--cream);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 16px;
   font-style: normal;
@@ -203,6 +205,18 @@
 
 .map-view.is-returning .map-cta {
   animation: chrome-in 0.5s ease 0.35s backwards;
+}
+
+/* back on the full map the credits band slides up from under the frame, and
+   the ticket button, which stands on it, comes up with it */
+.map-view.is-leaving-route .map-cta {
+  animation: cta-rise var(--chrome-fade, 0.45s) var(--chrome-ease, ease) both;
+}
+
+@keyframes cta-rise {
+  from {
+    translate: 0 calc(100% + var(--foot));
+  }
 }
 
 .map-home {
@@ -457,11 +471,11 @@
 /* zoomed in, the map runs under the chrome: each piece gets a soft patch of
    paper behind it, airbrushed at the edges, so it still reads */
 .map-view {
-  --haze: rgb(255 254 240 / 0);
+  --haze: color-mix(in srgb, var(--cream) 0%, transparent);
 }
 
 .map-view.is-zoomed-in {
-  --haze: rgb(255 254 240 / 0.92);
+  --haze: color-mix(in srgb, var(--cream) 92%, transparent);
 }
 
 .map-view .map-header,
@@ -512,7 +526,7 @@
      of the two together */
   padding: 4px 30px 0;
   background: var(--ink);
-  color: rgb(255 253 243 / 0.62);
+  color: color-mix(in srgb, var(--cream) 62%, transparent);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 10px;
   font-weight: 400;

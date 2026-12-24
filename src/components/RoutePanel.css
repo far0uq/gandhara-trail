@@ -1,0 +1,333 @@
+/* ---------- a route's screen: the panel down the left ---------- */
+
+/* a site's card from the road (.overlay in Overlay.css), on the left: set in
+   from the page's edges, its frame drawn, 1.25/4 of the page wide, never
+   under 360px and always leaving the map 320px (paneFor in road/pane.js).
+   The logo sits in a band across its top, and the card scrolls below that
+   band, never under it */
+.route-panel {
+  position: absolute;
+  z-index: 8;
+  top: 26px;
+  bottom: 26px;
+  left: 30px;
+  box-sizing: border-box;
+  width: min(max(360px, 31.25%), calc(100% - 350px));
+  padding-top: 80px;
+  background: var(--cream);
+  box-shadow: 0 10px 34px color-mix(in srgb, var(--ink) 20%, transparent);
+  overflow: hidden;
+  animation: route-panel-in 0.5s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+
+@keyframes route-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-100% - 40px));
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+/* inside the drawn frame, as a site's card keeps its words and scrollbar */
+.route-panel-inner {
+  height: calc(100% - 8px);
+  margin: 0 7px 8px 0;
+  padding: 14px 17px 24px 26px;
+}
+
+/* a route's card fills the panel's height: heading, sites, buttons spread
+   from top to foot (and scrolls, as it is, when there isn't the room) */
+.route-panel-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1 0 auto;
+}
+
+/* its thumb runs below the logo's band */
+.route-panel .scroll-rail {
+  top: 92px;
+}
+
+/* a card turning to the next: in from the side it's headed */
+.route-panel-inner.is-on {
+  animation: route-card-on 0.42s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+
+.route-panel-inner.is-back {
+  animation: route-card-back 0.42s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+
+@keyframes route-card-on {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@keyframes route-card-back {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+
+.route-panel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.route-panel-bar .site-back {
+  margin-bottom: 0;
+}
+
+.route-panel-button.is-small {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.route-panel-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 13px;
+  letter-spacing: 0.2px;
+}
+
+.route-panel-swatch {
+  width: 22px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--route);
+}
+
+.route-panel-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.route-panel-sub {
+  margin: 10px 0 0;
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* the two ways into the road, one above the other, each the panel's width */
+.route-panel-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.route-panel-button {
+  padding: 9px 15px;
+  white-space: nowrap;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.route-panel-button:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.route-panel-button.is-primary {
+  background: var(--ink);
+  color: var(--cream);
+}
+
+.route-panel-button.is-primary:hover {
+  background: color-mix(in srgb, var(--ink) 86%, #000);
+}
+
+.route-panel-aside {
+  opacity: 0.75;
+  font-weight: 400;
+}
+
+.route-panel-button:focus-visible,
+.site-back:focus-visible,
+.route-panel-step:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+/* ---------- a site's card ---------- */
+
+.site-back {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 16px -6px;
+  padding: 6px 10px 6px 4px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 14px;
+}
+
+.site-back:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.site-back svg,
+.route-panel-step svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.route-panel-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--ink);
+}
+
+.route-panel-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.route-panel-step.is-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.route-panel-step:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.route-panel-step-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.route-panel-step-label {
+  opacity: 0.65;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-panel,
+  .route-panel-inner.is-on,
+  .route-panel-inner.is-back {
+    animation: none;
+  }
+}
+
+/* the logo, the way home, sits on the panel's paper */
+.map-view.is-route-focused .map-header {
+  z-index: 9;
+}
+
+/* phones, either way up: the panel is a sheet up from the bottom, about half
+   the screen, with the route's map above it (paneFor's strip). Must match
+   STRIP in MapView.jsx */
+@media (max-width: 767px), (max-height: 500px) {
+  .route-panel {
+    top: 52%;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    padding-top: 0;
+    animation-name: route-panel-up;
+  }
+
+  .route-panel-inner {
+    height: calc(100% - 16px);
+    margin: 8px 7px 8px 0;
+    padding: 18px 9px 24px 20px;
+  }
+
+  .route-panel .scroll-rail {
+    top: 16px;
+  }
+
+  .route-panel-title {
+    font-size: 22px;
+  }
+
+  /* the logo, the way home, stays in the strip along the top, over the map
+     (on the road it hides, as before) */
+  .map-view.is-route-focused.is-route-screen .map-header {
+    z-index: 9;
+    visibility: visible;
+    opacity: 1;
+  }
+
+  /* the sheet covers the bottom, so tickets go up into the strip */
+  .map-view.is-route-focused.is-route-screen .map-cta {
+    z-index: 9;
+    top: 16px;
+    right: 16px;
+    bottom: auto;
+    left: auto;
+    width: auto;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+  }
+}
+
+@keyframes route-panel-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+/* the route card's rules sit a little closer, so a long route's card and both
+   its buttons fit a laptop's height */
+.route-panel-card .overlay-rule {
+  margin: 15px 0;
+}

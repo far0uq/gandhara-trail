@@ -44,12 +44,14 @@ export default function useRouteHitTest(images) {
     };
   }, []);
 
-  // right on a route, the one on top; only near, the nearest
+  // right on a route, the one on top; only near, the nearest. With `only`,
+  // that route or nothing
   return useCallback(
-    (clientX, clientY) => {
+    (clientX, clientY, only = null) => {
       let best = null;
       let bestAt = Infinity;
       for (const { label } of ROUTES) {
+        if (only && label !== only) continue;
         const alpha = alphaMaps.current[label];
         const rect = images.current[label]?.getBoundingClientRect();
         if (!alpha || !rect?.width) continue;

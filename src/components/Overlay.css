@@ -35,7 +35,7 @@
   bottom: 26px;
   box-sizing: border-box;
   width: min(520px, 40vw);
-  background: #fffdf3;
+  background: var(--cream);
   box-shadow: 0 10px 34px color-mix(in srgb, var(--ink) 20%, transparent);
   /* scrolling lives on the inner element so the animated one stays a plain
      composited layer */
@@ -60,66 +60,91 @@
   padding: 52px 17px 32px 34px;
 }
 
-/* an ink stroke riding on a thin pencil line, hidden until it's scrolled so it
-   doesn't sit beside the reading. Its colours are animatable properties of the
-   panel, so it fades in and out: a scrollbar's own parts can't be faded */
-@property --bar-ink {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: transparent;
-}
-
-@property --bar-line {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: transparent;
-}
-
+/* the browser's own scrollbar is hidden: the card draws its own (ScrollThumb) */
 .overlay-inner {
-  --bar-ink: transparent;
-  --bar-line: transparent;
-  /* slow to fade away */
-  transition:
-    --bar-ink 0.6s ease,
-    --bar-line 0.6s ease;
-}
-
-.overlay-inner.is-scrolling {
-  --bar-ink: var(--ink);
-  --bar-line: color-mix(in srgb, var(--ink) 28%, transparent);
-  /* quick to show */
-  transition-duration: 0.15s;
+  scrollbar-width: none;
 }
 
 .overlay-inner::-webkit-scrollbar {
-  width: 10px;
+  display: none;
 }
 
-.overlay-inner::-webkit-scrollbar-track {
-  /* starts below the close button */
-  margin: 60px 0 12px;
-  background: linear-gradient(var(--bar-line), var(--bar-line)) center / 1.5px
-    100% no-repeat;
+/* a thin, pale thumb down the card's edge, there only while it's scrolled or
+   pointed at; wider and darker under the pointer, and while dragged. The rail
+   is its track and grab area, and shows nothing of its own */
+.scroll-rail {
+  position: absolute;
+  z-index: 2;
+  /* below the close button, and hard by the frame, clear of the words */
+  top: 64px;
+  right: 1px;
+  bottom: 16px;
+  width: 12px;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity 0.6s ease;
 }
 
-.overlay-inner::-webkit-scrollbar-thumb {
-  min-height: 48px;
-  border: 2px solid transparent;
-  border-radius: 7px 5px 8px 4px / 14px 22px 12px 20px;
-  background-color: var(--bar-ink);
-  background-clip: padding-box;
+/* hidden, not taken out: it still has to measure its track */
+.scroll-rail.is-idle {
+  visibility: hidden;
 }
 
-.overlay-inner::-webkit-scrollbar-thumb:hover {
-  border-width: 1px;
+.scroll-rail.is-awake,
+.scroll-rail:hover,
+.scroll-rail.is-dragging {
+  opacity: 1;
+  transition-duration: 0.15s;
 }
 
-/* Firefox has no such parts to style, only a width and colours */
-@supports not selector(::-webkit-scrollbar) {
-  .overlay-inner {
-    scrollbar-width: thin;
-    scrollbar-color: var(--bar-ink) var(--bar-line);
-  }
+.scroll-thumb {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  width: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  transition:
+    width 0.15s ease,
+    right 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.scroll-rail:hover .scroll-thumb,
+.scroll-rail.is-dragging .scroll-thumb {
+  right: 3px;
+  width: 5px;
+  background: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
+/* sideways, along the foot of a panorama, in the room left under it */
+.scroll-rail.is-across {
+  top: auto;
+  right: 26px;
+  bottom: 3px;
+  left: 26px;
+  width: auto;
+  height: 12px;
+}
+
+.scroll-rail.is-across .scroll-thumb {
+  top: 4.5px;
+  right: auto;
+  left: 0;
+  width: auto;
+  height: 3px;
+  transition:
+    height 0.15s ease,
+    top 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.scroll-rail.is-across:hover .scroll-thumb,
+.scroll-rail.is-across.is-dragging .scroll-thumb {
+  top: 3.5px;
+  right: auto;
+  width: auto;
+  height: 5px;
 }
 
 .overlay-frame {
@@ -154,7 +179,6 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  /* no fill of its own, so it never lies over the scrollbar beside it */
   background: none;
   color: var(--ink);
   cursor: pointer;
@@ -196,7 +220,7 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: color-mix(in srgb, #fffdf3 88%, transparent);
+  background: color-mix(in srgb, var(--cream) 88%, transparent);
   color: var(--ink);
   cursor: pointer;
   padding: 0;
@@ -212,7 +236,7 @@
 }
 
 .site-overlay-arrow:hover {
-  background: #fffdf3;
+  background: var(--cream);
 }
 
 /* stays focusable at the ends, so the keyboard doesn't lose its place */
@@ -290,7 +314,7 @@
   margin: 0;
   padding: 0 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, #fffdf3 90%, transparent);
+  background: color-mix(in srgb, var(--cream) 90%, transparent);
   color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: 12.5px;
@@ -312,7 +336,7 @@
   padding: 0 12px 0 10px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, #fffdf3 90%, transparent);
+  background: color-mix(in srgb, var(--cream) 90%, transparent);
   color: var(--ink);
   cursor: pointer;
   font-family: "Poppins", var(--sans, sans-serif);
@@ -323,7 +347,7 @@
 }
 
 .site-overlay-whole:hover {
-  background: #fffdf3;
+  background: var(--cream);
 }
 
 .site-overlay-whole svg {
@@ -349,7 +373,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: color-mix(in srgb, #fffdf3 96%, transparent);
+  background: color-mix(in srgb, var(--cream) 96%, transparent);
   animation: panorama-in 0.35s ease both;
 }
 
@@ -382,12 +406,21 @@
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  /* room under the picture for the scrollbar (BAR_PX in PanoramaView.jsx),
-     so grabbing the bar never grabs the picture */
+  /* room under the picture for its scroll thumb, so grabbing the thumb
+     never grabs the picture */
   padding-bottom: 18px;
   box-sizing: border-box;
   cursor: grab;
-  scrollbar-color: color-mix(in srgb, var(--ink) 40%, transparent) transparent;
+  /* its own thumb in place of the browser's (ScrollThumb, across) */
+  scrollbar-width: none;
+}
+
+.panorama-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.panorama-frame {
+  position: relative;
 }
 
 .panorama-strip:active {

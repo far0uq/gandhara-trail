@@ -4,6 +4,7 @@
 import { smoothstep } from "./camera.js";
 import { chartPoints, spread } from "./chart.js";
 import { hash } from "./noise.js";
+import { CREAM_RGB } from "../theme.js";
 
 /** How wide the painted line is. */
 export const LINE = 29.5;
@@ -26,7 +27,7 @@ const GAP = 19;
 const GREY = "150,108,68";
 const GREY_SHOWS = 0.26;
 // where the three meet it's solid: the grey as it looks on the paper
-const PAPER = [255, 254, 240];
+const PAPER = CREAM_RGB;
 const SOLID_GREY = GREY.split(",").map((g, k) => PAPER[k] * (1 - GREY_SHOWS) + g * GREY_SHOWS);
 // how far a route's colour runs on into a grey road, and how much of a short one
 const RUN_OUT = 150;

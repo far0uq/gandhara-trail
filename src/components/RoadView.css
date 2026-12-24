@@ -5,7 +5,7 @@
   z-index: 2;
   /* clip, not hidden: focus can scroll a hidden one out of step with the canvas */
   overflow: clip;
-  background: #fffdf3;
+  background: var(--cream);
   touch-action: none;
   user-select: none;
   transition: opacity 0.7s ease;

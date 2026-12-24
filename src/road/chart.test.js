@@ -79,3 +79,16 @@ test("the dots on the full map sit on each route's painted pins", () => {
     });
   }
 });
+
+// a route's artwork is laid out at least as tall as the page, keeping its
+// shape, so on a tall phone it starts wider than the page
+test("a route's artwork lands where its dots are, even on a tall phone", async () => {
+  const { artTransform, framing, ART_W } = await import("./chart.js");
+  const { ROUTES } = await import("../data/routes.js");
+  for (const [w, h, bp] of [[1440, 900, "desktop"], [380, 834, "mobile"]]) {
+    const frame = framing(ROUTES[2], bp, w, h);
+    const { scale } = artTransform(frame, w, h);
+    const laidOut = Math.max(w, (h * 977) / 648);
+    assert.ok(Math.abs(laidOut * scale - frame.scale * ART_W) < 0.5, `${bp}: ${laidOut * scale} vs ${frame.scale * ART_W}`);
+  }
+});
