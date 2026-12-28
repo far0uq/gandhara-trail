@@ -416,10 +416,11 @@ function drawArt(ctx, art, { x, y, w, h }, { alpha, faint = 1, inked, glow = 0 }
   ctx.globalAlpha = 1;
 }
 
-/** The tour's drawing, held in the middle of the page. */
+/** The tour's drawing, held in the middle of the page over its words: small,
+ *  and only its pencil lines, a sketch of the place the words tell of. */
 function drawMiddle(ctx, stop) {
   const { art, middle, hover } = stop;
-  const { grow, alpha, ink } = middle;
+  const { grow, alpha } = middle;
   const box = stop.spotAt(art.box[3] / art.box[2]);
   const w = box.w * grow;
   const h = box.h * grow;
@@ -429,7 +430,12 @@ function drawMiddle(ctx, stop) {
     w,
     h,
   };
-  drawArt(ctx, art, placed, { alpha, inked: ink });
+  const [bx, by, bw, bh] = art.box;
+  ctx.imageSmoothingQuality = "high";
+  // three times over, so the graphite reads as lines rather than a haze
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < 3; i++) ctx.drawImage(art.pencil, bx, by, bw, bh, placed.x, placed.y, w, h);
+  ctx.globalAlpha = 1;
   return { ...placed, z: 1, inked: true };
 }
 

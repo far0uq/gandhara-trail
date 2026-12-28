@@ -53,10 +53,13 @@ function useSheetDrag(panelRef, scroller, onClose, on) {
         return;
       }
       // the pictures swipe themselves, and buttons are for tapping
-      if (e.target.closest(".site-overlay-media, button, a, .scroll-rail")) return;
+      if (e.target.closest("button, a, .scroll-rail")) return;
+      // the photos swipe sideways themselves, but a pull down on them, at the
+      // top of the card, still takes the card down
+      const photos = !!e.target.closest(".site-overlay-media");
       const t = e.touches[0];
       const down = !!e.target.closest(".overlay-grab") || (scroller?.scrollTop ?? 0) <= 0;
-      drag = { x: t.clientX, y: t.clientY, t: e.timeStamp, down, axis: null, last: [0, 0] };
+      drag = { x: t.clientX, y: t.clientY, t: e.timeStamp, down, photos, axis: null, last: [0, 0] };
     };
     const onMove = (e) => {
       if (!drag) return;

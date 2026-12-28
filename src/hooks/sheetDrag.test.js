@@ -32,3 +32,9 @@ test("far enough or fast enough lets go; a short slow pull springs back", () => 
   assert.equal(closes(30, 0.9), true);
   assert.equal(closes(30, 0.1), false);
 });
+
+test("on the photos, a pull down still takes the sheet, but sideways is the photos' own", () => {
+  assert.equal(dragAxis(3, 30, { down: true, photos: true }), "y");
+  assert.equal(dragAxis(30, 6, { down: true, photos: true }), "none");
+  assert.equal(dragAxis(-30, 6, { down: true, photos: true }), "none");
+});

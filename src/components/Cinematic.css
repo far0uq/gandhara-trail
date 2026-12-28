@@ -151,10 +151,11 @@
   }
 }
 
+/* bottom right, clear of the site's name in the top corner */
 .cinematic-hint {
   position: absolute;
-  top: 40px;
   right: 40px;
+  bottom: 34px;
   border: 2px dashed transparent;
   /* same corner as the top-right of the Book your tickets button */
   border-radius: 20px;
@@ -205,10 +206,10 @@
    holds the site below it */
 .cinematic-stage {
   position: absolute;
-  top: 9%;
+  top: 5%;
   left: 50%;
   display: flex;
-  width: min(760px, 86%);
+  width: min(900px, 72%);
   justify-content: center;
   transform: translateX(-50%);
   pointer-events: none;
@@ -254,11 +255,13 @@
    full strength from halfway up. Six lines tall, so a passage is read
    rising and then standing (CinematicMode moves it) */
 .cinematic-crawl {
-  --crawl-lh: 1.6;
+  /* the words are the tour's loudest thing */
+  --crawl-fs: clamp(22px, 1.9vw, 30px);
+  --crawl-lh: 1.55;
   width: 100%;
   /* four lines: a faded one at the top, two clear, a faded one at the foot.
      The passage rises through it at one steady speed */
-  height: calc(var(--fs-lg) * var(--crawl-lh) * 4);
+  height: calc(var(--crawl-fs) * var(--crawl-lh) * 4);
   overflow: hidden;
   mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent);
 }
@@ -285,6 +288,61 @@
 
 .cinematic-caption.is-waiting {
   visibility: hidden;
+}
+
+/* where the road draws the site's sketch: small, over its words */
+.cinematic-spot {
+  width: 100%;
+  height: var(--spot-h, 128px);
+  flex: none;
+}
+
+/* the site's number and name, large, in the top corners */
+.cinematic-corners {
+  position: absolute;
+  top: 38px;
+  right: 48px;
+  left: 48px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  pointer-events: none;
+  animation: cinematic-caption-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cinematic-corners.is-out {
+  animation: cinematic-caption-out 0.25s ease both;
+}
+
+.cinematic-corners.is-waiting {
+  visibility: hidden;
+  animation: none;
+}
+
+/* the number in outline, as if cut from the page */
+.cinematic-corner-num {
+  color: transparent;
+  font-family: "Panchang", var(--heading, serif);
+  font-size: clamp(48px, 5vw, 76px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  -webkit-text-stroke: 1.6px var(--ink);
+}
+
+/* the name, right-aligned, over a short stroke of the route's colour */
+.cinematic-corner-name {
+  max-width: 34%;
+  padding-bottom: 10px;
+  border-bottom: 4px solid var(--route-accent, var(--ink));
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: clamp(24px, 2.3vw, 36px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-align: right;
 }
 
 .cinematic-kicker {
@@ -334,7 +392,7 @@
   margin: 0;
   color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: var(--fs-lg);
+  font-size: var(--crawl-fs);
   font-weight: 500;
   line-height: var(--crawl-lh);
   letter-spacing: -0.2px;
@@ -440,7 +498,8 @@
 
 .cinematic-controls {
   position: absolute;
-  bottom: 34px;
+  /* its keys sit under it, above the progress bar */
+  bottom: 50px;
   left: 50%;
   display: flex;
   align-items: center;
@@ -604,8 +663,14 @@
 
 @media (max-width: 1024px) {
   .cinematic-hint {
-    top: 24px;
     right: 24px;
+    bottom: 30px;
+  }
+
+  .cinematic-corners {
+    top: 26px;
+    right: 28px;
+    left: 28px;
   }
 
   .cinematic-timer {
@@ -634,15 +699,17 @@
   }
 
 
-  /* beside the ring, which takes the corner on a phone */
+  /* over the controls: the top corners are the site's number and name */
   .cinematic-paused-label {
-    bottom: auto;
-    top: 20px;
-    left: 20px;
+    bottom: 96px;
+    top: auto;
+    left: 50%;
+    translate: -50% 0;
   }
 
+  /* below the site's number and name in the corners */
   .cinematic-stage {
-    top: 7%;
+    top: 92px;
     width: 90%;
   }
 
@@ -651,7 +718,31 @@
   }
 
   .cinematic-crawl {
+    --crawl-fs: 19px;
     --crawl-lh: 1.5;
+  }
+
+  .cinematic-spot {
+    --spot-h: 84px;
+  }
+
+  .cinematic-corners {
+    top: 22px;
+    right: 20px;
+    left: 20px;
+    gap: 14px;
+  }
+
+  .cinematic-corner-num {
+    font-size: 42px;
+    -webkit-text-stroke-width: 1.3px;
+  }
+
+  .cinematic-corner-name {
+    max-width: 62%;
+    padding-bottom: 7px;
+    border-bottom-width: 3px;
+    font-size: 19px;
   }
 
 

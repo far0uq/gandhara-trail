@@ -45,6 +45,10 @@ function ArrowIcon({ ref }) {
   );
 }
 
+// the cinematic tour is shut for now, on every screen: no button for it, no
+// key, no hint. Set true to open it again
+const TOUR_OPEN = false;
+
 const CTA_LABEL = "Book your tickets";
 const CTA_HREF = "https://kparchaeology.gkp.pk/";
 
@@ -217,7 +221,7 @@ function MapView({ intro = "done" }) {
         return;
       }
       // X starts and stops the tour, on the road
-      if (e.key.toLowerCase() !== "x" || cinematicLock.current != null) return;
+      if (!TOUR_OPEN || e.key.toLowerCase() !== "x" || cinematicLock.current != null) return;
       if (cinematic) {
         exitCinematic();
         lockCinematic(CINEMATIC_EXIT_LOCK_MS);
@@ -505,7 +509,7 @@ function MapView({ intro = "done" }) {
           onBack={() => dispatch({ type: "back" })}
           onClose={goHome}
           onImmersive={() => dispatch({ type: "immersive" })}
-          onTour={startTour}
+          onTour={TOUR_OPEN ? startTour : null}
         />
       )}
 
@@ -517,9 +521,11 @@ function MapView({ intro = "done" }) {
           <span className="route-hint">
             <span className="route-hint-key">[esc]</span> - Map view
           </span>
-          <span className="route-hint">
-            <span className="route-hint-key">[X]</span> - Cinematic Tour
-          </span>
+          {TOUR_OPEN && (
+            <span className="route-hint">
+              <span className="route-hint-key">[X]</span> - Cinematic Tour
+            </span>
+          )}
         </div>
       )}
 

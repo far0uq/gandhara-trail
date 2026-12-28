@@ -46,9 +46,14 @@ const SEEN_KEY = "gandhara-intro-seen";
 // waits for the logo's sweep.
 const MIN_HOLD_FIRST_MS = 1900;
 const MIN_HOLD_REPEAT_MS = 1000;
-// an image that never settles doesn't leave anyone stuck: past this the
-// prompt shows anyway and the map fills in late
-const MAX_HOLD_MS = 6000;
+// an image that never settles doesn't leave anyone stuck: past this the bar
+// runs on to full, then the prompt shows, and whatever is still to come
+// fills in behind the map. (The bar and the prompt always agree: the prompt
+// never shows over a bar still filling.)
+const MAX_HOLD_MS = 12000;
+// how long the bar takes to run on to full (.loading-progress-fill's
+// transition in LoadingScreen.css)
+const FILL_MS = 500;
 
 const readSeen = () => {
   try {
@@ -69,13 +74,27 @@ const markSeen = () => {
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
+// every image the loader fetched, held for as long as the page is open: while
+// one is held, a card asking for the same picture gets it straight from the
+// page's memory, without going back to the server to check it first (which,
+// with the server saying `no-cache`, is what made the photos land late)
+const held = [];
+// the photo each site's card opens on is decoded too, ready to paint; the rest
+// only fetched, as all of them decoded would take hundreds of MB on a phone
+const FIRST_PHOTOS = new Set(Object.values(SITES).map((site) => site.images?.[0]).filter(Boolean));
+
 /** Resolves once an image has loaded or failed - either way it is settled. */
 const settle = (src) =>
   new Promise((resolve) => {
     const img = new Image();
-    img.onload = img.onerror = () => resolve();
+    held.push(img);
+    const done = () =>
+      FIRST_PHOTOS.has(src) || CRITICAL_IMAGES.includes(src)
+        ? img.decode().catch(() => {}).finally(resolve)
+        : resolve();
+    img.onload = done;
+    img.onerror = () => resolve();
     img.src = src;
-    if (img.complete) resolve();
   });
 
 /**
@@ -193,7 +212,8 @@ function LoadingScreen({ onReveal, onComplete }) {
     const total = CRITICAL_IMAGES.length + 1 + SITE_PHOTOS.length;
     const count = () => {
       loaded += 1;
-      if (!cancelled) setProgress(loaded / total);
+      // once the wait is given up on, the bar stays full
+      if (!cancelled && !isReady) setProgress(loaded / total);
     };
     const critical = Promise.all(
       [...CRITICAL_IMAGES.map(settle), document.fonts?.ready ?? Promise.resolve()].map((p) =>
@@ -209,10 +229,18 @@ function LoadingScreen({ onReveal, onComplete }) {
         : MIN_HOLD_FIRST_MS;
 
     Promise.all(assets).then(() => {
-      const wait = Math.max(0, minHold - (performance.now() - startedAt));
+      // and the bar's last step has run to the end
+      const wait = Math.max(FILL_MS, minHold - (performance.now() - startedAt));
       setTimeout(markReady, wait);
     });
-    const cap = setTimeout(markReady, MAX_HOLD_MS);
+    // given up on: the bar runs on to full first, so the prompt never shows
+    // beside a bar still filling
+    let capFill;
+    const cap = setTimeout(() => {
+      if (isReady || cancelled) return;
+      setProgress(1);
+      capFill = setTimeout(markReady, FILL_MS);
+    }, MAX_HOLD_MS);
 
     // once ready, any click, tap or key press continues. Modifier keys alone
     // (e.g. reaching for cmd+R) don't count.
@@ -227,6 +255,7 @@ function LoadingScreen({ onReveal, onComplete }) {
     return () => {
       cancelled = true;
       clearTimeout(cap);
+      clearTimeout(capFill);
       clearTimeout(fontCap);
       tl?.kill();
       window.removeEventListener("keydown", onKey);
@@ -271,8 +300,10 @@ function LoadingScreen({ onReveal, onComplete }) {
               style={{ transform: `scaleX(${progress})` }}
             />
           </div>
-          {/* both wordings are rendered; CSS shows "tap" on touch screens */}
+          {/* "Loading" while the bar fills; then both wordings of the prompt
+              are rendered, and CSS shows "tap" on touch screens */}
           <p className="loading-continue" aria-live="polite">
+            {!ready && <span className="loading-continue-wait">Loading</span>}
             {ready && (
               <>
                 <span className="loading-continue-click">

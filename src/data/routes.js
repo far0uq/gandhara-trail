@@ -9,8 +9,8 @@ export const ROUTES = [
     // how the artwork is turned, so that west is on the left
     turn: "scaleX(-1)",
     // where it goes beside the others, in artwork pixels: in a row across wide
-    // screens, and stacked on tall ones (a phone's straight down the page)
-    place: { wide: [752, 70], tall: [443, 217], phone: [0, 230] },
+    // screens, and stacked on tall ones
+    place: { wide: [752, 70], tall: [443, 217] },
     // pin is the site's dot on the route's 977x648 artwork once turned, as a
     // fraction of its width and height. The traces in legs.json are the same
     sites: [
@@ -55,7 +55,7 @@ export const ROUTES = [
     // the painted line and the clips that play when it is pointed at
     art: "/paths/route-02",
     turn: "scaleX(-1)",
-    place: { wide: [0, 0], tall: [0, 0], phone: [0, 0] },
+    place: { wide: [0, 0], tall: [0, 0] },
     sites: [
       {
         id: "hund-museum",
@@ -104,7 +104,7 @@ export const ROUTES = [
     // the painted line and the clips that play when it is pointed at
     art: "/paths/route-03",
     turn: "none",
-    place: { wide: [590, -180], tall: [450, -233], phone: [0, -240] },
+    place: { wide: [590, -180], tall: [450, -233] },
     sites: [
       {
         id: "takht-i-bahi",

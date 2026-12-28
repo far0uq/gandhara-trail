@@ -13,8 +13,6 @@ const PAGES = [
   ["desktop", 2560, 1300],
   ["tablet", 820, 1180],
   ["mobile", 390, 844],
-  ["mobile", 375, 667],
-  ["mobile", 430, 932],
   // phones on their side
   ["mobile", 844, 390],
   ["mobile", 667, 375],
@@ -92,27 +90,6 @@ for (const page of PAGES) {
     const [above, below] = CLEAR(page[1], page[2]);
     for (const [x, y] of lines.flat().map(onPage))
       assert.ok(x > 12 && x < page[1] - 12 && y > above && y < page[2] - below, `${x},${y}`);
-  });
-}
-
-// on a phone held upright the routes stack, Route 3 at the top and Route 1 at
-// the foot, each near the width of the page and centred on it
-for (const page of [["mobile", 390, 844], ["mobile", 375, 667], ["mobile", 430, 932]]) {
-  test(`${page.join(" ")}: the routes stack across the page, 3 over 2 over 1`, () => {
-    const { shape, left, top, scale } = spread(...page);
-    const onPage = ([x, y]) => [(x - left) * scale, (y - top) * scale];
-    const boxes = ROUTES.map((route) => {
-      const pts = chartPoints(route, LEGS).map(([x, y]) => onPage([x + route.place[shape][0], y + route.place[shape][1]]));
-      const xs = pts.map(([x]) => x);
-      const ys = pts.map(([, y]) => y);
-      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-    });
-    for (const b of boxes) {
-      assert.ok(b.x1 - b.x0 > page[1] * 0.7, `${b.x1 - b.x0} wide`);
-      assert.ok(Math.abs((b.x0 + b.x1) / 2 - page[1] / 2) < page[1] * 0.1, "centred");
-    }
-    const [one, two, three] = boxes;
-    assert.ok(three.y1 < two.y0 && two.y1 < one.y0);
   });
 }
 

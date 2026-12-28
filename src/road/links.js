@@ -20,12 +20,6 @@ const CORNER = 42;
 // how tight a road turns back on itself
 const TURN = 34;
 
-// on a phone, how far up Route 3's road from its start runs off the page,
-// how long it goes straight on first, and where its last bend pulls from
-const TAKHT_UP = 170;
-const TAKHT_BEND = 40;
-const TAKHT_LEVEL = [40, 60];
-
 const DASH = 20;
 const GAP = 19;
 
@@ -87,7 +81,7 @@ const setOff = ({ at, way }, bend, c, d) => {
  * colour. `joined` is the part of Route 3 that its strand sets out from.
  */
 export function joinRoutes(routes, legs, breakpoint, w, h) {
-  const { shape, corner, meet, left, right, top, through: pass } = spread(breakpoint, w, h);
+  const { shape, corner, left, right, top } = spread(breakpoint, w, h);
   const lines = routes.map((route) =>
     trace(chartPoints(route, legs).map((p) => on(p, route.place[shape], 1))),
   );
@@ -105,15 +99,12 @@ export function joinRoutes(routes, legs, breakpoint, w, h) {
       return on(middle, [Math.sin(a), -Math.cos(a)], TURN);
     });
     const onward = [Math.cos(facing + 2.45), Math.sin(facing + 2.45)];
-    // the way the road runs through the corner, from Route 2's side to Route
-    // 1's, and how far each side's last bend reaches back from it
-    const { way, toOne, toTwo } = pass ?? { way: [0, 1], toOne: 62, toTwo: 30 };
     strands = [
       [
         ...trace([hasanAbdal.at, ...turned]),
-        ...curve(turned.at(-1), on(turned.at(-1), onward, 90), on(corner, way, toOne), corner).slice(1),
+        ...curve(turned.at(-1), on(turned.at(-1), onward, 90), on(corner, [0, 1], 62), corner).slice(1),
       ],
-      setOff(hund, 26, on(corner, way, -toTwo), corner),
+      setOff(hund, 26, on(corner, [0, -1], 30), corner),
     ];
   } else {
     const bend = apart(hund.at, hasanAbdal.at) * 0.3;
@@ -126,26 +117,16 @@ export function joinRoutes(routes, legs, breakpoint, w, h) {
     strands = [through.slice(half).reverse(), through.slice(0, half + 1)];
   }
   const hub = strands[0].at(-1);
-  // Route 3 is joined wherever it comes nearest (or nearest `meet`, where
-  // the nearest would have it cross another route to get there)
-  const to = meet ?? hub;
-  const junction = lines[2].reduce((a, b) => (apart(b, to) < apart(a, to) ? b : a));
+  // Route 3 is joined wherever it comes nearest
+  const junction = lines[2].reduce((a, b) => (apart(b, hub) < apart(a, hub) ? b : a));
   strands.push([...trace([junction, hub]), hub]);
 
   const off = 40;
   const leave = (end, to, bend, level) => setOff(end, bend, on(to, level, 1), to);
   const roads = [
     [0, leave(taxila, [right + off, taxila.at[1] - 24], 45, [-40, 0])],
-    // (on a phone it's close to the edge, so it slopes on down as it goes)
-    [1, leave(shapola, [left - off, shapola.at[1] + (shape === "phone" ? 50 : 4)], 45, [40, 0])],
-    [
-      2,
-      // a phone has little room to the left of Route 3: its road goes up and
-      // off the top corner instead
-      shape === "phone"
-        ? leave(takht, [left - off, takht.at[1] - TAKHT_UP], TAKHT_BEND, TAKHT_LEVEL)
-        : leave(takht, [left - off, takht.at[1] - 62], shape === "wide" ? 95 : 70, [150, 30]),
-    ],
+    [1, leave(shapola, [left - off, shapola.at[1] + 4], 45, [40, 0])],
+    [2, leave(takht, [left - off, takht.at[1] - 62], shape === "wide" ? 95 : 70, [150, 30])],
     [
       2,
       shape === "wide"

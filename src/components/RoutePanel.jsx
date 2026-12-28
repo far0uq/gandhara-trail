@@ -91,9 +91,12 @@ function RoutePanel({ route, site, pointed, onPoint, onSite, onBack, onClose, on
                   <button type="button" className="route-panel-button is-primary" onClick={onImmersive}>
                     Immersive View <span className="route-panel-aside">(3D Road)</span>
                   </button>
-                  <button type="button" className="route-panel-button" onClick={onTour}>
-                    Cinematic Tour
-                  </button>
+                  {/* only while the tour is open (TOUR_OPEN in MapView.jsx) */}
+                  {onTour && (
+                    <button type="button" className="route-panel-button" onClick={onTour}>
+                      Cinematic Tour
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

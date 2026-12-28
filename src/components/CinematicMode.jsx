@@ -143,17 +143,23 @@ function CinematicMode({
     crawl(0);
   }, [index, crawl]);
 
-  // the drawing being told about is held under these words, so the road has to
-  // know where they end
+  // the drawing being told about is held in its spot over these words, so the
+  // road has to know where that is
   const captionRef = useRef(null);
+  const spotRef = useRef(null);
   useLayoutEffect(() => {
     const caption = captionRef.current;
-    const tell = () =>
+    const tell = () => {
+      const spot = spotRef.current?.getBoundingClientRect();
+      // in the tour's own frame, which the road's canvas fills
+      const stage = caption.closest(".cinematic")?.getBoundingClientRect() ?? { top: 0 };
       callbacks.current.onTell({
         stop: siteIndex >= 0 ? siteIndex : null,
-        top: caption.parentElement.offsetTop + caption.offsetHeight,
+        top: spot ? spot.top - stage.top : 0,
+        bottom: spot ? spot.bottom - stage.top : 0,
         paused,
       });
+    };
     tell();
     const watcher = new ResizeObserver(tell);
     watcher.observe(caption);
@@ -358,6 +364,19 @@ function CinematicMode({
         </span>
       </div>
 
+      {/* a site's number in the top left corner, its name in the top right */}
+      {site && (
+        <div
+          key={`corners-${index}`}
+          className={`cinematic-corners${
+            phase === "out" ? " is-out" : phase === "travel" ? " is-waiting" : ""
+          }`}
+        >
+          <span className="cinematic-corner-num">{number}</span>
+          <span className="cinematic-corner-name">{site.name}</span>
+        </div>
+      )}
+
       <div className="cinematic-stage" aria-live="polite">
         <div
           key={index}
@@ -367,12 +386,8 @@ function CinematicMode({
           }`}
         >
           {site ? (
-            <div className="cinematic-kicker">
-              <span className="cinematic-site">
-                <span className="cinematic-site-num">{number}</span>
-                <span className="cinematic-site-name">{site.name}</span>
-              </span>
-            </div>
+            // the road draws the site's sketch here, over its words
+            <div ref={spotRef} className="cinematic-spot" aria-hidden="true" />
           ) : (
             <div className="cinematic-kicker">
               <span className="cinematic-site">

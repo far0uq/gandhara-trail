@@ -16,26 +16,20 @@ const TALL = {
   shape: "tall", middle: [710, 270], zoom: 0.765, down: 0.47,
   corner: [874, 356],
 };
-const LAYOUT = { desktop: WIDE, tablet: TALL };
+const LAYOUT = { desktop: WIDE, tablet: TALL, mobile: TALL };
 
-// a phone's are fitted, as big as they'll go, into the room between its
-// header and the legend and ticket button: `size` is how much artwork that
-// is, about `middle`, and `clear` the page's room kept above and below.
-// Upright they stack, each across the page, the roads joining them down
-// the right; on its side they sit in a row as on a laptop
-const PHONE = {
-  shape: "phone", middle: [552, 276], size: [770, 660], clear: [85, 187],
-  corner: [900, 410], meet: [790, 60],
-  through: { way: [-0.5, 0.87], toOne: 100, toTwo: 60 },
-};
+// a phone on its side has them in a row, as on a laptop, fitted as big as
+// they'll go into the room between its slim bands of chrome: `size` is how
+// much artwork that is, about `middle`, and `clear` the room kept above and
+// below
 const PHONE_SIDE = { ...WIDE, size: [1400, 440], clear: [64, 74] };
 
 /** The layout on a page of this size: its scale, and which part of it the page
  *  shows, in artwork pixels. Spacing grows with the routes, so they join up the
  *  same on any screen. */
 export function spread(breakpoint, w, h) {
-  if (breakpoint === "mobile") {
-    const layout = w > h ? PHONE_SIDE : PHONE;
+  if (breakpoint === "mobile" && w > h) {
+    const layout = PHONE_SIDE;
     const { middle, size, clear } = layout;
     const room = h - clear[0] - clear[1];
     const scale = Math.min((w - 24) / size[0], room / size[1]);

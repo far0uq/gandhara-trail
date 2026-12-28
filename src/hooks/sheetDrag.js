@@ -6,13 +6,13 @@ const FAST = 0.5;
 
 /**
  * What a drag on a phone's card is, once it has moved: "x" a swipe right to
- * close, "y" a pull down (only from the handle, `down`, since below it the
- * card scrolls), "none" anything else, left to the page; null while it's
- * still too small to say.
+ * close, "y" a pull down (only when it can't scroll further up, `down`),
+ * "none" anything else, left to the page; null while it's still too small to
+ * say. On the `photos` a sideways swipe is theirs, to go through them.
  */
-export function dragAxis(dx, dy, { down }) {
+export function dragAxis(dx, dy, { down, photos = false }) {
   if (Math.hypot(dx, dy) < SLOP) return null;
-  if (dx > Math.abs(dy)) return "x";
+  if (dx > Math.abs(dy)) return photos ? "none" : "x";
   if (down && dy > Math.abs(dx)) return "y";
   return "none";
 }

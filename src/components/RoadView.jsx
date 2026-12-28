@@ -186,7 +186,7 @@ function RoadView({
     // each drawing keeps to its own words' place, even as the next ones load
     for (const stop of stops)
       stop.spotAt = (aspect) =>
-        spotlight({ w, h, top: stop.top + 18, bottom: h - CONTROLS_H, aspect });
+        spotlight({ w, h, top: stop.top, bottom: stop.bottom ?? h - CONTROLS_H, aspect });
 
     const frame = (now) => {
       request = requestAnimationFrame(frame);
@@ -237,7 +237,7 @@ function RoadView({
         // its stop gets near, and is walked through on the way to the next
         const beyond = pos - (stop.s - LOOK);
         const telling = told?.stop === i;
-        if (telling) stop.top = told.top;
+        if (telling) [stop.top, stop.bottom] = [told.top, told.bottom];
         if (!told || telling) stop.left = null;
         else if (stop.middle && !stop.left)
           stop.left = { at: beyond, ...stop.middle };
@@ -263,7 +263,7 @@ function RoadView({
       const view = [
         pos, altitude, dropped, shift, zoom, room, boil, bob, aside,
         travel.veil.current, lit.current.stone, document.fonts.status,
-        ...stops.flatMap((s) => [s.glow, !!s.art, s.middle?.alpha, s.top]),
+        ...stops.flatMap((s) => [s.glow, !!s.art, s.middle?.alpha, s.top, s.bottom]),
         ...stops.map((s) => s.hover.toFixed(1)),
       ]
         .map((v) => (typeof v === "number" ? v.toFixed(3) : v))

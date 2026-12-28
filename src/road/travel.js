@@ -18,7 +18,7 @@ const STEP_BACK = 30;
 // how long the paper takes to clear
 const CLEAR_MS = 650;
 // opening a route, the walk in from where the road appears to the first stop
-const OPENING_MS = 2600;
+export const OPENING_MS = 2600;
 
 export const clampPos = (road, pos) => Math.max(road.min, Math.min(road.max, pos));
 

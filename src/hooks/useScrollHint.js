@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { OPENING_MS } from "../road/travel";
 
-// how soon after the road opens the hint comes up, how long it then stays
-// whatever is done (so a quick first scroll doesn't hide it unseen), and how
-// long with nothing touched before it comes back
-const FIRST_MS = 500;
+// how soon after the road opens the hint comes up: once the way in is over
+// (the road's pause before it sets off, OPENING_DELAY in RoadView.jsx, then
+// the walk to the first stop) and a beat after, so the two never play at
+// once. Then how long it stays whatever is done (so a quick first scroll
+// doesn't hide it unseen), and how long with nothing touched before it
+// comes back
+const FIRST_MS = 550 + OPENING_MS + 350;
 const FIRST_HOLD_MS = 2200;
 const IDLE_MS = 15000;
 
