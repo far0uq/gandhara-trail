@@ -34,7 +34,18 @@ const SHEET = "(max-width: 767px), (max-height: 500px)";
 // are buttons too, so a pull may start on one
 const PULL = { sideways: false, skip: ".scroll-rail", slideOff: true };
 
-function RoutePanel({ route, site, pointed, onPoint, onSite, onBack, onClose, onImmersive, onTour }) {
+function RoutePanel({
+  route,
+  site,
+  isExiting = false,
+  pointed,
+  onPoint,
+  onSite,
+  onBack,
+  onClose,
+  onImmersive,
+  onTour,
+}) {
   const [scroller, setScroller] = useState(null);
   const panelRef = useRef(null);
   const sheet = useMediaQuery(SHEET);
@@ -53,7 +64,7 @@ function RoutePanel({ route, site, pointed, onPoint, onSite, onBack, onClose, on
   return (
     <aside
       ref={panelRef}
-      className={`route-panel${site == null ? "" : " is-site"}`}
+      className={`route-panel${site == null ? "" : " is-site"}${isExiting ? " is-exiting" : ""}`}
       style={{ "--route": route.color }}
       aria-label={site == null ? `${route.label}: ${story.title}` : "Site details"}
     >

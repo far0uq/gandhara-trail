@@ -74,6 +74,8 @@ const ROAD_EXIT_MS = 900;
 const CREDITS_RISE_MS = 450;
 // must match the overlay-slide-out animation in Overlay.css
 const OVERLAY_EXIT_MS = 380;
+// must match .route-panel.is-exiting in RoutePanel.css
+const ROUTE_PANEL_EXIT_MS = 380;
 
 // must match the border transition in Cinematic.css
 const CINEMATIC_EXIT_MS = 1300;
@@ -132,6 +134,17 @@ function MapView({ intro = "done" }) {
   );
   const focusRoute = ROUTES.find((r) => r.label === shownRoute);
   const focus = focusRoute && { route: focusRoute };
+  // a route's panel, closed back to the map, goes the way it came in (into
+  // the road it just goes: the road covers it). It keeps the card it had
+  const onRouteScreen = view.mode === "route";
+  const [panelRoute, panelLeaving] = useExitTransition(
+    onRouteScreen ? view.route : null,
+    ROUTE_PANEL_EXIT_MS,
+  );
+  const panelSite = useRef(null);
+  if (onRouteScreen) panelSite.current = view.site;
+  const panelOf = onRouteScreen ? view.route : panelRoute;
+  const panelShown = onRouteScreen || (panelLeaving && view.mode === "landing" && !!panelOf);
 
   // { type: "site" | "path", data }
   const [overlay, setOverlay] = useState(null);
@@ -498,11 +511,12 @@ function MapView({ intro = "done" }) {
         <ArrowIcon ref={arrowRef} />
       </a>
 
-      {view.mode === "route" && (
+      {panelShown && (
         <RoutePanel
-          key={`panel-${view.route}`}
-          route={activeRoute}
-          site={view.site}
+          key={`panel-${panelOf}`}
+          route={ROUTES.find((r) => r.label === panelOf)}
+          site={panelSite.current}
+          isExiting={!onRouteScreen}
           pointed={pointedSite}
           onPoint={setPointedSite}
           onSite={openSite}

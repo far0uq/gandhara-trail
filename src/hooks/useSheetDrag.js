@@ -40,14 +40,18 @@ export default function useSheetDrag(
       el.style.translate = `0 ${el.offsetHeight}px`;
       timer = setTimeout(() => {
         closeRef.current();
-        // still here: it went back a card, so it comes back up with it
-        if (!el.isConnected) return;
-        el.style.transition = "none";
-        el.style.translate = "";
-        el.animate([{ transform: "translateY(100%)" }, { transform: "none" }], {
-          duration: 380,
-          easing: "cubic-bezier(0.2, 0.9, 0.3, 1)",
-        });
+        // once the page has caught up: still here, and not on its way out,
+        // it went back a card, so it comes back up with it. Not cleared with
+        // the rest: the new card hands the hook a new scroller first
+        setTimeout(() => {
+          if (!el.isConnected || el.classList.contains("is-exiting")) return;
+          el.style.transition = "none";
+          el.style.translate = "";
+          el.animate([{ transform: "translateY(100%)" }, { transform: "none" }], {
+            duration: 380,
+            easing: "cubic-bezier(0.2, 0.9, 0.3, 1)",
+          });
+        }, 60);
       }, OFF_MS);
     };
     const onStart = (e) => {

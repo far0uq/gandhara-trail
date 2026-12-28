@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { prefersStill } from "../hooks/useTravel";
 import { isPanorama } from "../road/panorama";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
 import PanoramaView from "./PanoramaView";
+import warmPhoto from "./warmPhoto";
 
 /**
  * Detail panel for a single site. Everything it shows comes from `site`, so it
@@ -28,6 +29,13 @@ function SiteOverlay({ site }) {
     const index = Math.round(track.scrollLeft / track.clientWidth);
     setCurrent((now) => (now === index ? now : index));
   };
+
+  // the pictures either side of this one, ready before an arrow asks
+  const [after, before] = [images[current + 1], images[current - 1]];
+  useEffect(() => {
+    warmPhoto(after);
+    warmPhoto(before);
+  }, [after, before]);
 
   const goTo = (index) => {
     const track = trackRef.current;
@@ -55,9 +63,9 @@ function SiteOverlay({ site }) {
                   alt={site.name}
                   draggable="false"
                   // decoded off to the side, so the panel's slide never waits
-                  // on it; the ones further along only once they're wanted
+                  // on it; the next ones along are decoded ahead (below), so
+                  // an arrow never shows a blank before its picture
                   decoding="async"
-                  loading={i === 0 ? "eager" : "lazy"}
                   onError={() => markBroken(i)}
                   onLoad={(e) => {
                     const { naturalWidth: w, naturalHeight: h } = e.currentTarget;

@@ -1,4 +1,7 @@
+import { useEffect } from "react";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
+import warmPhoto from "./warmPhoto";
+import { siteCard } from "../data/siteCard";
 
 function Arrow({ on }) {
   return (
@@ -14,6 +17,12 @@ function Arrow({ on }) {
  */
 function SiteSteps({ route, site, onSite }) {
   const count = route.sites.length;
+  // the sites either side open on their first photo: have it ready to paint
+  useEffect(() => {
+    for (const next of [site + 1, site - 1]) {
+      if (next >= 0 && next < count) warmPhoto(siteCard(route, next).images?.[0]);
+    }
+  }, [route, site, count]);
   return (
     <nav className="route-panel-steps" aria-label="Sites either side">
       {[-1, 1].map((dir) => {

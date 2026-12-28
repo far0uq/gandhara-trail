@@ -37,6 +37,24 @@
   }
 }
 
+/* closed back to the map, it goes the way it came, the slide played
+   backwards (ROUTE_PANEL_EXIT_MS in MapView.jsx). Pulled away on a phone, it
+   is already off the bottom, so it stays there */
+.route-panel.is-exiting {
+  pointer-events: none;
+  animation: route-panel-out 0.38s cubic-bezier(0.5, 0, 0.75, 0.4) both;
+}
+
+@keyframes route-panel-out {
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(100% + 40px));
+  }
+}
+
 /* what scrolls, above a site card's fixed foot; the scroll thumb is placed
    in it */
 .route-panel-body {
@@ -289,6 +307,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .route-panel,
+  .route-panel.is-exiting,
   .route-panel-inner.is-on,
   .route-panel-inner.is-back {
     animation: none;
@@ -312,6 +331,10 @@
     width: auto;
     padding-top: 0;
     animation-name: route-panel-up;
+  }
+
+  .route-panel.is-exiting {
+    animation-name: route-panel-down;
   }
 
   .route-panel.is-site {
@@ -352,6 +375,16 @@
     height: var(--cta-phone);
     padding: 0 18px;
     border-radius: 999px;
+  }
+}
+
+@keyframes route-panel-down {
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
   }
 }
 
@@ -400,6 +433,10 @@
     left: auto;
     width: min(max(300px, 45%), calc(100% - 260px));
     animation-name: route-panel-in;
+  }
+
+  .route-panel.is-exiting {
+    animation-name: route-panel-out;
   }
 
   .map-view.is-route-focused.is-route-screen .map-cta {

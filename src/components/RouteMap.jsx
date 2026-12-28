@@ -251,11 +251,28 @@ function RouteMap({
     const timer = setTimeout(() => setLeaving(false), PIN_OUT_MS(dots.length));
     return () => clearTimeout(timer);
   }, [pinned, active, dots.length]);
+  // back from a route's screen to the whole map, its pins fold away the same
+  // way, played backwards, while the map pulls out
+  const [leftScreen, setLeftScreen] = useState(null);
+  const wasScreen = useRef(onScreen ? active : null);
+  useEffect(() => {
+    const was = wasScreen.current;
+    wasScreen.current = onScreen ? active : null;
+    if (onScreen || active || !was || prefersStill()) {
+      setLeftScreen(null);
+      return undefined;
+    }
+    setLeftScreen(was);
+    const timer = setTimeout(() => setLeftScreen(null), PIN_OUT_MS(was.sites.length));
+    return () => clearTimeout(timer);
+  }, [onScreen, active]);
   // from 2x in every site is pinned where it is; short of that, only the one
   // being pointed at
   const pins = onScreen
     ? dots.filter((dot) => dot.route === active)
-    : pinned || leaving ? dots : named ? [named] : [];
+    : leftScreen
+      ? dots.filter((dot) => dot.route === leftScreen)
+      : pinned || leaving ? dots : named ? [named] : [];
   // nothing's named while the view is on the move
   if (named && (zoom.moving || active)) setNamed(null);
 
@@ -408,12 +425,12 @@ function RouteMap({
             the paper goes down first, then the names, then every disc, so where sites
             crowd one's paper never fogs another's name or number */}
         <div
-          className={`map-pins${leaving ? " is-leaving" : ""}`}
+          className={`map-pins${leaving || leftScreen ? " is-leaving" : ""}`}
           style={{ "--count": pins.length }}
           aria-hidden="true"
         >
           {/* a route's screen pins numbers only: its panel lists the names */}
-          {(onScreen ? [] : ["is-patch", "is-words"]).flatMap((layer) =>
+          {(onScreen || leftScreen ? [] : ["is-patch", "is-words"]).flatMap((layer) =>
             pins.map((dot, i) => (
               <div
                 key={`${layer}-${dot.id}`}

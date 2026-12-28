@@ -747,6 +747,14 @@
   display: grid;
 }
 
+/* a phone's arrows either side of the map: the same size and weight as the
+   Map View arrow beside them */
+.is-strip .corner-step svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+
 /* ---------- intro ---------- */
 
 /* how far the soft-edged reveal has swept across a route. Registered so the
