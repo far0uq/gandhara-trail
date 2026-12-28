@@ -99,6 +99,13 @@
   }
 }
 
+/* behind the page, in the brown of the map's border: what a phone's browser
+   paints its bars and its overscroll with (and theme-color in index.html) */
+:root,
+body {
+  background: #391701;
+}
+
 body {
   margin: 0;
 }

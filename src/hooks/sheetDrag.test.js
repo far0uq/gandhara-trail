@@ -38,3 +38,8 @@ test("on the photos, a pull down still takes the sheet, but sideways is the phot
   assert.equal(dragAxis(30, 6, { down: true, photos: true }), "none");
   assert.equal(dragAxis(-30, 6, { down: true, photos: true }), "none");
 });
+
+test("a sheet that only pulls down leaves a sideways swipe to the page", () => {
+  assert.equal(dragAxis(40, 5, { down: true, sideways: false }), "none");
+  assert.equal(dragAxis(5, 40, { down: true, sideways: false }), "y");
+});

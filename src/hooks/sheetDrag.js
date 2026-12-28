@@ -8,11 +8,12 @@ const FAST = 0.5;
  * What a drag on a phone's card is, once it has moved: "x" a swipe right to
  * close, "y" a pull down (only when it can't scroll further up, `down`),
  * "none" anything else, left to the page; null while it's still too small to
- * say. On the `photos` a sideways swipe is theirs, to go through them.
+ * say. On the `photos` a sideways swipe is theirs, to go through them; a
+ * sheet that isn't `sideways` only ever pulls down.
  */
-export function dragAxis(dx, dy, { down, photos = false }) {
+export function dragAxis(dx, dy, { down, photos = false, sideways = true }) {
   if (Math.hypot(dx, dy) < SLOP) return null;
-  if (dx > Math.abs(dy)) return photos ? "none" : "x";
+  if (dx > Math.abs(dy)) return photos || !sideways ? "none" : "x";
   if (down && dy > Math.abs(dx)) return "y";
   return "none";
 }

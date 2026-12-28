@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import RouteStops from "./RouteStops";
 import SiteOverlay from "./SiteOverlay";
 import { DrawnFrame } from "./OverlayPanel";
 import ScrollThumb from "./ScrollThumb";
+import useMediaQuery from "../hooks/useMediaQuery";
+import useSheetDrag from "../hooks/useSheetDrag";
 import SiteSteps from "./SiteSteps";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
 import { siteCard } from "../data/siteCard";
@@ -25,8 +27,18 @@ function Arrow({ on }) {
  * site's card: its photos and story, a way back to the route, and the sites
  * either side of it.
  */
+// a phone, either way up: the panel is a sheet (RoutePanel.css, STRIP in MapView.jsx)
+const SHEET = "(max-width: 767px), (max-height: 500px)";
+// on the sheet, pull it down from the top of its card to shut it: a site's
+// card goes back to the route's, the route's goes back to the map. The rows
+// are buttons too, so a pull may start on one
+const PULL = { sideways: false, skip: ".scroll-rail", slideOff: true };
+
 function RoutePanel({ route, site, pointed, onPoint, onSite, onBack, onClose, onImmersive, onTour }) {
   const [scroller, setScroller] = useState(null);
+  const panelRef = useRef(null);
+  const sheet = useMediaQuery(SHEET);
+  useSheetDrag(panelRef, scroller, site == null ? onClose : onBack, sheet, PULL);
   const story = STORIES[route.label];
   const count = route.sites.length;
   // a new card slides in from the side it's headed: into a site, or on to a
@@ -40,6 +52,7 @@ function RoutePanel({ route, site, pointed, onPoint, onSite, onBack, onClose, on
 
   return (
     <aside
+      ref={panelRef}
       className={`route-panel${site == null ? "" : " is-site"}`}
       style={{ "--route": route.color }}
       aria-label={site == null ? `${route.label}: ${story.title}` : "Site details"}
