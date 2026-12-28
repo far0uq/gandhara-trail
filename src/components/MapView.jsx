@@ -486,10 +486,12 @@ function MapView({ intro = "done" }) {
           Pakhtunkhwa
         </span>
         <span className="is-long">Photography courtesy of the Directorate</span>
-        {/* a phone has room for one short line */}
-        <span className="is-short">
-          Farouq Haider | Directorate of Archaeology &amp; Museums, KP
+        {/* narrower screens: the same, on one line that fits them */}
+        <span className="is-mid">
+          Made by Farouq Haider | Images courtesy of the Directorate of Archaeology &amp;
+          Museums, KP
         </span>
+        <span className="is-short">Made by Farouq Haider | Images courtesy of the Directorate</span>
       </footer>
 
       <a

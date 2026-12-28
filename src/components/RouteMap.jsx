@@ -142,9 +142,10 @@ function RouteMap({
 
   // the routes draw themselves in one by one, then the roads joining them.
   // Opening a route before that's finished brings it all in at once
-  const [drawn, setDrawn] = useState(false);
+  // A phone skips the welcome: its routes are just there, roads and all
+  const [drawn, setDrawn] = useState(strip);
   const onDrawn = useCallback(() => setDrawn(true), []);
-  if (activeRoute && !drawn) setDrawn(true);
+  if ((activeRoute || strip) && !drawn) setDrawn(true);
   const phase = drawn ? "done" : intro === "hold" ? "hold" : "draw";
 
   // as soon as the routes have drawn themselves in, they all rise together

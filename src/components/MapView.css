@@ -563,40 +563,43 @@
   transition: opacity 0.5s ease 0.75s;
 }
 
-/* narrower screens have no room for one line: one credit to a line */
+/* narrower screens: one line still, a shorter one (the credit in .is-mid) */
 @media (max-width: 1024px) {
-  .map-view {
-    --foot: 50px;
-  }
-
-  .map-credits {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    justify-content: center;
-    padding: 4px 16px 0;
-  }
-
-  .map-credits span + span::before {
-    content: none;
-  }
-}
-
-.map-credits .is-short {
-  display: none;
-}
-
-/* a phone gets one short line in place of the three */
-@media (max-width: 767px) {
   .map-view {
     --foot: 30px;
   }
 
   .map-credits {
-    padding-top: 2px;
+    justify-content: center;
+    padding: 2px 16px 0;
     white-space: nowrap;
   }
 
   .map-credits .is-long {
+    display: none;
+  }
+}
+
+.map-credits .is-mid,
+.map-credits .is-short {
+  display: none;
+}
+
+/* each is a line on its own: no dot before it */
+.map-credits .is-mid::before,
+.map-credits .is-short::before {
+  content: none;
+}
+
+@media (max-width: 1024px) {
+  .map-credits .is-mid {
+    display: inline;
+  }
+}
+
+/* a phone gets the shortest line of the three */
+@media (max-width: 767px) {
+  .map-credits .is-mid {
     display: none;
   }
 
@@ -666,18 +669,11 @@
     padding: 6px 12px;
   }
 
+  /* the middle line of the credits, as a tablet's (.is-mid, above) */
   .map-credits {
     flex-direction: row;
     padding: 2px 16px 0;
     white-space: nowrap;
-  }
-
-  .map-credits .is-long {
-    display: none;
-  }
-
-  .map-credits .is-short {
-    display: inline;
   }
 }
 
