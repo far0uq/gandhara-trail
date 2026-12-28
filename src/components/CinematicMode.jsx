@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { crawlAt } from "./crawl";
+import { crawlAt, crawlMs } from "./crawl";
 
 // how long a passage stays up: a fixed beat to settle, then time to read it
 // at a comfortable pace
-const HOLD_BASE_MS = 2200;
-const HOLD_PER_WORD_MS = 230;
+const HOLD_BASE_MS = 2800;
+const HOLD_PER_WORD_MS = 340;
+// how fast the words can be told: the button steps through these
+const SPEEDS = [1, 1.5, 2];
 // the old passage fades out before the next one comes in - must match
 // cinematic-caption-out in Cinematic.css
 const SWAP_MS = 250;
@@ -86,6 +88,8 @@ function CinematicMode({
   // there
   const [phase, setPhase] = useState("travel");
   const [paused, setPaused] = useState(false);
+  // how fast the passages run, as the visitor likes them
+  const [speed, setSpeed] = useState(1);
   const [nudged, setNudged] = useState(false);
   const [hintShown, setHintShown] = useState(true);
 
@@ -130,7 +134,8 @@ function CinematicMode({
     if (!win || !text) return;
     // with motion turned down, the words simply stand in the clear part
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const y = crawlAt(still ? 1 : ratio, win.clientHeight, text.offsetHeight);
+    const [H, T] = [win.clientHeight, text.offsetHeight];
+    const y = still ? Math.max(0, (H - T) / 2) : crawlAt(ratio, H, T);
     text.style.transform = `translateY(${y}px)`;
   }, []);
   // each passage starts at the foot of its window
@@ -199,14 +204,20 @@ function CinematicMode({
   // It only counts while playing, so pausing freezes the bar where it is.
   useEffect(() => {
     if (phase !== "in" || paused || !beat) return undefined;
-    const hold = holdFor(beat.text);
+    // as long as the words take to rise through their window and out of its
+    // top, at the crawl's steady pace
+    const [win, text] = [crawlRef.current, textRef.current];
+    const hold =
+      win && text
+        ? crawlMs(win.clientHeight, text.offsetHeight, parseFloat(getComputedStyle(text).lineHeight))
+        : holdFor(beat.text);
     const fill = fillRefs.current[index];
     let elapsed = Number(fill?.dataset.elapsed) || 0;
     let last = performance.now();
     let frame;
 
     const tick = (now) => {
-      elapsed += now - last;
+      elapsed += (now - last) * speed;
       last = now;
       const ratio = Math.min(1, elapsed / hold);
       if (fill) {
@@ -225,7 +236,7 @@ function CinematicMode({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [index, phase, paused, beat, goTo, crawl]);
+  }, [index, phase, paused, beat, goTo, crawl, speed]);
 
   // segments behind the current one read as done, ahead of it as not yet -
   // so stepping back or jumping ahead leaves the bar telling the truth
@@ -411,6 +422,14 @@ function CinematicMode({
           }
         >
           <NextIcon />
+        </button>
+        <button
+          type="button"
+          className="cinematic-button is-speed"
+          onClick={() => setSpeed((v) => SPEEDS[(SPEEDS.indexOf(v) + 1) % SPEEDS.length])}
+          aria-label={`Telling speed ${speed}×, change it`}
+        >
+          {speed}×
         </button>
         <span className="cinematic-keys" aria-hidden="true">
           ← → to skip · space to pause

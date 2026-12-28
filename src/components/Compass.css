@@ -44,8 +44,19 @@
   .compass {
     top: auto;
     right: auto;
-    bottom: calc(88px + var(--foot, 0px) + 54px);
+    bottom: calc(72px + var(--foot, 0px) + 54px);
     left: 22px;
     width: 56px;
+  }
+}
+
+/* a phone on its side: small, top right, level with the title */
+@media (max-height: 500px) and (orientation: landscape) {
+  .compass {
+    top: 10px;
+    right: 18px;
+    bottom: auto;
+    left: auto;
+    width: 50px;
   }
 }

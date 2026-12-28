@@ -1,29 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { crawlAt } from "./crawl.js";
+import { crawlAt, crawlMs, MS_PER_LINE } from "./crawl.js";
 
-const H = 200;
+// a window four lines tall: a faded line at top and foot, two clear between
+const LH = 27;
+const H = LH * 4;
 
-test("a passage starts low in the window, where the words are faint", () => {
-  assert.ok(crawlAt(0, H, 120) > H * 0.5);
+test("a passage starts just below its window, so its first line fades in from the foot", () => {
+  assert.equal(crawlAt(0, H, LH * 5), H);
 });
 
-test("a short passage ends with its first line at the top", () => {
-  assert.equal(crawlAt(1, H, 60), 0);
+test("it rises at one steady speed: equal time, equal distance", () => {
+  const T = LH * 5;
+  const a = crawlAt(0.1, H, T) - crawlAt(0.2, H, T);
+  const b = crawlAt(0.8, H, T) - crawlAt(0.9, H, T);
+  assert.ok(a > 0);
+  assert.ok(Math.abs(a - b) < 1e-6, `${a} vs ${b}`);
 });
 
-test("a long passage ends with its last line still well up the window", () => {
-  const T = 400;
-  const y = crawlAt(1, H, T);
-  assert.ok(Math.abs(y + T - H * 0.55) < 1, `${y}`);
+test("it never stops, right to the end of its time", () => {
+  const T = LH * 4;
+  for (let r = 0; r < 1; r += 0.01) assert.ok(crawlAt(Math.min(1, r + 0.01), H, T) < crawlAt(r, H, T), `${r}`);
 });
 
-test("it keeps rising, and is done before the passage's time is up", () => {
-  let was = Infinity;
-  for (let r = 0; r <= 1; r += 0.01) {
-    const y = crawlAt(r, H, 300);
-    assert.ok(y <= was + 1e-9);
-    was = y;
-  }
-  assert.equal(crawlAt(0.85, H, 300), crawlAt(1, H, 300));
+test("it ends with the last line just gone out of the top", () => {
+  const T = LH * 5;
+  assert.equal(crawlAt(1, H, T) + T, 0);
+});
+
+test("its time is set so every passage rises at the same steady pace", () => {
+  assert.equal(crawlMs(H, LH * 3, LH), 7 * MS_PER_LINE);
+  assert.equal(crawlMs(H, LH * 6, LH), 10 * MS_PER_LINE);
 });

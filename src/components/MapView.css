@@ -191,33 +191,8 @@
   pointer-events: none;
 }
 
-/* the corner belongs to the map now, so tickets move across */
-.map-view.is-route-focused .map-cta {
-  top: 0;
-  right: 0;
-  bottom: auto;
-  left: auto;
-  width: 240px;
-  height: 56px;
-  border-radius: 0 0 0 20px;
-  animation: chrome-in 0.5s ease 0.35s backwards;
-}
-
-.map-view.is-returning .map-cta {
-  animation: chrome-in 0.5s ease 0.35s backwards;
-}
-
-/* back on the full map the credits band slides up from under the frame, and
-   the ticket button, which stands on it, comes up with it */
-.map-view.is-leaving-route .map-cta {
-  animation: cta-rise var(--chrome-fade, 0.45s) var(--chrome-ease, ease) both;
-}
-
-@keyframes cta-rise {
-  from {
-    translate: 0 calc(100% + var(--foot));
-  }
-}
+/* on a laptop the ticket button stands in the bottom left on every screen,
+   on the band along the foot, as on the full map */
 
 .map-home {
   display: flex;
@@ -256,15 +231,32 @@
   pointer-events: none;
 }
 
+/* on the road the band along the foot carries the keys in place of the
+   credits: the same band, the same words' look, so the ticket button stands
+   on it as on the full map */
 .route-hints {
   position: absolute;
   z-index: 4;
-  top: 17px;
-  right: 264px;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
+  box-sizing: border-box;
+  height: var(--foot);
+  align-items: center;
+  justify-content: flex-end;
   gap: 22px;
+  padding: 4px 30px 0;
+  background: var(--ink);
   pointer-events: none;
-  animation: chrome-in 0.45s ease backwards 0.5s;
+  animation: chrome-in 0.45s ease backwards;
+}
+
+.route-hints .route-hint {
+  color: var(--cream);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.02em;
+  opacity: 0.62;
 }
 
 .route-hint {
@@ -371,7 +363,7 @@
   .map-legend {
     left: 16px;
     right: 16px;
-    bottom: calc(88px + var(--foot));
+    bottom: calc(72px + var(--foot));
     flex-wrap: nowrap;
     padding: 0;
   }
@@ -387,6 +379,11 @@
   }
 
 
+  /* the ticket button is one height on every phone screen */
+  .map-cta {
+    height: var(--cta-phone);
+  }
+
   /* no physical keyboard to press [esc] / [X] on */
   .route-hints {
     display: none;
@@ -395,19 +392,7 @@
 }
 
 @media (max-width: 1024px) {
-  .map-view.is-route-focused .map-cta {
-    width: 200px;
-    height: 50px;
-    border-radius: 0 0 0 18px;
-  }
-
-  .map-view.is-route-focused .map-cta-text {
-    font-size: var(--fs-md);
-  }
-
   .route-hints {
-    top: 14px;
-    right: 220px;
     gap: 16px;
   }
 }
@@ -430,7 +415,7 @@
     bottom: 16px;
     left: 16px;
     width: auto;
-    height: 52px;
+    height: var(--cta-phone);
     border-radius: 999px;
   }
 }
@@ -538,17 +523,35 @@
   opacity: 0.7;
 }
 
-/* only on the full map: a route or the tour has the whole frame */
-.map-view.is-route-focused,
+/* the tour has the whole frame */
 .map-view.is-cinematic {
   --foot: 0px;
 }
 
-.map-view.is-route-focused .map-credits,
 .map-view.is-cinematic .map-credits {
   opacity: 0;
   translate: 0 100%;
   pointer-events: none;
+}
+
+/* on the road the keys take the band: the credits go from under them */
+.map-view.is-immersive .map-credits {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* phones, either way up: a route has the whole frame (must match STRIP in
+   MapView.jsx) */
+@media (max-width: 767px), (max-height: 500px) {
+  .map-view.is-route-focused {
+    --foot: 0px;
+  }
+
+  .map-view.is-route-focused .map-credits {
+    opacity: 0;
+    translate: 0 100%;
+    pointer-events: none;
+  }
 }
 
 .map-view.is-intro-hold .map-credits {
@@ -602,3 +605,95 @@
   }
 }
 
+
+/* a phone on its side: a slim band of chrome along the top and the foot, and
+   the routes in a row between (the layout's room in chart.js, PHONE_SIDE).
+   Last, so it wins over the phone's upright look on a narrow one */
+@media (max-height: 500px) and (orientation: landscape) {
+  .map-view {
+    --foot: 24px;
+  }
+
+  .map-header {
+    top: 14px;
+    right: auto;
+    left: 20px;
+    width: auto;
+    max-width: none;
+    justify-content: flex-start;
+    gap: 9px;
+  }
+
+  .map-logo {
+    width: 30px;
+    height: 30px;
+  }
+
+  .map-title {
+    font-size: var(--fs-h2);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  /* the ticket button stands on the credits in the bottom left, as on a
+     laptop, and the routes' buttons sit in a row to its right */
+  .map-cta {
+    right: auto;
+    bottom: var(--foot);
+    left: 0;
+    width: 220px;
+    height: 44px;
+    border-radius: 0 16px 0 0;
+  }
+
+  .map-cta-text {
+    font-size: var(--fs-md);
+  }
+
+  .map-legend {
+    right: 16px;
+    bottom: calc(var(--foot) + 8px);
+    left: auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0;
+  }
+
+  .route-row {
+    flex: none;
+    padding: 6px 12px;
+  }
+
+  .map-credits {
+    flex-direction: row;
+    padding: 2px 16px 0;
+    white-space: nowrap;
+  }
+
+  .map-credits .is-long {
+    display: none;
+  }
+
+  .map-credits .is-short {
+    display: inline;
+  }
+}
+
+/* on the road, on its side, the ticket button is a small pill in the bottom
+   left, clear of the road and the site's name */
+@media (max-height: 500px) and (orientation: landscape) {
+  .map-view.is-route-focused .map-cta {
+    right: auto;
+    left: 12px;
+    bottom: 12px;
+    width: auto;
+    height: 40px;
+    padding: 0 18px;
+  }
+
+  .map-view.is-route-focused .map-cta-text {
+    font-size: var(--fs-sm);
+  }
+}

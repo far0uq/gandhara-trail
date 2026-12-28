@@ -48,9 +48,10 @@
   pointer-events: auto;
 }
 
+/* no box of its own, pointed at or focused: the drawing under it lights
+   up instead (RoadView lights it on focus as on hover) */
 .road-button:focus-visible {
-  outline: 2.5px dashed var(--ink);
-  outline-offset: 4px;
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,19 +1,20 @@
-// where a passage starts, down its window (the faint part), and how far up
-// its last line comes to rest
-const START = 0.62;
-const REST = 0.55;
-// it has finished rising by this much of its time, and is read standing still
-const DONE = 0.8;
+// how long the passage takes to rise one line's height
+export const MS_PER_LINE = 3000;
 
 /**
- * How far down its window (`H` tall) a passage `T` tall sits, `ratio` of the
- * way through its time: it rises steadily from low in the window, where the
- * words come up faint, until either its first line reaches the top or its
- * last line is well up in the clear part, then holds there.
+ * How far down its window (`H` tall) a passage `T` tall sits `ratio` of the
+ * way through its time. The window fades at top and foot; the passage starts
+ * just below it and rises at one steady speed, the lines all moving together,
+ * so each fades in from the foot, is read crossing the clear middle and fades
+ * out at the top. It never stops: its time is up just as the last line has
+ * gone out of the top, and the tour moves on.
  */
 export function crawlAt(ratio, H, T) {
-  const start = H * START;
-  const end = Math.min(0, H * REST - T);
-  const p = Math.min(1, Math.max(0, ratio / DONE));
-  return start + (end - start) * p;
+  const t = Math.min(1, Math.max(0, ratio));
+  return H - t * (H + T);
+}
+
+/** How long a passage `T` tall takes through a window `H` tall, set `lineH` to a line. */
+export function crawlMs(H, T, lineH) {
+  return ((H + T) / lineH) * MS_PER_LINE;
 }

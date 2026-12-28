@@ -347,13 +347,22 @@ function drawMilestone(pen, cam, stone, X, Z, lit, shown) {
   if (alpha <= 0) return null;
   const { ctx, ink } = pen;
   const k = cam.focal / Z;
-  const [ox, oy] = project(cam, X, 0, Z);
+  const [ox, ground] = project(cam, X, 0, Z);
+  // a soft shadow at its foot, as a button has: pointed at, the stone lifts
+  // off it, so it reads as something to press
+  const shadow = Array.from({ length: 18 }, (_, i) => {
+    const a = (i / 18) * Math.PI * 2;
+    return [ox + Math.cos(a) * k * 0.66, ground + Math.sin(a) * k * 0.16];
+  });
+  ctx.globalAlpha = alpha * (lit ? 0.16 : 0.1);
+  pen.fill(shadow, `rgb(${ink})`, true);
+  const oy = ground - (lit ? k * 0.22 : 0);
   const shape = [[-0.55, 0], [-0.55, 1.1], [-0.3, 1.45], [0.3, 1.45], [0.55, 1.1], [0.55, 0], [-0.55, 0]]
     .map(([x, y]) => [ox + x * k, oy - y * k]);
   ctx.globalAlpha = alpha;
-  pen.fill(shape, lit ? "#f3e3b4" : PAPER);
+  pen.fill(shape, PAPER);
   ctx.globalAlpha = 1;
-  pen.stroke(shape, clamp(22 / Z, 0.8, 3), alpha, stone.s, clamp(6 / Z, 0.15, 0.7));
+  pen.stroke(shape, clamp(22 / Z, 0.8, 3) * (lit ? 1.6 : 1), alpha, stone.s, clamp(6 / Z, 0.15, 0.7));
   // its words come up out of a blur as it nears, rather than all at once
   const { clear, blur } = inFocus(Z);
   if (clear > 0) {
@@ -367,8 +376,10 @@ function drawMilestone(pen, cam, stone, X, Z, lit, shown) {
       ctx.fillText("km", ox + dx, oy - k * 0.35 + dy);
     }
   }
+  // the button over it stays put whether or not it's lifted, so pointing
+  // at its foot can't make it flicker
   return Z < 60
-    ? { x: ox - k * 0.6, y: oy - k * 1.5, w: k * 1.2, h: k * 1.5, z: Z }
+    ? { x: ox - k * 0.66, y: ground - k * 1.72, w: k * 1.32, h: k * 1.72 + k * 0.16, z: Z }
     : null;
 }
 
@@ -422,7 +433,7 @@ function drawMiddle(ctx, stop) {
   return { ...placed, z: 1, inked: true };
 }
 
-function drawStop(pen, cam, stop, X, Z, room, along) {
+function drawStop(pen, cam, stop, X, Z, room, along, later) {
   const gone = along * smoothstep(9, 17, Z);
   if (gone <= 0 || Z > SEE_THINGS) return null;
   const { ctx, ink } = pen;
@@ -451,38 +462,45 @@ function drawStop(pen, cam, stop, X, Z, room, along) {
     const lines = linesFor(ctx, name, Math.min(room - 48, 520));
     const tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
     const tx = clamp(x, tw / 2 + 24, Math.max(tw / 2 + 24, room - tw / 2 - 24));
-    let ty = y + h * 0.07 + size * 0.85;
-    ctx.globalAlpha = shown;
-    ctx.lineWidth = 8;
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = PAPER;
-    ctx.fillStyle = `rgb(${ink})`;
-    const write = (text, py) => {
-      ctx.strokeText(text, tx, py);
-      ctx.fillText(text, tx, py);
-    };
-    lines.forEach((line, i) => write(line, ty + i * size * 0.8));
-    ty += (lines.length - 1) * size * 0.8;
-    if (age) {
-      ctx.font = font(LETTER, size * 0.56);
-      write(age, ty + size * 0.66);
-    }
-    ctx.globalAlpha = 1;
-    // the underline is drawn as the name lands, and again when pointed at
-    const underline = (amount, offset, alpha) =>
-      pen.stroke(
-        Array.from({ length: 9 }, (_, i) => [
-          tx - tw / 2 + (tw * amount * i) / 8,
-          ty + size * 0.15 + offset + Math.sin(i * 1.3 + offset) * 2,
-        ]),
-        1.9,
-        alpha,
-        70 + offset,
-        0.6,
-      );
-    underline(shown, 0, shown);
-    if (glow > 0) underline(glow, 4, shown);
+    const top = y + h * 0.07 + size * 0.85;
+    const ty = top + (lines.length - 1) * size * 0.8;
     bottom = ty + size * 0.85;
+    // the words go on after everything else, so no tree or tuft standing
+    // nearer can cover them
+    later.push(() => {
+      ctx.font = font(TITLE, size);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.globalAlpha = shown;
+      ctx.lineWidth = 8;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = PAPER;
+      ctx.fillStyle = `rgb(${ink})`;
+      const write = (text, py) => {
+        ctx.strokeText(text, tx, py);
+        ctx.fillText(text, tx, py);
+      };
+      lines.forEach((line, i) => write(line, top + i * size * 0.8));
+      if (age) {
+        ctx.font = font(LETTER, size * 0.56);
+        write(age, ty + size * 0.66);
+      }
+      ctx.globalAlpha = 1;
+      // the underline is drawn as the name lands, and again when pointed at
+      const underline = (amount, offset, alpha) =>
+        pen.stroke(
+          Array.from({ length: 9 }, (_, i) => [
+            tx - tw / 2 + (tw * amount * i) / 8,
+            ty + size * 0.15 + offset + Math.sin(i * 1.3 + offset) * 2,
+          ]),
+          1.9,
+          alpha,
+          70 + offset,
+          0.6,
+        );
+      underline(shown, 0, shown);
+      if (glow > 0) underline(glow, 4, shown);
+    });
   }
 
   const top = y - h * 0.93;
@@ -529,6 +547,8 @@ export function drawRoad(ctx, frame) {
       );
 
   const placed = { stops: [], milestones: [] };
+  // what has to be on top of everything: the sites' names
+  const later = [];
   road.milestones.forEach((stone, i) => {
     const shown = along(stone.s);
     if (shown > 0)
@@ -543,12 +563,13 @@ export function drawRoad(ctx, frame) {
         stop,
         SEE_THINGS,
         (X, Z) => {
-          placed.stops[i] = drawStop(pen, cam, stop, X, Z, room, shown);
+          placed.stops[i] = drawStop(pen, cam, stop, X, Z, room, shown, later);
         },
       );
   });
 
   queue.sort((a, b) => b.Z - a.Z).forEach((item) => item.draw());
+  later.forEach((write) => write());
   stops.forEach((stop, i) => {
     if (stop.art && stop.middle?.alpha > 0)
       placed.stops[i] = drawMiddle(ctx, stop);

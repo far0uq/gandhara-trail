@@ -17,8 +17,8 @@
   touch-action: none;
 }
 
-/* a phone pinches instead: no ruler on the frame */
-@media (max-width: 767px) {
+/* a phone pinches instead, either way up: no ruler on the frame */
+@media (max-width: 767px), (max-height: 500px) {
   .zoom-toggle {
     display: none;
   }
@@ -647,8 +647,8 @@
 .corner-stop span {
   position: absolute;
   bottom: calc(100% - 2px);
-  /* names open away from the edge of the screen */
-  left: 0;
+  /* names open away from the edge of the screen: the map is at the right */
+  right: 0;
   border-radius: 8px;
   background: var(--cream);
   color: var(--ink);

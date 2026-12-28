@@ -2,7 +2,8 @@
 .stops {
   position: absolute;
   right: 30px;
-  bottom: 22px;
+  /* clear of the band along the foot */
+  bottom: calc(22px + var(--foot, 0px));
   border-radius: 40px;
   background: color-mix(in srgb, var(--cream) 90%, transparent);
   box-shadow: 0 0 18px 16px color-mix(in srgb, var(--cream) 90%, transparent);
@@ -125,7 +126,8 @@
    tickets button instead, and slides sideways */
 .stops.is-strip {
   right: 0;
-  bottom: 78px;
+  /* just over the ticket button: its 16px from the foot, its height, 10 */
+  bottom: calc(26px + var(--cta-phone, 52px));
   left: 0;
   border-radius: 0;
 }
@@ -185,9 +187,10 @@
   display: block;
 }
 
-/* a phone on its side needs what height it has for the road */
+/* a phone on its side needs what height it has for the road (a route's
+   card keeps its list: it scrolls) */
 @media (max-height: 500px) {
-  .stops {
+  .stops:not(.is-column) {
     display: none;
   }
 }

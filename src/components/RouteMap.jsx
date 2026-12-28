@@ -22,8 +22,9 @@ import "./RouteStops.css";
 import "./RouteMap.css";
 
 /**
- * The corner's box: bottom left, on a tour too, or a strip across the top of
- * small screens. There a tour moves it bottom right, beside its controls.
+ * The corner's box: top right on the road, bottom left on a tour, or a strip
+ * across the top of small screens. There a tour moves it bottom right,
+ * beside its controls.
  */
 // the intro: once the last route has drawn itself in (route-draw in
 // RouteMap.css ends at 1.58s), all three rise together for as long as the
@@ -46,7 +47,10 @@ function cornerBox(strip, touring, w, h) {
     return { x: w - width - 50, y: 10, w: width, h: 54, pad: 8 };
   }
   const size = { w: 240, h: 150, pad: 16 };
-  return { x: 26, y: h - size.h - 22, ...size };
+  // the bottom left is the ticket button's, as on every screen; on a tour
+  // there's no ticket button and the top right is the way out
+  if (touring) return { x: 26, y: h - size.h - 22, ...size };
+  return { x: w - size.w - 30, y: 40, ...size };
 }
 
 // on a route's screen the route is fitted, whole, short of the pane's top, so

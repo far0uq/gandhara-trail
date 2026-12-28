@@ -49,6 +49,9 @@
   --fs-2xs: 10.5px;
   --fs-figure: 40px;
 
+  /* the ticket button's height on a phone, on every screen */
+  --cta-phone: 48px;
+
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
   color-scheme: light dark;

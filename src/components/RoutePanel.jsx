@@ -40,7 +40,7 @@ function RoutePanel({ route, site, pointed, onPoint, onSite, onBack, onClose, on
 
   return (
     <aside
-      className="route-panel"
+      className={`route-panel${site == null ? "" : " is-site"}`}
       style={{ "--route": route.color }}
       aria-label={site == null ? `${route.label}: ${story.title}` : "Site details"}
     >

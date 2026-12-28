@@ -1,41 +1,66 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-// how soon after the road first opens the hint comes up, and how long with
-// nothing touched before it comes back
-const FIRST_MS = 1400;
+// how soon after the road opens the hint comes up, how long it then stays
+// whatever is done (so a quick first scroll doesn't hide it unseen), and how
+// long with nothing touched before it comes back
+const FIRST_MS = 500;
+const FIRST_HOLD_MS = 2200;
 const IDLE_MS = 15000;
-// once seen, it waits for idleness rather than coming up on every visit
-let seenOnce = false;
 
 /**
- * Whether to show "scroll to move" on the road: soon after it first opens,
- * then whenever it's been left alone for a while. `on` is false while
- * something else has the screen (a card, the tour). A scroll, click, tap or
+ * Whether to show "scroll to move" on the road: just after it opens, for a
+ * moment at least, then whenever it's been left alone for a while. `open` is
+ * whether the road is up at all; `quiet` is true while something else has
+ * the screen (a card, the tour). The first showing comes once a visit: coming
+ * back from a card or the tour only starts the idle wait again. A scroll, click, tap or
  * key puts it away; so does the page going to the background, as when the
  * tickets open in a tab of their own. A pointer moving only counts as not
  * being away.
  */
-export default function useScrollHint(on) {
+export default function useScrollHint(open, quiet) {
   const [shown, setShown] = useState(false);
+  const on = open && !quiet;
+  // whether this visit to the road has had its first showing yet
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (!open) greeted.current = false;
+  }, [open]);
 
   useEffect(() => {
     if (!on) return undefined;
     let timer = null;
     let away = document.visibilityState !== "visible";
+    // until when the first showing holds, whatever is done
+    let holdUntil = 0;
+    let first = !greeted.current;
     const arm = (ms) => {
       clearTimeout(timer);
       if (away) return;
       timer = setTimeout(() => {
-        seenOnce = true;
+        if (first) holdUntil = performance.now() + FIRST_HOLD_MS;
+        first = false;
+        greeted.current = true;
         setShown(true);
       }, ms);
     };
     const poke = () => {
+      // the first showing comes whatever: a scroll straight away doesn't
+      // cancel it before it's been seen
+      if (first) return;
+      const left = holdUntil - performance.now();
+      if (left > 0) {
+        // the first showing finishes its moment, then goes
+        clearTimeout(timer);
+        timer = setTimeout(poke, left);
+        return;
+      }
       setShown(false);
       arm(IDLE_MS);
     };
+    // a pointer moving is someone there: it puts off the idle showing, but
+    // never the first one
     const stir = () => {
-      if (!away) arm(IDLE_MS);
+      if (!away && !first) arm(IDLE_MS);
     };
     const leave = () => {
       away = true;
@@ -45,11 +70,11 @@ export default function useScrollHint(on) {
     const back = () => {
       if (document.visibilityState !== "visible") return leave();
       away = false;
-      arm(IDLE_MS);
+      arm(first ? FIRST_MS : IDLE_MS);
     };
     const onVisibility = () => (document.visibilityState === "visible" ? back() : leave());
 
-    arm(seenOnce ? IDLE_MS : FIRST_MS);
+    arm(first ? FIRST_MS : IDLE_MS);
     const pokes = ["wheel", "pointerdown", "keydown", "touchstart"];
     const opts = { passive: true, capture: true };
     pokes.forEach((name) => window.addEventListener(name, poke, opts));

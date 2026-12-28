@@ -50,9 +50,10 @@ const CTA_HREF = "https://kparchaeology.gkp.pk/";
 
 // three tiers so each route's map position/scale can be tuned per device
 // class: desktop (default), tablet (768-1024px, matches the app's existing
-// mobile CSS breakpoint), and phone (<768px)
+// mobile CSS breakpoint), and phone (<768px, or any screen under 500px tall:
+// a phone on its side)
 function useBreakpoint() {
-  const phone = useMediaQuery("(max-width: 767px)");
+  const phone = useMediaQuery("(max-width: 767px), (max-height: 500px)");
   const tablet = useMediaQuery("(max-width: 1024px)");
   return phone ? "mobile" : tablet ? "tablet" : "desktop";
 }
@@ -140,7 +141,7 @@ function MapView({ intro = "done" }) {
   // the route currently playing its story, or null
   const cinematic = immersive && view.tour ? view.route : null;
   // "scroll to move" on the road, when nothing else has the screen
-  const hint = useScrollHint(immersive && !cinematic && !overlay);
+  const hint = useScrollHint(immersive, cinematic || overlay);
   // the tour unmounts a beat later than the class comes off, so its words and
   // the border have something to transition back from
   const [shownCinematic, cinematicExiting] = useExitTransition(
@@ -336,7 +337,7 @@ function MapView({ intro = "done" }) {
         routeLeaving ? " is-leaving-route" : ""
       }${
         view.mode === "route" ? " is-route-screen" : ""
-      }${
+      }${immersive ? " is-immersive" : ""}${
         cinematic ? " is-cinematic" : ""
       }${cinematicExiting ? " is-cinematic-exiting" : ""}${
         roadLeaving ? " is-returning" : ""
@@ -461,7 +462,7 @@ function MapView({ intro = "done" }) {
         shown={!focusedRoute && breakpoint === "desktop" && zoomStage < 2 ? hoveredRoute : null}
       />
 
-      <footer className="map-credits" inert={!!focusedRoute || !!cinematic}>
+      <footer className="map-credits" inert={immersive || !!cinematic}>
         <span className="is-long">Designed and developed by Farouq Haider</span>
         <span className="is-long">
           In collaboration with the Directorate of Archaeology &amp; Museums, Khyber
