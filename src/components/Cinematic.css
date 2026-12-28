@@ -107,22 +107,15 @@
 }
 
 /* all but the little map, which comes out in front of the shadows to show the
-   way being travelled */
+   way being travelled, on its patch of paper so it reads over the road */
 .map-view.is-cinematic .route-map {
   z-index: 7;
 }
 
-/* no patch of paper behind it: only a plain outline round the route's own
-   shape, paper and then a fine line of ink, so it reads over the road */
+/* its patch of paper, near solid here, so it reads over the road */
 .map-view.is-cinematic .corner-patch {
-  display: none;
-}
-
-.map-view.is-cinematic .route-map.is-corner .map-path-group {
-  filter: drop-shadow(2.5px 0 0 var(--cream)) drop-shadow(-2.5px 0 0 var(--cream))
-    drop-shadow(0 2.5px 0 var(--cream)) drop-shadow(0 -2.5px 0 var(--cream))
-    drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink))
-    drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink));
+  opacity: 0.97;
+  box-shadow: 0 0 20px 18px var(--cream);
 }
 
 /* deliberately takes pointer events: while the tour runs, clicking the map
