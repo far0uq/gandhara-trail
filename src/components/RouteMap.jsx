@@ -37,8 +37,8 @@ const LINKS_AT = RISE_AT + RISE_MS + 200;
 function cornerBox(strip, touring, w, h) {
   if (strip && touring) {
     // bottom right, just above the row of buttons, wide enough to read
-    const width = Math.min(w - 40, 170);
-    return { x: w - width - 16, y: h - 172, w: width, h: 78, pad: 10 };
+    const width = Math.min(w - 40, 130);
+    return { x: w - width - 18, y: h - 160, w: width, h: 62, pad: 8 };
   }
   if (strip) {
     // top right, small, with its arrows either side; the way back to the

@@ -107,9 +107,22 @@
 }
 
 /* all but the little map, which comes out in front of the shadows to show the
-   way being travelled, on its patch of paper so it reads over the road */
+   way being travelled */
 .map-view.is-cinematic .route-map {
   z-index: 7;
+}
+
+/* no patch of paper behind it: only a plain outline round the route's own
+   shape, paper and then a fine line of ink, so it reads over the road */
+.map-view.is-cinematic .corner-patch {
+  display: none;
+}
+
+.map-view.is-cinematic .route-map.is-corner .map-path-group {
+  filter: drop-shadow(2.5px 0 0 var(--cream)) drop-shadow(-2.5px 0 0 var(--cream))
+    drop-shadow(0 2.5px 0 var(--cream)) drop-shadow(0 -2.5px 0 var(--cream))
+    drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink))
+    drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink));
 }
 
 /* deliberately takes pointer events: while the tour runs, clicking the map
@@ -442,21 +455,6 @@
   transform: translateX(-50%);
 }
 
-/* a soft wash of paper behind the buttons and their keys, so they read over
-   a busy road */
-.cinematic-controls::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -34px -70px -48px;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--cream) 94%, transparent) 55%,
-    transparent
-  );
-  pointer-events: none;
-}
-
 .cinematic-button {
   display: grid;
   width: 40px;
@@ -484,9 +482,11 @@
   transform: scale(0.94);
 }
 
+/* still a solid disc, so it reads over the road: only its mark is faint */
 .cinematic-button:disabled {
+  border-color: color-mix(in srgb, var(--ink) 20%, var(--cream));
+  color: color-mix(in srgb, var(--ink) 30%, var(--cream));
   cursor: default;
-  opacity: 0.35;
 }
 
 .cinematic-button:focus-visible {

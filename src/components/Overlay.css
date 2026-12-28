@@ -246,8 +246,7 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  /* faint, so they don't take from the picture; solid when pointed at */
-  background: color-mix(in srgb, var(--cream) 48%, transparent);
+  background: color-mix(in srgb, var(--cream) 88%, transparent);
   color: var(--ink);
   cursor: pointer;
   padding: 0;
@@ -341,7 +340,7 @@
   margin: 0;
   padding: 0 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--cream) 48%, transparent);
+  background: color-mix(in srgb, var(--cream) 90%, transparent);
   color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
   font-size: var(--fs-xs);
@@ -363,7 +362,7 @@
   padding: 0 12px 0 10px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--cream) 55%, transparent);
+  background: color-mix(in srgb, var(--cream) 90%, transparent);
   color: var(--ink);
   cursor: pointer;
   font-family: "Poppins", var(--sans, sans-serif);
