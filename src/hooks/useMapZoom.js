@@ -34,6 +34,12 @@ export default function useMapZoom({ boxRef, zoomRef, edgesRef, size, enabled })
   // which edges (left, right, top, bottom) have warmed for this push
   const hit = useRef([false, false, false, false]);
   const [moving, setMoving] = useState(false);
+  // fingers on the map, and a pinch while two are down: how far apart they
+  // started and the zoom then. `pinched` holds until the next touch, so the
+  // finger lifted last doesn't count as a tap.
+  const fingers = useRef(new Map());
+  const pinch = useRef(null);
+  const pinched = useRef(false);
 
   const paint = useCallback(() => {
     const { z, x, y } = now.current;
@@ -144,13 +150,45 @@ export default function useMapZoom({ boxRef, zoomRef, edgesRef, size, enabled })
     return () => box.removeEventListener("wheel", onWheel);
   }, [boxRef, enabled, zoomTo]);
 
+  const spread = () => {
+    const [a, b] = [...fingers.current.values()];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  };
+
   const onPointerDown = (e) => {
+    if (enabled && e.pointerType === "touch") {
+      if (!fingers.current.size) pinched.current = false;
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.current.size === 2) {
+        // a second finger: what was a drag is now a pinch
+        try {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        } catch {
+          // a finger the browser no longer tracks: the pinch still works
+        }
+        drag.current = null;
+        pinched.current = true;
+        pinch.current = { d: Math.max(1, spread().d), z: goal.current.z };
+        return;
+      }
+    }
     if (!enabled || goal.current.z <= 1.001 || !e.isPrimary) return;
     anchor.current = null;
     drag.current = { x: e.clientX, y: e.clientY, from: { ...goal.current }, moved: false };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e) => {
+    if (fingers.current.has(e.pointerId)) {
+      fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch.current && fingers.current.size >= 2) {
+        // the fingers' spread sets the zoom, about the point between them
+        const now = spread();
+        const rect = boxRef.current.getBoundingClientRect();
+        const z = Math.min(MAX_ZOOM, Math.max(1, pinch.current.z * (now.d / pinch.current.d)));
+        zoomTo(z, { x: now.x - rect.left, y: now.y - rect.top });
+        return true;
+      }
+    }
     const d = drag.current;
     if (!d) return false;
     const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
@@ -168,7 +206,8 @@ export default function useMapZoom({ boxRef, zoomRef, edgesRef, size, enabled })
     run();
     return true;
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e) => {
+    if (e && fingers.current.delete(e.pointerId) && fingers.current.size < 2) pinch.current = null;
     const d = drag.current;
     if (!d || d.ending) return;
     // the click that ends a drag is let through, and ignored once; then
@@ -183,7 +222,7 @@ export default function useMapZoom({ boxRef, zoomRef, edgesRef, size, enabled })
   return {
     level,
     moving,
-    dragged: () => !!drag.current?.moved,
+    dragged: () => !!drag.current?.moved || pinched.current,
     dragging: () => !!drag.current && !drag.current.ending && drag.current.moved,
     view: () => now.current,
     zoomTo,

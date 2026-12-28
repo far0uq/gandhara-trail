@@ -13,6 +13,15 @@
   pointer-events: auto;
   transform-origin: 0 0;
   transition: transform 0.9s cubic-bezier(0.6, 0, 0.25, 1);
+  /* two fingers zoom the map, not the page */
+  touch-action: none;
+}
+
+/* a phone pinches instead: no ruler on the frame */
+@media (max-width: 767px) {
+  .zoom-toggle {
+    display: none;
+  }
 }
 
 .map-paths.is-hovering {
@@ -687,6 +696,11 @@
   cursor: pointer;
   padding: 0;
   translate: 0 -50%;
+}
+
+.corner-step:disabled {
+  opacity: 0.25;
+  cursor: default;
 }
 
 .corner-step.is-next {

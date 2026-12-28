@@ -457,12 +457,16 @@ function MapView({ intro = "done" }) {
       />
 
       <footer className="map-credits" inert={!!focusedRoute || !!cinematic}>
-        <span>Designed and developed by Farouq Haider</span>
-        <span>
+        <span className="is-long">Designed and developed by Farouq Haider</span>
+        <span className="is-long">
           In collaboration with the Directorate of Archaeology &amp; Museums, Khyber
           Pakhtunkhwa
         </span>
-        <span>Photography courtesy of the Directorate</span>
+        <span className="is-long">Photography courtesy of the Directorate</span>
+        {/* a phone has room for one short line */}
+        <span className="is-short">
+          Farouq Haider | Directorate of Archaeology &amp; Museums, KP
+        </span>
       </footer>
 
       <a

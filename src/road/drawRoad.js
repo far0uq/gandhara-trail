@@ -444,7 +444,7 @@ function drawStop(pen, cam, stop, X, Z, room, along) {
   const shown = smoothstep(0.5, 0.95, inked) * gone;
   let bottom = y;
   if (shown > 0) {
-    const size = clamp(room * 0.047, 36, 62);
+    const size = clamp(room * 0.039, 29, 50);
     ctx.font = font(TITLE, size);
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";

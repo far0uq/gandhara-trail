@@ -10,7 +10,7 @@ const CLIMB_AFTER = 34;
 // the least space kept between a drawing and the side of the screen, in px
 const EDGE = 14;
 /** How wide a stop's drawing stands, in road units. */
-export const STOP_W = 12;
+export const STOP_W = 10;
 
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const smoothstep = (a, b, x) => {

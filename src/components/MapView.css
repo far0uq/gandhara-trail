@@ -349,25 +349,29 @@
 }
 
 @media (max-width: 767px) {
+  /* the logo and title together run exactly as wide as the buttons along
+     the bottom: the title's width is 12.94 times its size, the logo 1.45
+     and the gap 0.44, and the frame takes 21px a side */
   .map-header {
+    --fs: calc((100vw - 42px) / 14.9);
     left: 16px;
     right: 16px;
     top: 20px;
     width: auto;
     max-width: none;
     justify-content: center;
-    gap: 8px;
+    gap: calc(var(--fs) * 0.44);
   }
 
   .map-logo {
   color: var(--ink);
-    width: 26px;
-    height: 26px;
+    width: calc(var(--fs) * 1.45);
+    height: calc(var(--fs) * 1.45);
   }
 
   .map-title {
-    font-size: 18px;
-    letter-spacing: -0.54px;
+    font-size: var(--fs);
+    letter-spacing: -0.03em;
     white-space: nowrap;
   }
 
@@ -585,13 +589,27 @@
   }
 }
 
-/* and on a phone the middle one takes two */
+.map-credits .is-short {
+  display: none;
+}
+
+/* a phone gets one short line in place of the three */
 @media (max-width: 767px) {
   .map-view {
-    --foot: 58px;
+    --foot: 30px;
   }
 
   .map-credits {
-    font-size: 8.5px;
+    padding-top: 2px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .map-credits .is-long {
+    display: none;
+  }
+
+  .map-credits .is-short {
+    display: inline;
   }
 }

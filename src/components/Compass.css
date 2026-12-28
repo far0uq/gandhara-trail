@@ -39,10 +39,13 @@
   }
 }
 
+/* a phone: bottom left, just above the route buttons, clear of the title */
 @media (max-width: 767px) {
   .compass {
-    top: 54px;
-    right: 14px;
-    width: 64px;
+    top: auto;
+    right: auto;
+    bottom: calc(88px + var(--foot, 0px) + 54px);
+    left: 22px;
+    width: 56px;
   }
 }

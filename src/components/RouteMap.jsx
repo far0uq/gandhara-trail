@@ -35,13 +35,15 @@ const LINKS_AT = RISE_AT + RISE_MS + 200;
 
 function cornerBox(strip, touring, w, h) {
   if (strip && touring) {
-    // what's left of the bottom row, beyond the buttons in its middle
-    const width = Math.min(w / 2 - 88, 100);
-    return { x: w - width - 8, y: h - 85, w: width, h: 66, pad: 10 };
+    // bottom right, just above the row of buttons, wide enough to read
+    const width = Math.min(w - 40, 170);
+    return { x: w - width - 16, y: h - 172, w: width, h: 78, pad: 10 };
   }
   if (strip) {
-    const width = Math.min(w - 192, 260);
-    return { x: (w - width) / 2 - 44, y: 4, w: width, h: 72, pad: 11 };
+    // top right, small, with its arrows either side; the way back to the
+    // map sits level with it on the left
+    const width = Math.min(w - 250, 140);
+    return { x: w - width - 50, y: 10, w: width, h: 54, pad: 8 };
   }
   const size = { w: 240, h: 150, pad: 16 };
   return { x: 26, y: h - size.h - 22, ...size };
@@ -493,7 +495,11 @@ function RouteMap({
         <button
           type="button"
           className="corner-expand"
-          style={strip ? { left: 12, top: box.y + box.h + 10 } : undefined}
+          style={
+            strip
+              ? { left: 16, top: box.y + box.h / 2, translate: "0 -50%" }
+              : undefined
+          }
           onClick={onExpand}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -537,6 +543,8 @@ function RouteMap({
               type="button"
               className={`corner-step${dir > 0 ? " is-next" : ""}`}
               aria-label={dir > 0 ? "Next stop" : "Previous stop"}
+              // nowhere further that way: shown faint, and does nothing
+              disabled={dir > 0 ? current >= active.sites.length - 1 : current <= 0}
               onClick={() => onStep(dir)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">

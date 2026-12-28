@@ -147,7 +147,8 @@
 .stops.is-strip li:not(.is-end)::before {
   top: 9px;
   left: 58px;
-  width: 116px;
+  /* on to the next badge, across the gap between the two */
+  width: calc(116px + 22px);
   height: 12px;
   background:
     repeating-linear-gradient(
@@ -172,14 +173,19 @@
   text-align: center;
 }
 
+.stops.is-strip .stops-text {
+  line-height: 15px;
+}
+
 .stops.is-strip .stops-name {
   display: block;
-  font-size: 21px;
+  font-size: 16px;
   white-space: normal;
 }
 
 .stops.is-strip .stops-note {
   display: block;
+  font-size: 12.5px;
 }
 
 /* a phone on its side needs what height it has for the road */

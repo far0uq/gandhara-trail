@@ -364,3 +364,56 @@
 .route-panel-card .overlay-rule {
   margin: 15px 0;
 }
+
+/* a phone's route card: every line a size or two down */
+@media (max-width: 767px) {
+  .route-panel .route-panel-title {
+    font-size: 19px;
+  }
+
+  .route-panel-kicker {
+    font-size: 11.5px;
+  }
+
+  .route-panel-sub {
+    font-size: 13px;
+  }
+
+  .route-panel-button,
+  .site-back,
+  .route-panel-step {
+    font-size: 13px;
+  }
+
+  .route-panel-step-label {
+    font-size: 11px;
+  }
+
+  .route-panel .stops.is-column .stops-list {
+    --row-h: 44px;
+  }
+
+  /* the line runs through the middle of the smaller badges */
+  .route-panel .stops.is-column .stops-list li:not(.is-end)::before {
+    left: 6px;
+  }
+
+  .route-panel .stops.is-column .stops-text {
+    line-height: 16px;
+  }
+
+  .route-panel .stops.is-column .stops-name {
+    font-size: 16px;
+  }
+
+  .route-panel .stops.is-column .stops-note {
+    font-size: 12.5px;
+  }
+
+  .route-panel .stops.is-column .stops-dot {
+    width: 24px;
+    height: 24px;
+    border-width: 3px;
+    font-size: 10px;
+  }
+}

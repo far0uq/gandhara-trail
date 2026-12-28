@@ -623,8 +623,36 @@
   }
 
   .cinematic-text {
-    font-size: 14px;
-    line-height: 1.55;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .cinematic-site-num {
+    font-size: 11px;
+  }
+
+  .cinematic-site-name {
+    font-size: 17px;
+  }
+
+  .cinematic-subtitle {
+    font-size: 12.5px;
+  }
+
+  /* on a tall, narrow screen the vignette darkens down both sides and reads
+     as a second frame inside the page's own: a phone goes without */
+  .cinematic-vignette {
+    display: none;
+  }
+
+  /* the little map's place marker, in keeping with a map that size */
+  .map-view.is-cinematic .corner-marker {
+    top: -5px;
+    left: -5px;
+    width: 10px;
+    height: 10px;
+    border-width: 2px;
+    box-shadow: 0 0 0 1.5px var(--ink);
   }
 
   .cinematic-keys {

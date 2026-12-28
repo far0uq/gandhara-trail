@@ -216,8 +216,8 @@
   display: none !important;
 }
 
-/* touch screens get "tap" rather than "click" */
-@media (pointer: coarse) {
+/* touch screens, and anything phone-sized, get "tap" rather than "click" */
+@media (pointer: coarse), (max-width: 767px) {
   .loading-continue-click {
     display: none !important;
   }
