@@ -1,0 +1,155 @@
+/* "scroll to move": in the middle of the road, on a soft patch of paper */
+.scroll-hint {
+  position: absolute;
+  z-index: 7;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 34px 48px 30px;
+  /* a round haze of paper, with no edge to it */
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--cream) 92%, transparent) 55%,
+    color-mix(in srgb, var(--cream) 0%, transparent)
+  );
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% -50%;
+  scale: 0.96;
+  transition:
+    opacity 0.35s ease,
+    scale 0.35s ease;
+}
+
+.scroll-hint.is-shown {
+  opacity: 1;
+  scale: 1;
+  transition-duration: 0.6s;
+}
+
+.scroll-hint svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scroll-hint-text {
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: var(--fs-sm);
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+
+/* a phone's site drawing and name fill the middle: just under them */
+@media (max-width: 767px) {
+  .scroll-hint {
+    top: 64%;
+  }
+}
+
+/* a mouse, its wheel rolling down and round again */
+.scroll-hint-mouse {
+  width: 28px;
+  height: 43px;
+  stroke-width: 2;
+}
+
+.scroll-hint-seam {
+  opacity: 0;
+}
+
+.scroll-hint-wheel {
+  stroke-width: 3;
+  animation: scroll-hint-wheel 1.6s ease-in-out infinite;
+}
+
+@keyframes scroll-hint-wheel {
+  0% {
+    opacity: 0;
+    translate: 0 -3px;
+  }
+  25% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 8px;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* a fingertip pressing, drawing up the screen, and lifting */
+.scroll-hint-finger {
+  width: 30px;
+  height: 48px;
+}
+
+.scroll-hint-tip {
+  fill: color-mix(in srgb, var(--ink) 22%, transparent);
+  stroke-width: 2;
+  animation: scroll-hint-swipe 1.8s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+.scroll-hint-trail {
+  stroke-width: 3;
+  opacity: 0.25;
+  stroke-dasharray: 38;
+  animation: scroll-hint-trail 1.8s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+@keyframes scroll-hint-swipe {
+  0% {
+    opacity: 0;
+    scale: 1.2;
+    translate: 0 0;
+  }
+  15% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 -36px;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -38px;
+  }
+}
+
+@keyframes scroll-hint-trail {
+  0%,
+  15% {
+    stroke-dashoffset: -38;
+  }
+  70% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.scroll-hint-tip,
+.scroll-hint-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint-wheel,
+  .scroll-hint-tip,
+  .scroll-hint-trail {
+    animation: none;
+  }
+}

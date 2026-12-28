@@ -25,6 +25,30 @@
   --title: "Panchang", sans-serif;
   --title-adjust: 0.28;
 
+  /* ---------- type scale ----------
+     Every size of words on the page is one of these, in the px it shows at
+     (nothing is shrunk with font-size-adjust any more). Laptops here; a
+     phone's are a step smaller, below. Panchang (--title) for names and
+     headings, Poppins for everything else.
+       hero    the trail's own name, in the header
+       h1      a route's or a site's name, heading its card
+       h2      the tour's headings; a leg's site names
+       lg      the ticket button; ages; the tour's story; numbers in circles
+       md      reading text; the sites in a list; route labels
+       sm      buttons, links, hints
+       xs      what sits under a name: distances, kickers, captions, counts
+       2xs     the smallest marks: credits, the compass, a ruler's figures
+       figure  a leg's distance and time, big */
+  --fs-hero: 32px;
+  --fs-h1: 26px;
+  --fs-h2: 20px;
+  --fs-lg: 17px;
+  --fs-md: 15px;
+  --fs-sm: 14px;
+  --fs-xs: 12px;
+  --fs-2xs: 10.5px;
+  --fs-figure: 40px;
+
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
   color-scheme: light dark;
@@ -37,6 +61,18 @@
 
   @media (max-width: 1024px) {
     font-size: 16px;
+  }
+
+  /* a phone: the scale a step smaller */
+  @media (max-width: 767px) {
+    --fs-h1: 19px;
+    --fs-h2: 17px;
+    --fs-lg: 15px;
+    --fs-md: 14px;
+    --fs-sm: 13px;
+    --fs-xs: 11px;
+    --fs-2xs: 10px;
+    --fs-figure: 30px;
   }
 }
 

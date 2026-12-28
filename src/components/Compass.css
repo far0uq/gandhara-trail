@@ -13,7 +13,7 @@
 
 .compass text {
   font-family: "Panchang", var(--heading, serif);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
 }
 

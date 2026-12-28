@@ -3,6 +3,7 @@ import RouteStops from "./RouteStops";
 import SiteOverlay from "./SiteOverlay";
 import { DrawnFrame } from "./OverlayPanel";
 import ScrollThumb from "./ScrollThumb";
+import SiteSteps from "./SiteSteps";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
 import { siteCard } from "../data/siteCard";
 import STORIES from "../data/cinematic.json";
@@ -113,31 +114,7 @@ function RoutePanel({ route, site, pointed, onPoint, onSite, onBack, onClose, on
         </div>
         <ScrollThumb scroller={scroller} />
       </div>
-      {site != null && (
-        <nav className="route-panel-steps" aria-label="Sites either side">
-          {[-1, 1].map((dir) => {
-            const next = site + dir;
-            if (next < 0 || next >= count) return <span key={dir} />;
-            return (
-              <button
-                type="button"
-                key={dir}
-                className={`route-panel-step${dir > 0 ? " is-next" : ""}`}
-                onClick={() => onSite(next)}
-              >
-                {dir < 0 && <Arrow />}
-                <span className="route-panel-step-text">
-                  <span className="route-panel-step-label">
-                    {dir > 0 ? "Next" : "Previous"} · {next + 1}
-                  </span>
-                  {route.sites[next].name}
-                </span>
-                {dir > 0 && <Arrow on />}
-              </button>
-            );
-          })}
-        </nav>
-      )}
+      {site != null && <SiteSteps route={route} site={site} onSite={onSite} />}
     </aside>
   );
 }

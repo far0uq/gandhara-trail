@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { crawlAt } from "./crawl";
 
 // how long a passage stays up: a fixed beat to settle, then time to read it
 // at a comfortable pace
@@ -120,6 +121,23 @@ function CinematicMode({
     : -1;
   const site = siteIndex >= 0 ? route.sites[siteIndex] : null;
 
+  // the passage rolls up its window as its time runs: placed from the same
+  // clock as the ring, so it pauses with the tour
+  const crawlRef = useRef(null);
+  const textRef = useRef(null);
+  const crawl = useCallback((ratio) => {
+    const [win, text] = [crawlRef.current, textRef.current];
+    if (!win || !text) return;
+    // with motion turned down, the words simply stand in the clear part
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const y = crawlAt(still ? 1 : ratio, win.clientHeight, text.offsetHeight);
+    text.style.transform = `translateY(${y}px)`;
+  }, []);
+  // each passage starts at the foot of its window
+  useLayoutEffect(() => {
+    crawl(0);
+  }, [index, crawl]);
+
   // the drawing being told about is held under these words, so the road has to
   // know where they end
   const captionRef = useRef(null);
@@ -198,6 +216,7 @@ function CinematicMode({
       if (ringRef.current) {
         ringRef.current.style.strokeDashoffset = String(RING_C * (1 - ratio));
       }
+      crawl(ratio);
       if (ratio >= 1) {
         goTo(index + 1);
         return;
@@ -206,7 +225,7 @@ function CinematicMode({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [index, phase, paused, beat, goTo]);
+  }, [index, phase, paused, beat, goTo, crawl]);
 
   // segments behind the current one read as done, ahead of it as not yet -
   // so stepping back or jumping ahead leaves the bar telling the truth
@@ -353,7 +372,12 @@ function CinematicMode({
               </span>
             </div>
           )}
-          <p className="cinematic-text">{beat?.text}</p>
+          {/* faint at the foot, clear at the top: the words rise into it */}
+          <div ref={crawlRef} className="cinematic-crawl">
+            <p ref={textRef} className="cinematic-text">
+              {beat?.text}
+            </p>
+          </div>
         </div>
       </div>
 

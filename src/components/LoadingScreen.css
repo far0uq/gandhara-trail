@@ -5,7 +5,11 @@
 .loading-screen {
   --loader-ink: #391701;
   /* the title's size, shared so the logo can scale with it */
-  --loader-title-size: clamp(20px, 6.4vw, 76px);
+  /* the title runs as wide as the tagline under it: Panchang at this
+     spacing is 12.8 of its size across, the tagline 20.2 of its own */
+  --loader-title-size: calc(var(--fs-lg) * 1.58);
+  /* the logo keeps the size it always had */
+  --loader-logo-size: max(96px, calc(clamp(20px, 6.4vw, 76px) * 2.9));
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -64,8 +68,8 @@
    off the title so the two keep their proportion at any width - with a floor
    so it never shrinks to a speck on a phone */
 .loading-logo-wrap {
-  width: max(96px, calc(var(--loader-title-size) * 2.9));
-  height: max(96px, calc(var(--loader-title-size) * 2.9));
+  width: var(--loader-logo-size);
+  height: var(--loader-logo-size);
   will-change: transform;
 }
 
@@ -157,7 +161,7 @@
   margin: 0;
   color: color-mix(in srgb, var(--loader-ink) 72%, transparent);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 17px;
+  font-size: var(--fs-lg);
   letter-spacing: -0.02em;
   animation: loading-fade-up 0.6s ease 1s both;
 }
@@ -188,7 +192,7 @@
   margin: 6px 0 0;
   color: var(--loader-ink);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 13px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -241,9 +245,6 @@
     letter-spacing: -0.03em;
   }
 
-  .loading-tagline {
-    font-size: 14px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

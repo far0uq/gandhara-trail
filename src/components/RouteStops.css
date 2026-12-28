@@ -71,7 +71,7 @@
   background: var(--ink);
   color: var(--cream);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   line-height: 1;
 }
@@ -85,20 +85,22 @@
 .stops-text {
   min-width: 0;
   font-family: var(--letter);
-  font-size-adjust: var(--letter-adjust);
-  line-height: 18px;
+  line-height: 1.25;
 }
 
 /* a name on one line, the distance under it */
 .stops-name {
   display: block;
-  font-size: 23px;
+  font-size: var(--fs-md);
   white-space: nowrap;
   text-underline-offset: 2px;
 }
 
+/* on a line of its own, a little apart from the name */
 .stops-note {
-  font-size: 18px;
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
   white-space: nowrap;
   opacity: 0.72;
 }
@@ -173,19 +175,14 @@
   text-align: center;
 }
 
-.stops.is-strip .stops-text {
-  line-height: 15px;
-}
-
 .stops.is-strip .stops-name {
   display: block;
-  font-size: 16px;
+  font-size: var(--fs-sm);
   white-space: normal;
 }
 
 .stops.is-strip .stops-note {
   display: block;
-  font-size: 12.5px;
 }
 
 /* a phone on its side needs what height it has for the road */

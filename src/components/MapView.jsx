@@ -8,6 +8,9 @@ import SitePreview from "./SitePreview";
 import RoadView from "./RoadView";
 import CinematicMode from "./CinematicMode";
 import OverlayPanel from "./OverlayPanel";
+import SiteSteps from "./SiteSteps";
+import ScrollHint from "./ScrollHint";
+import useScrollHint from "../hooks/useScrollHint";
 import SiteOverlay from "./SiteOverlay";
 import PathOverlay from "./PathOverlay";
 import RoutePanel from "./RoutePanel";
@@ -136,6 +139,8 @@ function MapView({ intro = "done" }) {
 
   // the route currently playing its story, or null
   const cinematic = immersive && view.tour ? view.route : null;
+  // "scroll to move" on the road, when nothing else has the screen
+  const hint = useScrollHint(immersive && !cinematic && !overlay);
   // the tour unmounts a beat later than the class comes off, so its words and
   // the border have something to transition back from
   const [shownCinematic, cinematicExiting] = useExitTransition(
@@ -529,6 +534,8 @@ function MapView({ intro = "done" }) {
         />
       )}
 
+      {immersive && <ScrollHint shown={hint} />}
+
       {overlay && (
         <div className="overlay-away" onClick={() => setOverlay(null)} />
       )}
@@ -540,6 +547,19 @@ function MapView({ intro = "done" }) {
           onClose={() => setOverlay(null)}
           label={
             shownOverlay.type === "site" ? "Site details" : "Path details"
+          }
+          footer={
+            shownOverlay.type === "site" && focus && (
+              <SiteSteps
+                route={focus.route}
+                site={shownOverlay.data.number - 1}
+                // on along the road to it, and its card in this one's place
+                onSite={(i) => {
+                  roadRef.current?.travelTo(i, QUICK);
+                  openStop(i);
+                }}
+              />
+            )
           }
         >
           {shownOverlay.type === "site" ? (

@@ -59,7 +59,7 @@
   margin: 0;
   color: var(--ink);
   font-family: "Panchang", var(--heading, serif);
-  font-size: 32px;
+  font-size: var(--fs-hero);
   font-style: normal;
   font-weight: 500;
   line-height: normal;
@@ -110,7 +110,7 @@
   flex-shrink: 0;
   color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 16px;
+  font-size: var(--fs-md);
   font-style: normal;
   font-weight: 500;
   line-height: normal;
@@ -154,7 +154,7 @@
   white-space: pre;
   color: var(--cream);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-style: normal;
   font-weight: 500;
   line-height: normal;
@@ -270,10 +270,10 @@
 .route-hint {
   color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 14px;
+  font-size: var(--fs-sm);
   letter-spacing: -0.3px;
   white-space: nowrap;
-  opacity: 0.7;
+  opacity: 0.45;
 }
 
 .route-hint-key {
@@ -294,7 +294,6 @@
   }
 
   .map-title {
-    font-size: 32px;
     letter-spacing: -0.96px;
   }
 
@@ -325,9 +324,6 @@
     gap: 8px;
   }
 
-  .route-label {
-    font-size: 16px;
-  }
 
   .route-line {
     display: none;
@@ -342,9 +338,6 @@
     border-radius: 999px;
   }
 
-  .map-cta-text {
-    font-size: 18px;
-  }
 
 }
 
@@ -393,9 +386,6 @@
     justify-content: center;
   }
 
-  .route-label {
-    font-size: 13px;
-  }
 
   /* no physical keyboard to press [esc] / [X] on */
   .route-hints {
@@ -412,7 +402,7 @@
   }
 
   .map-view.is-route-focused .map-cta-text {
-    font-size: 15px;
+    font-size: var(--fs-md);
   }
 
   .route-hints {
@@ -532,7 +522,7 @@
   background: var(--ink);
   color: color-mix(in srgb, var(--cream) 62%, transparent);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   font-weight: 400;
   letter-spacing: 0.02em;
   line-height: 1.35;
@@ -581,7 +571,6 @@
     flex-wrap: nowrap;
     justify-content: center;
     padding: 4px 16px 0;
-    font-size: 9.5px;
   }
 
   .map-credits span + span::before {
@@ -601,7 +590,6 @@
 
   .map-credits {
     padding-top: 2px;
-    font-size: 10px;
     white-space: nowrap;
   }
 
@@ -613,3 +601,4 @@
     display: inline;
   }
 }
+

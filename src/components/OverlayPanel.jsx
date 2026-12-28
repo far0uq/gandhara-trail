@@ -29,71 +29,84 @@ export function DrawnFrame() {
 const SHEET = "(max-width: 767px)";
 
 /**
- * On a phone, the card follows a finger that pulls it down by its handle or
- * swipes it right, and lets go past a point, closing the way it was flung.
+ * On a phone, the card follows a finger that swipes it right, or pulls it
+ * down by its handle or from the top of its story, and lets go past a point,
+ * closing the way it was flung. Touch events, not pointer ones: a pull down
+ * from the top has to be taken from the browser before it scrolls.
  */
-function useSheetDrag(panelRef, onClose, on) {
-  const drag = useRef(null);
+function useSheetDrag(panelRef, scroller, onClose, on) {
   const [flung, setFlung] = useState(null);
-  if (!on) return { flung: null, handlers: {} };
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
-  const place = (x, y, still) => {
+  useEffect(() => {
     const el = panelRef.current;
-    if (!el) return;
-    el.style.transition = still ? "none" : "translate 0.28s cubic-bezier(0.2, 0.9, 0.3, 1)";
-    el.style.translate = x || y ? `${x}px ${y}px` : "";
-  };
-  const onPointerDown = (e) => {
-    if (e.pointerType !== "touch" || drag.current) return;
-    // the pictures swipe themselves, and buttons are for tapping
-    if (e.target.closest(".site-overlay-media, button, a, .scroll-rail")) return;
-    const down = !!e.target.closest(".overlay-grab");
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, down, axis: null };
-  };
-  const onPointerMove = (e) => {
-    const d = drag.current;
-    if (!d || e.pointerId !== d.id) return;
-    const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
-    if (!d.axis) {
-      d.axis = dragAxis(dx, dy, d);
-      if (d.axis === "x" || d.axis === "y") {
-        try {
-          e.currentTarget.setPointerCapture?.(e.pointerId);
-        } catch {
-          // already gone: the drag goes on without it
-        }
+    if (!on || !el) return undefined;
+    let drag = null;
+    const place = (x, y, still) => {
+      el.style.transition = still ? "none" : "translate 0.28s cubic-bezier(0.2, 0.9, 0.3, 1)";
+      el.style.translate = x || y ? `${x}px ${y}px` : "";
+    };
+    const onStart = (e) => {
+      if (e.touches.length !== 1) {
+        drag = null;
+        return;
       }
-    }
-    if (d.axis === "none") {
-      drag.current = null;
-      return;
-    }
-    if (d.axis) place(...held(d.axis, dx, dy), true);
-  };
-  const onPointerUp = (e) => {
-    const d = drag.current;
-    if (!d || e.pointerId !== d.id) return;
-    drag.current = null;
-    if (!d.axis || d.axis === "none") return;
-    const [x, y] = held(d.axis, e.clientX - d.x, e.clientY - d.y);
-    const far = x + y;
-    if (e.type === "pointerup" && closes(far, far / Math.max(1, e.timeStamp - d.t))) {
-      // it leaves from where the finger left it, on the way it was going
-      setFlung(d.axis);
-      onClose();
-    } else place(0, 0, false);
-  };
-  return {
-    flung,
-    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
-  };
+      // the pictures swipe themselves, and buttons are for tapping
+      if (e.target.closest(".site-overlay-media, button, a, .scroll-rail")) return;
+      const t = e.touches[0];
+      const down = !!e.target.closest(".overlay-grab") || (scroller?.scrollTop ?? 0) <= 0;
+      drag = { x: t.clientX, y: t.clientY, t: e.timeStamp, down, axis: null, last: [0, 0] };
+    };
+    const onMove = (e) => {
+      if (!drag) return;
+      const t = e.touches[0];
+      const [dx, dy] = [t.clientX - drag.x, t.clientY - drag.y];
+      drag.last = [dx, dy];
+      // at the top, a pull down is the sheet's from the first pixel, before
+      // the browser can start a scroll with it
+      if (!drag.axis && drag.down && dy > 0 && dy >= Math.abs(dx) && e.cancelable) e.preventDefault();
+      if (!drag.axis) drag.axis = dragAxis(dx, dy, drag);
+      if (drag.axis === "none") {
+        drag = null;
+        return;
+      }
+      if (!drag.axis) return;
+      if (e.cancelable) e.preventDefault();
+      place(...held(drag.axis, dx, dy), true);
+    };
+    const onEnd = (e) => {
+      const d = drag;
+      drag = null;
+      if (!d?.axis || d.axis === "none") return;
+      const [x, y] = held(d.axis, ...d.last);
+      const far = x + y;
+      if (e.type === "touchend" && closes(far, far / Math.max(1, e.timeStamp - d.t))) {
+        // it leaves from where the finger left it, on the way it was going
+        setFlung(d.axis);
+        closeRef.current();
+      } else place(0, 0, false);
+    };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+    };
+  }, [panelRef, scroller, on]);
+
+  return flung;
 }
 
-function OverlayPanel({ panelRef, isExiting, label, onClose, children }) {
+function OverlayPanel({ panelRef, isExiting, label, onClose, footer, children }) {
   const closeRef = useRef(null);
   const [scroller, setScroller] = useState(null);
   const sheet = useMediaQuery(SHEET);
-  const { flung, handlers } = useSheetDrag(panelRef, onClose, sheet);
+  const flung = useSheetDrag(panelRef, scroller, onClose, sheet);
 
   // take the keyboard on opening, and hand it back where it came from
   useEffect(() => {
@@ -110,7 +123,6 @@ function OverlayPanel({ panelRef, isExiting, label, onClose, children }) {
       className={`overlay${isExiting ? " is-exiting" : ""}${flung === "x" ? " is-flung-x" : ""}`}
       role="dialog"
       aria-label={label}
-      {...handlers}
     >
       <DrawnFrame />
       {/* a phone's sheet: the handle to pull it down by */}
@@ -130,11 +142,14 @@ function OverlayPanel({ panelRef, isExiting, label, onClose, children }) {
           <path d="M5 5.6C9 9.4 14.6 14.4 19 19M18.8 4.8C14.4 9.6 9.8 14 5.2 19.2" />
         </svg>
       </button>
-      {/* focusable, so the arrow keys can scroll it */}
-      <div ref={setScroller} className="overlay-inner" tabIndex={0}>
-        {children}
+      <div className="overlay-body">
+        {/* focusable, so the arrow keys can scroll it */}
+        <div ref={setScroller} className="overlay-inner" tabIndex={0}>
+          {children}
+        </div>
+        <ScrollThumb scroller={scroller} />
       </div>
-      <ScrollThumb scroller={scroller} />
+      {footer}
     </aside>
   );
 }

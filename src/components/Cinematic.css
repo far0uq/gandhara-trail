@@ -244,19 +244,22 @@
   animation: cinematic-caption-out 0.25s ease both;
 }
 
-/* the kicker lands first, the passage a moment after */
-.cinematic-caption .cinematic-text {
-  animation: cinematic-caption-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s
-    both;
+/* the passage's window: the words come up from its foot, faint, and are
+   full strength from halfway up. Six lines tall, so a passage is read
+   rising and then standing (CinematicMode moves it) */
+.cinematic-crawl {
+  width: 100%;
+  height: calc(var(--fs-lg) * 1.6 * 6);
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 50%, transparent);
 }
 
-.cinematic-caption.is-out .cinematic-text {
-  animation: none;
+.cinematic-crawl .cinematic-text {
+  will-change: transform;
 }
 
 /* laid out but unseen until the road gets there */
-.cinematic-caption.is-waiting,
-.cinematic-caption.is-waiting .cinematic-text {
+.cinematic-caption.is-waiting {
   animation: none;
 }
 
@@ -286,7 +289,7 @@
 .cinematic-site-num {
   color: color-mix(in srgb, var(--ink) 60%, transparent);
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 13px;
+  font-size: var(--fs-xs);
   font-weight: 800;
   letter-spacing: 0.14em;
 }
@@ -294,7 +297,7 @@
 .cinematic-site-name {
   color: var(--ink);
   font-family: "Panchang", var(--heading, serif);
-  font-size: clamp(18px, 1.8vw, 26px);
+  font-size: var(--fs-h2);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.03em;
@@ -303,7 +306,7 @@
 .cinematic-subtitle {
   color: color-mix(in srgb, var(--ink) 65%, transparent);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 14px;
+  font-size: var(--fs-sm);
   letter-spacing: 0.02em;
 }
 
@@ -311,7 +314,7 @@
   margin: 0;
   color: var(--ink);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: clamp(15px, 1.25vw, 19px);
+  font-size: var(--fs-lg);
   font-weight: 500;
   line-height: 1.6;
   letter-spacing: -0.2px;
@@ -336,7 +339,7 @@
   left: 44px;
   color: color-mix(in srgb, var(--ink) 25%, #8a8580);
   font-family: "Panchang", var(--heading, serif);
-  font-size: 18px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -397,14 +400,14 @@
   position: relative;
   color: var(--ink);
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 15px;
+  font-size: var(--fs-sm);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .cinematic-timer-total {
   color: color-mix(in srgb, var(--ink) 50%, transparent);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
 }
 
@@ -496,7 +499,7 @@
   transform: translateX(-50%);
   color: color-mix(in srgb, var(--ink) 50%, transparent);
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -601,16 +604,12 @@
     height: 44px;
   }
 
-  .cinematic-timer-count {
-    font-size: 13px;
-  }
 
   /* beside the ring, which takes the corner on a phone */
   .cinematic-paused-label {
     bottom: auto;
     top: 20px;
     left: 20px;
-    font-size: 14px;
   }
 
   .cinematic-stage {
@@ -623,26 +622,16 @@
   }
 
   .cinematic-text {
-    font-size: 13px;
     line-height: 1.5;
   }
 
-  .cinematic-site-num {
-    font-size: 11px;
-  }
 
-  .cinematic-site-name {
-    font-size: 17px;
-  }
 
-  .cinematic-subtitle {
-    font-size: 12.5px;
-  }
 
-  /* on a tall, narrow screen the vignette darkens down both sides and reads
-     as a second frame inside the page's own: a phone goes without */
-  .cinematic-vignette {
-    display: none;
+  /* a phone's screen is too small to give any of it to a thicker frame:
+     the page's own border is enough, and the haze alone sets the mood */
+  .map-view.is-cinematic::after {
+    box-shadow: inset 0 0 0 0 var(--ink);
   }
 
   /* the little map's place marker, in keeping with a map that size */

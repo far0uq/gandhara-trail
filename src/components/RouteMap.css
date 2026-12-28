@@ -412,7 +412,7 @@
   color: color-mix(in srgb, var(--cream) 50%, transparent);
   cursor: pointer;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 9px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   letter-spacing: -0.2px;
   translate: 0 -50%;
@@ -593,7 +593,7 @@
   padding: 0 10px 0 4px;
   pointer-events: auto;
   font-family: "Poppins", var(--sans, sans-serif);
-  font-size: 14px;
+  font-size: var(--fs-sm);
   white-space: nowrap;
   transition: opacity var(--chrome-fade, 0.45s) var(--chrome-ease, ease);
 }
@@ -653,8 +653,7 @@
   background: var(--cream);
   color: var(--ink);
   font-family: var(--letter);
-  font-size-adjust: var(--letter-adjust);
-  font-size: 27px;
+  font-size: var(--fs-lg);
   line-height: 1;
   opacity: 0;
   padding: 3px 8px;
@@ -737,7 +736,6 @@
 .is-strip .corner-expand {
   height: 34px;
   padding: 0 10px 0 4px;
-  font-size: 13px;
   white-space: nowrap;
 }
 
