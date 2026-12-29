@@ -1,5 +1,5 @@
 // SPIKE: a site's 3D model shown large, on a canvas of its own: dragged it
-// turns and tilts, scrolled or pinched it comes closer or goes back, and
+// spins in place, scrolled or pinched it comes closer or goes back, and
 // left alone it turns slowly to the left, as on the road. It only draws
 // when something has moved.
 import * as THREE from "three";
@@ -7,7 +7,6 @@ import { buildSite } from "./look.js";
 import { viewOf } from "./views.js";
 
 const AZIMUTH = -0.55;
-const PITCH = [0.12, 1.35];
 const REST_SPIN = (-Math.PI * 2) / 1600;
 const HOME_AFTER = 1.6;
 const FOV = 30;
@@ -33,19 +32,27 @@ export function makeStage(canvas, id) {
   scene.add(pivot);
 
   const look = new THREE.Vector3(0, sphere.center.y, 0);
-  // the corners of the model's box, about the pivot, to find where it lands
+  // a drum round the turning axis that holds the whole model, the same
+  // however it's turned: centred on it, the picture stays put and only the
+  // model spins, where its box's corners would shift the view as it turns
   const box = new THREE.Box3().setFromObject(model);
-  const corners = [];
+  let reach = 0;
   for (const x of [box.min.x, box.max.x])
+    for (const z of [box.min.z, box.max.z]) reach = Math.max(reach, Math.hypot(x, z));
+  const corners = [];
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
     for (const y of [box.min.y, box.max.y])
-      for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+      corners.push(new THREE.Vector3(Math.cos(a) * reach, y, Math.sin(a) * reach));
+  }
   const corner = new THREE.Vector3();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 500);
   const half = (FOV * Math.PI) / 360;
   const home = sphere.radius / Math.sin(half);
 
   let yaw = view.yaw;
-  let pitch = HOME_PITCH;
+  // the camera never moves but to come nearer: only the model turns
+  const pitch = HOME_PITCH;
   let zoom = 1;
   let spin = REST_SPIN;
   let idle = HOME_AFTER;
@@ -80,7 +87,7 @@ export function makeStage(canvas, id) {
       spin += ((resting ? REST_SPIN : 0) - spin) * (1 - Math.exp(-dt * (resting ? 1.4 : 3)));
       yaw += spin * dt;
     }
-    const seen = `${yaw.toFixed(4)}/${pitch.toFixed(4)}/${zoom.toFixed(4)}/${size}`;
+    const seen = `${yaw.toFixed(4)}/${zoom.toFixed(4)}/${size}`;
     if (seen !== drawn) {
       drawn = seen;
       pivot.rotation.y = yaw;
@@ -99,7 +106,7 @@ export function makeStage(canvas, id) {
       pivot.updateMatrixWorld();
       let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
       for (const c of corners) {
-        corner.copy(c).applyMatrix4(pivot.matrixWorld).project(camera);
+        corner.copy(c).project(camera);
         x0 = Math.min(x0, corner.x);
         x1 = Math.max(x1, corner.x);
         y0 = Math.min(y0, corner.y);
@@ -128,7 +135,6 @@ export function makeStage(canvas, id) {
     const p = down.get(e.pointerId);
     if (!p) return;
     const dx = e.clientX - p.x;
-    const dy = e.clientY - p.y;
     p.x = e.clientX;
     p.y = e.clientY;
     if (down.size === 2 && pinch) {
@@ -136,7 +142,6 @@ export function makeStage(canvas, id) {
       return;
     }
     yaw += dx * 0.008;
-    pitch = clamp(pitch + dy * 0.006, PITCH);
     const dt = Math.max(1, e.timeStamp - last.t) / 1000;
     last = { t: e.timeStamp, v: (dx * 0.008) / dt };
   };
