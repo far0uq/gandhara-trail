@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { makeStage } from "../road/site3d/stage";
+import useMediaQuery from "../hooks/useMediaQuery";
+
+// fingers for touch screens and phones, a mouse's wheel for the rest, as in
+// the "Scroll to move" hint
+const TOUCH = "(pointer: coarse), (max-width: 767px)";
 
 // as long as the fade it opens with, played backwards on the way out
 const FADE_MS = 350;
@@ -12,6 +17,7 @@ const FADE_MS = 350;
  */
 function ModelView({ id, name, host, onClose: done }) {
   const [closing, setClosing] = useState(false);
+  const touch = useMediaQuery(TOUCH);
   const leaving = useRef(false);
   const onClose = useCallback(() => {
     if (leaving.current) return;
@@ -92,7 +98,24 @@ function ModelView({ id, name, host, onClose: done }) {
       <canvas ref={canvasRef} className="model-view-canvas" />
       <p className="model-view-caption">
         <strong>{name}</strong>
-        <span>Drag to turn it · scroll or pinch to zoom</span>
+        <span>Drag to turn it</span>
+        <span className="model-view-zoom">
+          {touch ? (
+            // two fingertips, drawn apart along the arrows
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="14" r="1.9" className="model-view-tip" />
+              <circle cx="14" cy="10" r="1.9" className="model-view-tip" />
+              <path d="M7.6 16.4 3.5 20.5M16.4 7.6l4.1-4.1M3.5 16v4.5H8M20.5 8V3.5H16" />
+            </svg>
+          ) : (
+            // a mouse, its wheel picked out
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6" y="2.5" width="12" height="19" rx="6" />
+              <path d="M12 6.5v4" className="model-view-wheel" />
+            </svg>
+          )}
+          Zoom
+        </span>
       </p>
     </div>,
     host,

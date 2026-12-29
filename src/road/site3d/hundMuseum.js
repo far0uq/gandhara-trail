@@ -7,10 +7,10 @@ import { COLOURS, makeKit } from "./kit.js";
 export function buildHundMuseum(ink) {
   const kit = makeKit(ink);
   const site = new THREE.Group();
-  kit.ground(site, [20, 15]);
+  kit.ground(site, [20, 17], [0, 0.75]);
   // the river beyond, and the road sweeping past the front
   kit.water(site, [20, 2.4], [0, 0.01, -6.3]);
-  kit.box(site, [2, 0.04, 15], [2.2, 0, 0], COLOURS.path);
+  kit.box(site, [2, 0.04, 17], [2.2, 0, 0.75], COLOURS.path);
   kit.box(site, [8, 0.04, 1.6], [-5.8, 0, 1.2], COLOURS.path);
 
   // the museum: a long hall and its wings, with small domes on top

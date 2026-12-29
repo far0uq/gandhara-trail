@@ -9,8 +9,9 @@ export function buildDharmarajika(ink) {
   const site = new THREE.Group();
 
   // the ground: a patch of earth, the walk round the stupa a shade darker
-  const ground = kit.add(site, new THREE.CylinderGeometry(11, 11, 0.3, 64), COLOURS.earth, { crease: 80 });
+  const ground = kit.add(site, new THREE.CylinderGeometry(13.2, 13.2, 0.3, 64), COLOURS.earth, { crease: 80 });
   ground.position.y = -0.15;
+  ground.userData.ground = true;
   const walk = kit.add(site, new THREE.RingGeometry(4.4, 6.2, 64), COLOURS.path, { crease: 80 });
   walk.rotation.x = -Math.PI / 2;
   walk.position.y = 0.01;

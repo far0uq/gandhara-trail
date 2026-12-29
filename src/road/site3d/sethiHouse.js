@@ -90,7 +90,7 @@ export function buildSethiHouse(ink) {
   kit.room(site, [2.6, 2.2, 2.0], [7.8, -5.8], 0, COLOURS.stoneDark);
   kit.room(site, [2.0, 1.6, 2.4], [8.0, -2.6], 0);
   kit.room(site, [2.4, 1.8, 1.8], [-5.0, -7.6], 0);
-  kit.room(site, [2.0, 1.2, 1.4], [5.6, 8.0], 0, COLOURS.stoneDark);
+  kit.room(site, [2.0, 1.2, 1.4], [5.6, 7.7], 0, COLOURS.stoneDark);
 
   [[-6.6, -7.4, 0.95], [7.9, 1.6, 0.95], [-8.8, 5.8, 0.9], [8.6, 5.4, 0.85], [-3.0, 8.4, 0.8]].forEach(([x, z, s], i) =>
     kit.tree(site, [x, z], s, i),

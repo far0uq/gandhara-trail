@@ -4,6 +4,7 @@ import gsap from "gsap";
 import Compass from "./Compass";
 import GandharaLogo from "./GandharaLogo";
 import RouteMap from "./RouteMap";
+import { SEEN_BEFORE } from "../introSeen";
 import SitePreview from "./SitePreview";
 import RoadView from "./RoadView";
 import Documentary from "./film/Documentary";
@@ -352,7 +353,7 @@ function MapView({ intro = "done" }) {
       }${cinematicExiting ? " is-cinematic-exiting" : ""}${
         roadLeaving ? " is-returning" : ""
       }${zoomStage > 0 ? " is-zoomed-in" : ""}${
-        intro !== "done" ? ` is-intro-${intro}` : ""
+        intro !== "done" ? ` is-intro-${intro}${SEEN_BEFORE ? " is-intro-quick" : ""}` : ""
       }`}
       style={{
         // the focused route tints every piece of chrome; back on the full map

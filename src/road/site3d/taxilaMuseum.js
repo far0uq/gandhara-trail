@@ -9,7 +9,7 @@ export function buildTaxilaMuseum(ink) {
   const site = new THREE.Group();
 
   // the garden, and the paths through it
-  kit.box(site, [19, 0.3, 14], [0, -0.3, 1.5], COLOURS.earth);
+  kit.ground(site, [19, 14], [0, 1.5]);
   kit.box(site, [2.2, 0.04, 6], [0, 0, 5.4], COLOURS.path);
   kit.box(site, [14, 0.04, 1.4], [0, 0, 3.0], COLOURS.path);
 

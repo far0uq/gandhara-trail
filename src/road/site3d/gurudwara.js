@@ -10,7 +10,7 @@ export function buildGurudwara(ink) {
   const site = new THREE.Group();
 
   // the paved court, and the pool sunk in it with a rim and a walk across
-  kit.box(site, [17, 0.3, 15], [0, -0.3, 0.5], COLOURS.earth);
+  kit.ground(site, [17, 15], [0, 0.5]);
   kit.box(site, [9.4, 0.25, 6.4], [0, 0, 4.2], COLOURS.stoneDark);
   kit.water(site, [9, 6], [0, 0.26, 4.2]);
   kit.box(site, [1.1, 0.3, 6.6], [0, 0, 4.2], COLOURS.stone);
@@ -42,8 +42,8 @@ export function buildGurudwara(ink) {
     kit.chhatri(site, [x, roofY, z - 2.2], x && z ? 1.1 : 0.85);
 
   // the arcades round the back and sides of the court
-  kit.box(site, [16, 2.2, 1.6], [0, 0, -6.6]);
-  for (let i = 0; i < 12; i++) kit.opening(site, [0.6, 1.3], [-6.9 + i * 1.25, 0.3, -5.79]);
+  kit.box(site, [16, 2.2, 1.6], [0, 0, -6.15]);
+  for (let i = 0; i < 12; i++) kit.opening(site, [0.6, 1.3], [-6.9 + i * 1.25, 0.3, -5.34]);
   for (const sx of [-7.6, 7.6]) {
     kit.box(site, [1.6, 1.8, 8], [sx, 0, -1.8]);
     for (let i = 0; i < 5; i++) kit.opening(site, [0.6, 1.1], [sx - Math.sign(sx) * 0.81, 0.3, -4.8 + i * 1.5], -Math.sign(sx) * Math.PI / 2);

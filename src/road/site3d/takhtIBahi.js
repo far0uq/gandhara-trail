@@ -49,7 +49,7 @@ export function buildTakhtIBahi(ink) {
   // stairs up to the terrace
   kit.stairs(site, [0, 0, 7.4], { w: 1.8, rise: 0.8, run: 1.6, n: 5 });
   kit.stairs(site, [-6.9, 0, 3.6], { w: 1.4, rise: 0.8, run: 1.4, n: 5, turn: -Math.PI / 2 });
-  kit.box(site, [1.4, 0.04, 6], [-8, 0, 7], COLOURS.path);
+  kit.box(site, [1.4, 0.04, 3.8], [-8, 0, 7.05], COLOURS.path);
 
   [[8.4, 4.2, 1.0], [8.6, 0.4, 0.9], [-1.6, -8.4, 0.85], [-9.0, 7.6, 0.9], [8.4, 8.2, 0.85]].forEach(([x, z, s], i) =>
     kit.tree(site, [x, z], s, i),

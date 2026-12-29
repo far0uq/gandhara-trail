@@ -12,6 +12,7 @@ export function buildJaulian(ink) {
 
   const hill = kit.add(site, new THREE.CylinderGeometry(7.8, 8.8, HILL, 48), COLOURS.hill, { curved: true, crease: 80 });
   hill.position.y = HILL / 2 - 0.2;
+  hill.userData.ground = true;
   const top = new THREE.Group();
   top.position.y = HILL - 0.2;
   site.add(top);

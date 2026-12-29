@@ -563,6 +563,14 @@
   transition: opacity 0.5s ease 0.75s;
 }
 
+/* a visit after the first has a quicker intro (introSeen.js): these follow
+   sooner to match */
+.map-view.is-intro-quick.is-intro-reveal .map-legend,
+.map-view.is-intro-quick.is-intro-reveal .map-cta,
+.map-view.is-intro-quick.is-intro-reveal .map-credits {
+  transition: opacity 0.45s ease 0.6s;
+}
+
 /* narrower screens: one line still, a shorter one (the credit in .is-mid) */
 @media (max-width: 1024px) {
   .map-view {

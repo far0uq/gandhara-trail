@@ -7,12 +7,12 @@ import { makeKit } from "./kit.js";
 export function buildBarikot(ink) {
   const kit = makeKit(ink);
   const site = new THREE.Group();
-  kit.ground(site, [21, 18]);
+  kit.ground(site, [22, 20.6], [0, -1.3]);
   // the mountains behind
   kit.mountain(site, [-6.4, -7.2], 3.6, 4.2, 0.4);
   kit.mountain(site, [-1.0, -7.6], 3.0, 3.2, 0.2);
   kit.mountain(site, [4.6, -7.2], 4.0, 5.0, 0.5);
-  kit.mountain(site, [8.8, -6.8], 2.4, 2.6, 0.1);
+  kit.mountain(site, [8.5, -6.8], 2.4, 2.6, 0.1);
 
   // the city wall and its blocks
   kit.wall(site, [[-9, -3.4], [9, -3.4], [9, 7.6], [-9, 7.6], [-9, -3.4]], 0.6, 0.38);

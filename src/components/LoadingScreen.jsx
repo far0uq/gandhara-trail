@@ -38,8 +38,8 @@ const settleInTurn = (srcs, onEach) => {
   return Promise.all(Array.from({ length: PHOTOS_AT_ONCE }, worker));
 };
 
+import { SEEN_BEFORE, markSeen, readSeen } from "../introSeen";
 const TITLE = "The Gandhara Trail";
-const SEEN_KEY = "gandhara-intro-seen";
 
 // the "continue" prompt never shows before the logo and title have finished
 // coming in - on a first visit that includes the tagline. A repeat visit only
@@ -55,21 +55,8 @@ const MAX_HOLD_MS = 12000;
 // transition in LoadingScreen.css)
 const FILL_MS = 500;
 
-const readSeen = () => {
-  try {
-    return localStorage.getItem(SEEN_KEY) === "1";
-  } catch {
-    return false;
-  }
-};
-
-const markSeen = () => {
-  try {
-    localStorage.setItem(SEEN_KEY, "1");
-  } catch {
-    // storage blocked - the next visit simply gets the full intro again
-  }
-};
+// the logo and title's flight into the header: quicker once it's been seen
+const FLY_S = SEEN_BEFORE ? 0.75 : 0.9;
 
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -177,11 +164,11 @@ function LoadingScreen({ onReveal, onComplete }) {
       if (headerLogo && headerTitle) {
         tl.to(
           logo,
-          { ...flyTo(logo, headerLogo), duration: 0.9, ease: "power3.inOut" },
+          { ...flyTo(logo, headerLogo), duration: FLY_S, ease: "power3.inOut" },
           0.1,
         ).to(
           title,
-          { ...flyTo(title, headerTitle), duration: 0.9, ease: "power3.inOut" },
+          { ...flyTo(title, headerTitle), duration: FLY_S, ease: "power3.inOut" },
           0.14,
         );
       }

@@ -793,8 +793,8 @@
    title travel up into the header. Then they rise together, and the grey
    roads follow (RISE_AT and LINKS_AT in RouteMap.jsx) */
 .route-map.is-draw .map-path-group {
-  animation: route-draw 0.85s cubic-bezier(0.3, 0.1, 0.1, 1)
-    calc(0.05s + var(--intro-order, 0) * 0.34s) both;
+  animation: route-draw var(--draw-s, 0.85s) cubic-bezier(0.3, 0.1, 0.1, 1)
+    calc(0.05s + var(--intro-order, 0) * var(--draw-gap, 0.34s)) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

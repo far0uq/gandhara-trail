@@ -10,7 +10,7 @@ export function buildUdegramMosque(ink) {
   kit.ground(site, [20, 18]);
   // the hillside behind, in two shelves
   kit.box(site, [20, 3.6, 4], [0, 0, -7], COLOURS.mountain);
-  kit.box(site, [20, 5.2, 2.2], [0, 0, -8.6], COLOURS.hill);
+  kit.box(site, [20, 5.2, 2.2], [0, 0, -7.85], COLOURS.hill);
 
   // the prayer hall: a long low wall of rooms, the tall portal in the middle
   kit.room(site, [14, 2.2, 3], [0, -3.6]);

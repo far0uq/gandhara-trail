@@ -20,19 +20,27 @@ import RouteStops from "./RouteStops";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
 import "./RouteStops.css";
 import "./RouteMap.css";
+import { SEEN_BEFORE } from "../introSeen";
 
 /**
  * The corner's box: top right on the road, bottom left on a tour, or a strip
  * across the top of small screens. There a tour moves it bottom right,
  * beside its controls.
  */
-// the intro: once the last route has drawn itself in (route-draw in
-// RouteMap.css ends at 1.58s), all three rise together for as long as the
-// hover clip runs (1.03s); the grey roads start growing just as they begin
-// to settle back, rather than waiting the leave clip out
-const RISE_AT = 1600;
+// the intro. Each route sweeps in (DRAW_S long, GAP_S after the one before:
+// route-draw in RouteMap.css), then all three rise together for as long as
+// the hover clip runs (1.03s), and the grey roads grow (LINKS_MS long) as
+// they settle back
+// the pace of a first visit, unhurried; on every visit after, quicker
+const DRAW_S = SEEN_BEFORE ? 0.7 : 0.85;
+const GAP_S = SEEN_BEFORE ? 0.28 : 0.34;
+const RISE_AT = Math.round((0.05 + 2 * GAP_S + DRAW_S) * 1000) + 20;
 const RISE_MS = 1050;
-const LINKS_AT = RISE_AT + RISE_MS + 200;
+const LINKS_AT = RISE_AT + RISE_MS + (SEEN_BEFORE ? -150 : 200);
+const LINKS_MS = SEEN_BEFORE ? 760 : 900;
+// a phone's is shorter: no rise, and the grey roads grow with the routes
+const STRIP_LINKS_AT = 150;
+const STRIP_LINKS_MS = 1150;
 
 function cornerBox(strip, touring, w, h) {
   if (strip && touring) {
@@ -142,11 +150,10 @@ function RouteMap({
 
   // the routes draw themselves in one by one, then the roads joining them.
   // Opening a route before that's finished brings it all in at once
-  // A phone skips the welcome: once the loader lets go, its routes are just
-  // there, roads and all (while it holds, they stay hidden under it)
+  // (on a phone, quicker: see STRIP_LINKS_AT)
   const [drawn, setDrawn] = useState(false);
   const onDrawn = useCallback(() => setDrawn(true), []);
-  if ((activeRoute || (strip && intro !== "hold")) && !drawn) setDrawn(true);
+  if (activeRoute && !drawn) setDrawn(true);
   const phase = drawn ? "done" : intro === "hold" ? "hold" : "draw";
 
   // as soon as the routes have drawn themselves in, they all rise together
@@ -158,16 +165,18 @@ function RouteMap({
   const hazy = hazed || phase === "done" || (still && phase === "draw");
   useEffect(() => {
     if (phase !== "draw" || still) return undefined;
-    const timers = [
-      setTimeout(() => setShowing(true), RISE_AT),
-      setTimeout(() => setShowing(false), RISE_AT + RISE_MS),
-      setTimeout(() => setHazed(true), LINKS_AT),
-    ];
+    const timers = strip
+      ? [setTimeout(() => setHazed(true), STRIP_LINKS_AT)]
+      : [
+          setTimeout(() => setShowing(true), RISE_AT),
+          setTimeout(() => setShowing(false), RISE_AT + RISE_MS),
+          setTimeout(() => setHazed(true), LINKS_AT),
+        ];
     return () => {
       timers.forEach(clearTimeout);
       setShowing(false);
     };
-  }, [phase, still]);
+  }, [phase, still, strip]);
 
   const zoomRef = useRef(null);
   const edgesRef = useRef([]);
@@ -315,6 +324,7 @@ function RouteMap({
         drawn ? "" : ` is-${phase}`
       }${hazy ? " is-hazy" : ""}`}
       inert={inert}
+      style={{ "--draw-s": `${DRAW_S}s`, "--draw-gap": `${GAP_S}s` }}
     >
       {active && !onScreen && (
         <div
@@ -396,7 +406,8 @@ function RouteMap({
           w={w}
           h={h}
           phase={phase}
-          growAt={still ? 0 : LINKS_AT}
+          growAt={still ? 0 : strip ? STRIP_LINKS_AT : LINKS_AT}
+          growMs={strip ? STRIP_LINKS_MS : LINKS_MS}
           onDrawn={onDrawn}
         />
         {routes.map((route, i) => (

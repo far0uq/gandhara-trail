@@ -243,7 +243,10 @@ export function makeKit(ink) {
     },
     /** A flat patch of ground the model stands on. */
     ground(group, [w, d], [x, z] = [0, 0], colour = COLOURS.earth) {
-      return this.box(group, [w, 0.3, d], [x, -0.3, z], colour);
+      const m = this.box(group, [w, 0.3, d], [x, -0.3, z], colour);
+      // what everything else is kept on (look.js)
+      m.userData.ground = true;
+      return m;
     },
     /** A run of low ruined wall through the points [x, z], as dug-up foundations. */
     wall(group, pts, h = 0.5, t = 0.3, colour = COLOURS.stone) {
@@ -330,6 +333,8 @@ export function makeKit(ink) {
         c.position.y = 2.1 * size;
       }
       t.position.set(x, 0, z);
+      // so one leaning over the ground's edge can be drawn back (look.js)
+      t.userData.tree = true;
       group.add(t);
       return t;
     },

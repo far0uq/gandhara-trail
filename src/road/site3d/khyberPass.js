@@ -23,7 +23,7 @@ export function buildKhyberPass(ink) {
 
   kit.ground(site, [18, 14]);
   // the road, running under the bridge and on past the gate
-  const road = kit.box(site, [3.4, 0.04, 16], [0, 0, 0], COLOURS.path);
+  const road = kit.box(site, [3.4, 0.04, 13.6], [0, 0, 0], COLOURS.path);
   road.rotation.y = -Math.atan2(B[1] - A[1], B[0] - A[0]) + 0.12;
 
   // a tower: coursed stone, a dark plinth, a door, a ring of merlons with

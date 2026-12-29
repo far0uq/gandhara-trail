@@ -9,10 +9,10 @@ export function buildJamalGarhi(ink) {
   const site = new THREE.Group();
   kit.ground(site, [20, 18]);
   // the hill at the back, the round court on it
-  const hill = kit.add(site, new THREE.CylinderGeometry(5.2, 6.6, 1.6, 40), COLOURS.hill, { curved: true, crease: 80 });
-  hill.position.set(1.4, 0.8, -3.6);
+  const hill = kit.add(site, new THREE.CylinderGeometry(5.2, 5.5, 1.6, 40), COLOURS.hill, { curved: true, crease: 80 });
+  hill.position.set(1.4, 0.8, -3.4);
   const top = new THREE.Group();
-  top.position.set(1.4, 1.6, -3.6);
+  top.position.set(1.4, 1.6, -3.4);
   site.add(top);
   const base = kit.add(top, new THREE.CylinderGeometry(1.8, 1.9, 0.6, 40), COLOURS.stoneDark, { curved: true, crease: 80 });
   base.position.y = 0.3;

@@ -13,6 +13,7 @@ export function buildBhamala(ink) {
 
   const hill = kit.add(site, new THREE.CylinderGeometry(7.6, 8.8, HILL, 48), COLOURS.hill, { curved: true, crease: 80 });
   hill.position.y = HILL / 2 - 0.2;
+  hill.userData.ground = true;
   const top = new THREE.Group();
   top.position.y = HILL - 0.2;
   site.add(top);
@@ -35,12 +36,13 @@ export function buildBhamala(ink) {
 
   // the votive stupas' bases, round the cross
   for (let i = 0; i < 16; i++) {
+    // two left out where the monastery stands
+    if (i === 9 || i === 10) continue;
     const a = (i / 16) * Math.PI * 2 + Math.PI / 16;
     kit.box(top, [0.8, 0.35, 0.8], [Math.sin(a) * 6, 0, Math.cos(a) * 6], COLOURS.stoneDark);
   }
-  // the monastery's walls, off to one side
-  kit.cell(top, [3.4, 0.7, 2.6], [-5.6, -5.0], 0.2);
-  kit.cell(top, [1.4, 0.7, 1.4], [-3.4, -6.6], 0.2);
+  // the monastery's walls, off to one side, on the hilltop with the rest
+  kit.cell(top, [2.4, 0.7, 2.0], [-4.0, -4.0], 0.2);
 
   [[5.4, 4.8, 0.9], [6.8, 0.6, 1.0], [-6.6, 2.8, 0.9], [3.0, -6.4, 0.9], [-1.4, 6.8, 0.85]].forEach(([x, z, s], i) =>
     kit.tree(top, [x, z], s, i + 30),

@@ -88,5 +88,59 @@ function colour(model, id) {
 export function buildSite(id) {
   const build = MODELS[id];
   if (!build) return null;
-  return colour(build((PALETTES[id] ?? PALETTES.dharmarajika).line), id);
+  return colour(keepOn(build((PALETTES[id] ?? PALETTES.dharmarajika).line)), id);
+}
+
+// how far in from the ground's edge a tree's crown keeps
+const MARGIN = 0.15;
+
+/**
+ * Draws back any tree whose crown leans out past the edge of the ground the
+ * model stands on, round or square, so nothing hangs off into the air.
+ */
+export function keepOn(model) {
+  model.updateMatrixWorld(true);
+  let ground = null;
+  model.traverse((o) => {
+    if (o.userData.ground && !ground) ground = o;
+  });
+  if (!ground) return model;
+  const edge = new THREE.Box3().setFromObject(ground);
+  const middle = edge.getCenter(new THREE.Vector3());
+  const round = ground.geometry.type === "CylinderGeometry";
+  const radius = round ? ground.geometry.parameters.radiusTop * ground.getWorldScale(new THREE.Vector3()).x : 0;
+  const trees = [];
+  model.traverse((o) => {
+    if (o.userData.tree) trees.push(o);
+  });
+  const box = new THREE.Box3();
+  const at = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  for (const tree of trees) {
+    box.setFromObject(tree);
+    box.getCenter(at);
+    box.getSize(size);
+    let dx = 0;
+    let dz = 0;
+    if (round) {
+      const reach = Math.max(size.x, size.z) / 2;
+      const off = Math.hypot(at.x - middle.x, at.z - middle.z);
+      const over = off + reach - (radius - MARGIN);
+      if (over > 0 && off > 0) {
+        dx = (-(at.x - middle.x) / off) * over;
+        dz = (-(at.z - middle.z) / off) * over;
+      }
+    } else {
+      const inside = (lo, hi, a, b) => (a < lo ? lo - a : b > hi ? hi - b : 0);
+      dx = inside(edge.min.x + MARGIN, edge.max.x - MARGIN, box.min.x, box.max.x);
+      dz = inside(edge.min.z + MARGIN, edge.max.z - MARGIN, box.min.z, box.max.z);
+    }
+    if (!dx && !dz) continue;
+    // moved in the world's terms, through whatever it hangs from
+    const from = tree.parent.worldToLocal(tree.getWorldPosition(new THREE.Vector3()));
+    const to = tree.parent.worldToLocal(tree.getWorldPosition(new THREE.Vector3()).add(at.set(dx, 0, dz)));
+    tree.position.add(to.sub(from));
+    tree.updateMatrixWorld(true);
+  }
+  return model;
 }
