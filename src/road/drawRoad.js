@@ -448,11 +448,14 @@ function drawStop(pen, cam, stop, X, Z, room, along, later) {
   const w = (STOP_W * stop.scale * cam.focal) / Z;
   const inked = smoothstep(74, 42, Z);
   let h = w * 0.8;
-  let model = null;
   if (art) h = (w * art.box[3]) / art.box[2];
-  // SPIKE: a site with a 3D model has it laid over the road here instead
+  // SPIKE: a site with a 3D model has it painted here instead, in its turn,
+  // so whatever stands nearer is drawn over it
   if (art && stop.model) {
-    model = { box: { x: x - w / 2, y: y - h * 0.93, w, h }, alpha: gone * smoothstep(SEE_THINGS, 120, Z) };
+    const shot = stop.model.paint({ x: x - w / 2, y: y - h * 0.93, w, h }, pen.density);
+    ctx.globalAlpha = gone * smoothstep(SEE_THINGS, 120, Z);
+    ctx.drawImage(shot.source, shot.x, shot.y, shot.size, shot.size);
+    ctx.globalAlpha = 1;
   } else if (art) {
     drawArt(
       ctx,
@@ -514,7 +517,7 @@ function drawStop(pen, cam, stop, X, Z, room, along, later) {
   }
 
   const top = y - h * 0.93;
-  return { x: x - w / 2, y: top, w, h: bottom - top, z: Z, inked: inked > 0.6, model };
+  return { x: x - w / 2, y: top, w, h: bottom - top, z: Z, inked: inked > 0.6 };
 }
 
 /**
@@ -525,6 +528,7 @@ export function drawRoad(ctx, frame) {
   const { cam, road, scenery, stops, litStone, colour, ink, boil, w, h, seed } = frame;
   const room = frame.room ?? w;
   const pen = makePen(ctx, rgb(ink), boil);
+  pen.density = frame.density ?? 1;
   ctx.clearRect(0, 0, w, h);
   drawHills(pen, cam, w, h, seed);
   pen.fill([[0, cam.horizon], [w, cam.horizon], [w, h], [0, h]], PAPER);

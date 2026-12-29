@@ -1,6 +1,7 @@
-// A site's 3D model, laid over the road where its drawing would be. At rest it
-// turns very slowly to the left; dragged, it turns and tilts with the finger;
-// let go, it rolls on a moment, then settles back into its slow turn.
+// A site's 3D model, painted into the road where its drawing would be, in
+// its turn with everything else, so nearer trees stand in front of it. At
+// rest it turns very slowly to the left; dragged, it turns and tilts with the
+// finger; let go, it rolls on a moment, then settles back into its slow turn.
 //
 // Every model is drawn by one shared renderer and copied onto its own small
 // canvas, as a page may only have so many 3D canvases at once.
@@ -11,16 +12,15 @@ const AZIMUTH = -0.55;
 const HOME_PITCH = 0.62;
 const PITCH = [0.25, 1.2];
 // the slow turn at rest: once round in this many seconds, to the left
-const TURN_S = 80;
+const TURN_S = 1600;
 const REST_SPIN = (-Math.PI * 2) / TURN_S;
 // how long after letting go it starts back to rest
 const HOME_AFTER = 1.6;
 // how much of the drawing's box the model fills (as the drawing did)
 const FIT = 0.64;
 const FOV = 26;
-// how far below the drawing's box the model may reach, as a share of its
-// height, before the site's name begins
-const BELOW = 0.06;
+// the sizes, in px, a model's picture is drawn at
+const SIZES = [96, 160, 256, 384, 512, 768, 1024];
 
 const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
 
@@ -40,7 +40,8 @@ export function makeViewer(build, ink) {
   const gl = stage();
   gl.users += 1;
   const canvas = document.createElement("canvas");
-  canvas.className = "road-3d";
+  // the road's painter uploads it again whenever this changes
+  canvas.version = 0;
   const ctx = canvas.getContext("2d");
 
   const scene = new THREE.Scene();
@@ -70,7 +71,8 @@ export function makeViewer(build, ink) {
   let spin = REST_SPIN;
   let idle = HOME_AFTER;
   let drag = null;
-  let size = [0, 0, 0];
+  let size = [0, 0];
+  let drawnAs = "";
 
   const draw = ([pw, ph]) => {
     if (gl.w < pw || gl.h < ph) {
@@ -91,43 +93,51 @@ export function makeViewer(build, ink) {
 
   return {
     canvas,
-    /** Where its drawing would be this frame, in page px; none hides it. */
-    show(box, alpha, dt) {
-      if (!box || alpha <= 0.01) {
-        canvas.style.visibility = "hidden";
-        return;
-      }
-      // a square round the drawing's box, big enough for the model turned
-      // any way, centred where the drawing's middle is
+    /** Moves its turn and tilt on by dt seconds. */
+    step(dt) {
+      if (drag) return;
+      idle += dt;
+      // its own roll fades into the slow turn; the tilt goes home
+      const resting = idle > HOME_AFTER;
+      const settle = 1 - Math.exp(-dt * (resting ? 1.4 : 3));
+      spin += ((resting ? REST_SPIN : 0) - spin) * settle;
+      if (resting) pitch += (HOME_PITCH - pitch) * (1 - Math.exp(-dt * 2));
+      yaw += spin * dt;
+    },
+    /** Changes whenever it would look different, so the road knows to redraw. */
+    key() {
+      return `${yaw.toFixed(3)}/${pitch.toFixed(3)}`;
+    },
+    /**
+     * Draws it for its drawing's box (in canvas px, density times the page's)
+     * and says where to put the picture: a square round the box, big enough
+     * for the model turned and tilted any way, so nothing of it is cut off.
+     */
+    paint(box, density = 1) {
       const side = Math.max(box.w, box.h * reach);
-      // ...but cut off just above the site's name, which it never covers
-      const tall = Math.min(side, side / 2 + box.h * (0.5 + BELOW));
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const px = [Math.max(1, Math.round(side * dpr)), Math.max(1, Math.round(tall * dpr))];
-      if (size[0] !== px[0] || size[1] !== px[1] || size[2] !== box.h) {
-        size = [px[0], px[1], box.h];
-        [canvas.width, canvas.height] = px;
-        canvas.style.width = `${side}px`;
-        canvas.style.height = `${tall}px`;
-        // the same size on screen as before, in a bigger frame, of which
-        // the canvas shows the top
-        camera.fov = (Math.atan(Math.tan(half) * (side / box.h)) * 360) / Math.PI;
+      // the picture only changes with its turn, never with the box, which
+      // only scales it: drawn at a few set sizes, and again only once it
+      // has turned enough to see
+      const want = side * Math.min(2, density);
+      const px = SIZES.find((n) => n >= want) ?? SIZES[SIZES.length - 1];
+      const fill = side / box.h;
+      const place = {
+        source: canvas,
+        x: box.x + box.w / 2 - side / 2,
+        y: box.y + box.h / 2 - side / 2,
+        size: side,
+      };
+      const seen = `${px}/${fill.toFixed(3)}/${yaw.toFixed(3)}/${pitch.toFixed(3)}`;
+      if (seen === drawnAs) return place;
+      drawnAs = seen;
+      // the model the same size on screen as the drawing, in a bigger frame
+      if (size[0] !== px || Math.abs(size[1] - fill) > 1e-3) {
+        size = [px, fill];
+        canvas.width = px;
+        canvas.height = px;
+        camera.fov = (Math.atan(Math.tan(half) * fill) * 360) / Math.PI;
         camera.aspect = 1;
-        camera.setViewOffset(side, side, 0, 0, side, tall);
         camera.updateProjectionMatrix();
-      }
-      canvas.style.visibility = "visible";
-      canvas.style.opacity = String(alpha);
-      canvas.style.transform = `translate(${box.x + box.w / 2 - side / 2}px, ${box.y + box.h / 2 - side / 2}px)`;
-
-      if (!drag) {
-        idle += dt;
-        // its own roll fades into the slow turn; the tilt goes home
-        const resting = idle > HOME_AFTER;
-        const settle = 1 - Math.exp(-dt * (resting ? 1.4 : 3));
-        spin += ((resting ? REST_SPIN : 0) - spin) * settle;
-        if (resting) pitch += (HOME_PITCH - pitch) * (1 - Math.exp(-dt * 2));
-        yaw += spin * dt;
       }
       pivot.rotation.y = yaw;
       camera.position.set(
@@ -136,7 +146,9 @@ export function makeViewer(build, ink) {
         distance * Math.cos(pitch) * Math.cos(AZIMUTH),
       );
       camera.lookAt(look);
-      draw(px);
+      draw([px, px]);
+      canvas.version += 1;
+      return place;
     },
     /** A press on the site: turning starts. */
     grab(e) {
@@ -170,7 +182,6 @@ export function makeViewer(build, ink) {
       return moved;
     },
     dispose() {
-      canvas.remove();
       scene.traverse((o) => {
         o.geometry?.dispose();
         o.material?.dispose?.();

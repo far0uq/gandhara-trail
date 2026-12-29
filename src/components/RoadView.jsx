@@ -154,15 +154,13 @@ function RoadView({
       hover: 0,
     }));
     let alive = true;
-    let models = [];
-    // SPIKE: each site with a model gets its own small canvas over the road,
-    // under the buttons, and its button turns it when dragged
+    // SPIKE: each site with a model has it painted into the road, and its
+    // button turns it when dragged
     const viewers = stops.map((stop, i) => {
       const build = MODELS[stop.id];
       if (!build) return null;
-      stop.model = true;
       const viewer = makeViewer(build, route.ink);
-      canvas.after(viewer.canvas);
+      stop.model = viewer;
       const button = stopButtons.current[i];
       if (button) {
         button.classList.add("is-model");
@@ -198,6 +196,7 @@ function RoadView({
 
     let w = 0;
     let h = 0;
+    let density = 1;
     let resized = true;
     // what the last drawing showed, so an unchanged view isn't drawn again
     let drawn = "";
@@ -206,7 +205,7 @@ function RoadView({
       resized = false;
       w = Math.max(1, canvas.clientWidth);
       h = Math.max(1, canvas.clientHeight);
-      const density = Math.min(
+      density = Math.min(
         window.devicePixelRatio || 1,
         2,
         Math.max(1, Math.sqrt(MAX_PIXELS / (w * h))),
@@ -311,16 +310,17 @@ function RoadView({
 
       report?.(travel.onMap.current);
       const boil = still ? 0 : Math.floor(clock / BOIL_MS) % 3;
+      viewers.forEach((viewer) => viewer?.step(dt));
       const view = [
         pos, altitude, dropped, shift, zoom, room, boil, bob, aside,
         travel.veil.current, lit.current.stone, document.fonts.status,
         ...stops.flatMap((s) => [s.glow, !!s.art, s.middle?.alpha, s.top, s.bottom]),
         ...stops.map((s) => s.hover.toFixed(1)),
+        // the models turning, slowly, even when the road holds still
+        ...viewers.map((viewer) => viewer?.key()),
       ]
         .map((v) => (typeof v === "number" ? v.toFixed(3) : v))
         .join();
-      // SPIKE: the models move every frame, even when the road holds still
-      viewers.forEach((viewer, i) => viewer?.show(models[i]?.box, models[i]?.alpha ?? 0, dt));
       if (view === drawn) return;
       drawn = view;
 
@@ -345,6 +345,7 @@ function RoadView({
         boil,
         seed: routeIndex,
         room: room * w,
+        density,
         veil: travel.veil.current,
         // the tour shows and names each stop itself
         roadside: 1 - clamp(dropped / 0.1),
@@ -352,9 +353,6 @@ function RoadView({
         h,
       });
       ctx.flush?.();
-      // the models catch up with the road at once, so they never lag it
-      models = placed.stops.map((box) => box?.model);
-      viewers.forEach((viewer, i) => viewer?.show(models[i]?.box, models[i]?.alpha ?? 0, 0));
       stops.forEach((_, i) => {
         const box = placed.stops[i];
         placeButton(stopButtons.current[i], box, w, h);
