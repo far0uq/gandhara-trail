@@ -1,0 +1,105 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { MODELS, inkFor } from "../road/site3d/models";
+import { makeStage } from "../road/site3d/stage";
+
+// as long as the fade it opens with, played backwards on the way out
+const FADE_MS = 350;
+
+/**
+ * SPIKE: a site's 3D model, large, over everything: dragged it turns and
+ * tilts, scrolled or pinched it comes closer. Escape, the cross or a click on
+ * the paper anywhere round it puts it away, and only it.
+ */
+function ModelView({ id, name, host, onClose: done }) {
+  const [closing, setClosing] = useState(false);
+  const leaving = useRef(false);
+  const onClose = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+    setClosing(true);
+    setTimeout(done, FADE_MS);
+  }, [done]);
+  const canvasRef = useRef(null);
+  const closeRef = useRef(null);
+  // a press on the model, or one that moved, isn't a click on the paper
+  const pressed = useRef(null);
+  const stageRef = useRef(null);
+
+  useEffect(() => {
+    const stage = makeStage(canvasRef.current, MODELS[id], inkFor(id));
+    stageRef.current = stage;
+    return () => stage.dispose();
+  }, [id]);
+
+  useEffect(() => {
+    const back = document.activeElement;
+    closeRef.current?.focus();
+    // caught on the way down, so the page's own Escape never sees it
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      back?.focus?.({ preventScroll: true });
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <div
+      className={`model-view${closing ? " is-closing" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${name} in 3D`}
+      onPointerDown={(e) => {
+        pressed.current = { x: e.clientX, y: e.clientY, on: stageRef.current?.hits(e.clientX, e.clientY) };
+      }}
+      // the paper round the model, wherever the model isn't, puts it away
+      onClick={(e) => {
+        const p = pressed.current;
+        if (e.target.closest("button") || !p || p.on) return;
+        if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) return;
+        onClose();
+      }}
+      // nothing under it hears its taps, drags or scrolls
+      onPointerUp={(e) => e.stopPropagation()}
+      onWheel={(e) => e.stopPropagation()}
+    >
+      <button
+        ref={closeRef}
+        type="button"
+        className="overlay-close model-view-close"
+        aria-label="Close the 3D view"
+        onClick={onClose}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 5.6C9 9.4 14.6 14.4 19 19M18.8 4.8C14.4 9.6 9.8 14 5.2 19.2" />
+        </svg>
+      </button>
+      <canvas ref={canvasRef} className="model-view-canvas" />
+      <p className="model-view-caption">
+        <strong>{name}</strong>
+        <span>Drag to turn it · scroll or pinch to zoom</span>
+      </p>
+    </div>,
+    host,
+  );
+}
+
+/** The pill that opens it: a little cube and its words. */
+export function ModelButton({ className = "", ref, ...props }) {
+  return (
+    <button ref={ref} type="button" className={`model-open ${className}`} {...props}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3.2 20 7.6v8.8L12 20.8 4 16.4V7.6Zm0 0v0M4.2 7.7 12 12l7.8-4.3M12 12v8.6" />
+      </svg>
+      View in 3D
+    </button>
+  );
+}
+
+export default ModelView;

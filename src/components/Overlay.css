@@ -875,3 +875,123 @@
     margin: 0 16px 10px 20px;
   }
 }
+
+/* SPIKE: a site's 3D model, large, over everything, on the page's paper */
+.model-view {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  background: color-mix(in srgb, var(--cream) 96%, transparent);
+  animation: panorama-in 0.35s ease both;
+}
+
+.model-view.is-closing {
+  pointer-events: none;
+  animation: panorama-out 0.35s ease both;
+}
+
+.model-view-close {
+  top: 22px;
+  right: 22px;
+  z-index: 1;
+}
+
+/* the whole screen, so it's never cut off however near it's brought */
+.model-view-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.model-view-canvas:active {
+  cursor: grabbing;
+}
+
+.model-view-caption {
+  position: absolute;
+  bottom: 26px;
+  left: 40px;
+  display: flex;
+  margin: 0;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ink);
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: var(--fs-xs);
+  pointer-events: none;
+  /* a little paper round the words, readable over the model brought near */
+  text-shadow: 0 0 4px var(--cream), 0 0 8px var(--cream), 0 0 14px var(--cream);
+}
+
+.model-view-caption strong {
+  font-family: "Panchang", var(--heading, serif);
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.model-view-caption span {
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+@media (max-width: 767px) {
+  .model-view-caption {
+    left: 20px;
+    right: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .model-view {
+    animation: none;
+  }
+}
+
+/* the pill that opens it, in the same look as the panorama's */
+.model-open {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cream) 90%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: "Poppins", var(--sans, sans-serif);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.model-open:hover {
+  background: var(--cream);
+}
+
+.model-open svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.model-open:focus-visible {
+  outline: 2.5px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+/* in the site card: top left of the pictures */
+.site-overlay-model {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}

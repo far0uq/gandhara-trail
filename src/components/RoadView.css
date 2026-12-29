@@ -70,3 +70,31 @@
 .road-button.is-model:active {
   cursor: grabbing;
 }
+
+/* SPIKE: under a site's name, the pill that opens its model large: shown
+   while the site is pointed at, or, without a pointer to hover, while it's
+   near enough to be inked */
+.road-model-open {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 0.2s ease, background 0.15s ease;
+}
+
+.road-model-open[hidden] {
+  display: none;
+}
+
+.road-button:hover + .road-model-open,
+.road-model-open:hover,
+.road-model-open:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .road-model-open {
+    opacity: 1;
+  }
+}

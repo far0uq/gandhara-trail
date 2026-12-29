@@ -1,0 +1,44 @@
+// SPIKE: Hund Museum, from its drawing: a long low museum with small domes on
+// the riverbank, walled lawns before it, the road curving past, and the
+// victory pillar on its plinth across the road.
+import * as THREE from "three";
+import { COLOURS, makeKit } from "./kit.js";
+
+export function buildHundMuseum(ink) {
+  const kit = makeKit(ink);
+  const site = new THREE.Group();
+  kit.ground(site, [20, 15]);
+  // the river beyond, and the road sweeping past the front
+  kit.water(site, [20, 2.4], [0, 0.01, -6.3]);
+  kit.box(site, [2, 0.04, 15], [2.2, 0, 0], COLOURS.path);
+  kit.box(site, [8, 0.04, 1.6], [-5.8, 0, 1.2], COLOURS.path);
+
+  // the museum: a long hall and its wings, with small domes on top
+  kit.room(site, [8, 1.6, 2.6], [-4.6, -3.2]);
+  kit.room(site, [2.4, 2.2, 2.2], [-4.6, -3.2]);
+  kit.room(site, [2.2, 1.3, 3.4], [-8.4, -2.8]);
+  kit.room(site, [2.2, 1.3, 3.4], [-0.8, -2.8]);
+  kit.dome(site, 0.8, [-4.6, 2.2, -3.2]);
+  kit.dome(site, 0.45, [-7, 1.6, -3.2]);
+  kit.dome(site, 0.45, [-2.2, 1.6, -3.2]);
+  for (const x of [-7.6, -6.6, -2.6, -1.6]) kit.opening(site, [0.45, 0.9], [x, 0.3, -1.89]);
+  kit.opening(site, [0.9, 1.4], [-4.6, 0.01, -2.09]);
+
+  // the walled lawns in front
+  for (const [x, z] of [[-7.4, 4.2], [-3.4, 4.2], [-7.4, 7.6], [-3.4, 7.6]]) {
+    kit.box(site, [3.4, 0.25, 2.8], [x, 0, z], COLOURS.hill);
+    kit.wall(site, [[x - 1.7, z - 1.4], [x + 1.7, z - 1.4], [x + 1.7, z + 1.4], [x - 1.7, z + 1.4], [x - 1.7, z - 1.4]], 0.3, 0.12);
+  }
+
+  // across the road: the pillar on its stepped plinth
+  const top = kit.steps(site, [7, 0, 2.6], { size: 3.4, tiers: 3, rise: 0.25, inset: 0.4 });
+  const pillar = kit.add(site, new THREE.CylinderGeometry(0.22, 0.3, 3.6, 16), COLOURS.stone, { curved: true, crease: 80 });
+  pillar.position.set(7, top + 1.8, 2.6);
+  kit.box(site, [0.8, 0.3, 0.8], [7, top + 3.6, 2.6]);
+  kit.wall(site, [[4.4, -0.4], [9.6, -0.4], [9.6, 5.6], [4.4, 5.6], [4.4, -0.4]], 0.25, 0.12);
+
+  [[-9, 2.8, 0.9], [-1.1, 6.2, 0.8], [9.2, -3.4, 1.05], [5.4, -4.4, 0.9], [-9.2, 6.2, 0.95], [5.4, 7.0, 0.85], [9.2, 7.2, 0.9], [-0.6, -5.2, 0.9]].forEach(
+    ([x, z, s], i) => kit.tree(site, [x, z], s, i),
+  );
+  return site;
+}

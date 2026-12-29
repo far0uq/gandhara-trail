@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useMemo, useRef } from "react";
+import { Fragment, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import useTravel, { prefersStill } from "../hooks/useTravel";
 import { besidePanel, cameraAt, clamp, midScreen, smoothstep, spotlight } from "../road/camera";
 import { LOOK } from "../road/path";
@@ -8,24 +8,12 @@ import { roadFor } from "../road/roads";
 import { buildScenery } from "../road/scenery";
 import { loadArt } from "../road/siteArt";
 import { makeViewer } from "../road/site3d/viewer";
-import { buildDharmarajika } from "../road/site3d/dharmarajika";
-import { buildTaxilaMuseum } from "../road/site3d/taxilaMuseum";
-import { buildJaulian } from "../road/site3d/jaulian";
-import { buildBhamala } from "../road/site3d/bhamala";
-import { buildGurudwara } from "../road/site3d/gurudwara";
-
-// the sites with a 3D model in place of their drawing, by site id
-const MODELS = {
-  "taxila-museum": buildTaxilaMuseum,
-  dharmarajika: buildDharmarajika,
-  julian: buildJaulian,
-  "bhamala-stupa": buildBhamala,
-  "gurudwara-sri-panja-sahib": buildGurudwara,
-};
+import { MODELS } from "../road/site3d/models";
 import { ease, nearestStop } from "../road/travel";
 import { glide as glideTo } from "../road/zoom";
 import { ROUTES } from "../data/routes";
 import SITES from "../data/sites.json";
+import ModelView, { ModelButton } from "./ModelView";
 import "./RoadView.css";
 
 const PHONE_W = 768;
@@ -65,6 +53,18 @@ function placeButton(button, box, viewW, viewH) {
   button.style.zIndex = String(Math.round(1000 - box.z * 4));
 }
 
+/** SPIKE: a model's pill, centred just under its site's name. */
+function placePill(pill, box, viewW, viewH) {
+  if (!pill) return;
+  if (!box || !box.inked || box.y + box.h > viewH - 40 || box.x > viewW || box.x + box.w < 0) {
+    pill.hidden = true;
+    return;
+  }
+  pill.hidden = false;
+  pill.style.transform = `translate(${box.x + box.w / 2}px, ${box.y + box.h + 10}px) translateX(-50%)`;
+  pill.style.zIndex = String(Math.round(1001 - box.z * 4));
+}
+
 /**
  * One route as a road seen from the ground. The canvas is redrawn every
  * frame from refs; the stops and milestones on it are real buttons laid over
@@ -91,6 +91,9 @@ function RoadView({
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const stopButtons = useRef([]);
+  // SPIKE: the pills under the sites' names that open their models large
+  const modelButtons = useRef([]);
+  const [viewing, setViewing] = useState(null);
   const stoneButtons = useRef([]);
   // which drawing is being pointed at, by mouse or keyboard
   const lit = useRef({ stop: -1, stone: -1 });
@@ -358,6 +361,7 @@ function RoadView({
         placeButton(stopButtons.current[i], box, w, h);
         if (box && stopButtons.current[i])
           stopButtons.current[i].dataset.inked = String(box.inked);
+        placePill(modelButtons.current[i], box, w, h);
       });
       road.milestones.forEach((_, i) =>
         placeButton(stoneButtons.current[i], placed.milestones[i], w, h),
@@ -419,18 +423,37 @@ function RoadView({
       <canvas ref={canvasRef} className="road-canvas" aria-hidden="true" />
       <div className="road-buttons" inert={locked || leaving}>
         {road.stops.map((stop, i) => (
-          <button
-            key={stop.id}
-            type="button"
-            hidden
-            className="road-button"
-            aria-label={route.sites[i].name}
-            ref={(el) => {
-              stopButtons.current[i] = el;
-            }}
-            onClick={(e) => handleStop(e, i)}
-            {...light("stop", i)}
-          />
+          <Fragment key={stop.id}>
+            <button
+              type="button"
+              hidden
+              className="road-button"
+              aria-label={route.sites[i].name}
+              ref={(el) => {
+                stopButtons.current[i] = el;
+              }}
+              onClick={(e) => handleStop(e, i)}
+              {...light("stop", i)}
+            />
+            {/* SPIKE: right after its site's button, so pointing at the
+                site shows it */}
+            {MODELS[stop.id] && (
+              <ModelButton
+                hidden
+                className="road-model-open"
+                aria-label={`View ${route.sites[i].name} in 3D`}
+                ref={(el) => {
+                  modelButtons.current[i] = el;
+                  // kept from the road, so pressing it never starts a drag
+                  if (el && !el.dataset.held) {
+                    el.dataset.held = "true";
+                    el.addEventListener("pointerdown", (e) => e.stopPropagation());
+                  }
+                }}
+                onClick={() => setViewing(i)}
+              />
+            )}
+          </Fragment>
         ))}
         {road.milestones.map((stone, i) => {
           const leg = road.legs[stone.leg];
@@ -452,6 +475,14 @@ function RoadView({
           );
         })}
       </div>
+      {viewing != null && (
+        <ModelView
+          id={route.sites[viewing].id}
+          name={route.sites[viewing].name}
+          host={stageRef.current?.closest(".map-view") ?? document.body}
+          onClose={() => setViewing(null)}
+        />
+      )}
     </div>
   );
 }

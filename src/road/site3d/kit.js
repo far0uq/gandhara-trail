@@ -26,6 +26,11 @@ export const COLOURS = {
   opening: "#6b4428",
   water: "#dfe6dc",
   hill: "#f1e4c4",
+  mountain: "#d9bf98",
+  brick: "#e6cfa8",
+  glass: "#a98563",
+  flag: "#3d6b3f",
+  white: "#fffdf6",
 };
 
 const paint = (colour) => new THREE.MeshToonMaterial({ color: colour, gradientMap: ramp });
@@ -167,6 +172,72 @@ export function makeKit(ink) {
       const m = add(group, new THREE.PlaneGeometry(w, d), COLOURS.water, { crease: 80 });
       m.rotation.x = -Math.PI / 2;
       m.position.set(x, y, z);
+      return m;
+    },
+    /** A flat patch of ground the model stands on. */
+    ground(group, [w, d], [x, z] = [0, 0], colour = COLOURS.earth) {
+      return this.box(group, [w, 0.3, d], [x, -0.3, z], colour);
+    },
+    /** A run of low ruined wall through the points [x, z], as dug-up foundations. */
+    wall(group, pts, h = 0.5, t = 0.3, colour = COLOURS.stone) {
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, az] = pts[i - 1];
+        const [bx, bz] = pts[i];
+        const len = Math.hypot(bx - ax, bz - az) + t;
+        const m = add(group, new THREE.BoxGeometry(len, h, t), colour);
+        m.position.set((ax + bx) / 2, h / 2, (az + bz) / 2);
+        m.rotation.y = -Math.atan2(bz - az, bx - ax);
+      }
+    },
+    /** A flight of stairs climbing `rise` to the far end, `turn` round from facing +z. */
+    stairs(group, [x, y, z], { w = 1.2, rise = 1, run = 1.4, n = 5, turn = 0 } = {}) {
+      const g = new THREE.Group();
+      for (let i = 0; i < n; i++) {
+        const h = (rise * (i + 1)) / n;
+        const m = add(g, new THREE.BoxGeometry(w, h, run / n), COLOURS.stoneDark);
+        m.position.set(0, h / 2, run / 2 - (run * (i + 0.5)) / n);
+      }
+      g.position.set(x, y, z);
+      g.rotation.y = turn;
+      group.add(g);
+      return g;
+    },
+    /** A steep four-sided mountain. */
+    mountain(group, [x, z], r, h, turn = 0.3) {
+      const m = add(group, new THREE.ConeGeometry(r, h, 4), COLOURS.mountain, { crease: 20 });
+      m.position.set(x, h / 2, z);
+      m.rotation.y = turn;
+      return m;
+    },
+    /** A weathered boulder, lumpy all round. */
+    rock(group, [x, y, z], [w, h, d], seed = 0) {
+      const g = new THREE.IcosahedronGeometry(1, 2);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const [px, py, pz] = [p.getX(i), p.getY(i), p.getZ(i)];
+        const k = 1 + 0.12 * Math.sin(px * 3.1 + seed) * Math.cos(pz * 2.7 + seed) + 0.06 * Math.sin(py * 4 + seed * 3);
+        p.setXYZ(i, px * k, Math.max(py, -0.35) * k, pz * k);
+      }
+      g.computeVertexNormals();
+      const m = add(group, g, COLOURS.mountain, { crease: 32 });
+      m.scale.set(w, h, d);
+      m.position.set(x, y + 0.35 * h, z);
+      return m;
+    },
+    /** Battlements round the top of a round tower. */
+    battlements(group, [x, y, z], r, n = 14, s = 0.35) {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const m = add(group, new THREE.BoxGeometry(s, s, s * 0.7), COLOURS.stone);
+        m.position.set(x + Math.sin(a) * r, y + s / 2, z + Math.cos(a) * r);
+        m.rotation.y = a;
+      }
+    },
+    /** A closed room: a solid block with a flat roof. */
+    room(group, [w, h, d], [x, z], turn = 0, colour = COLOURS.stone) {
+      const m = add(group, new THREE.BoxGeometry(w, h, d), colour);
+      m.position.set(x, h / 2, z);
+      m.rotation.y = turn;
       return m;
     },
     /** A round tree, or a tall cypress (`tall`), like the roadside ones. */
