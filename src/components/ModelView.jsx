@@ -32,14 +32,24 @@ function ModelView({ id, name, host, onClose: done }) {
     return () => stage.dispose();
   }, [id]);
 
+  // scrolling here only zooms the model: stopped before it reaches the road
+  // it sits over, which would travel unseen behind it
+  const rootRef = useRef(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    const stop = (e) => e.stopPropagation();
+    root.addEventListener("wheel", stop);
+    return () => root.removeEventListener("wheel", stop);
+  }, []);
+
   useEffect(() => {
     const back = document.activeElement;
     closeRef.current?.focus();
-    // caught on the way down, so the page's own Escape never sees it
+    // caught on the way down, so no key reaches the page under it: Escape
+    // puts only this away, and the arrows never move the road behind it
     const onKey = (e) => {
-      if (e.key !== "Escape") return;
       e.stopPropagation();
-      onClose();
+      if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey, true);
     return () => {
@@ -50,6 +60,7 @@ function ModelView({ id, name, host, onClose: done }) {
 
   return createPortal(
     <div
+      ref={rootRef}
       className={`model-view${closing ? " is-closing" : ""}`}
       role="dialog"
       aria-modal="true"
@@ -66,7 +77,6 @@ function ModelView({ id, name, host, onClose: done }) {
       }}
       // nothing under it hears its taps, drags or scrolls
       onPointerUp={(e) => e.stopPropagation()}
-      onWheel={(e) => e.stopPropagation()}
     >
       <button
         ref={closeRef}
