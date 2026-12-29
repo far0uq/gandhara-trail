@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { prefersStill } from "../hooks/useTravel";
 import { isPanorama } from "../road/panorama";
 import { ARROW_BACK, ARROW_ON } from "./arrows";
-import { hasModel } from "../road/site3d/models";
-import ModelView, { ModelButton } from "./ModelView";
 import PanoramaView from "./PanoramaView";
 import warmPhoto from "./warmPhoto";
 
@@ -19,9 +17,6 @@ function SiteOverlay({ site }) {
   const [whole, setWhole] = useState(null);
   const trackRef = useRef(null);
   const closeWhole = useCallback(() => setWhole(null), []);
-  // SPIKE: the site's 3D model, shown large
-  const [model, setModel] = useState(false);
-  const closeModel = useCallback(() => setModel(false), []);
 
   const images = (site.images ?? []).filter((_, i) => !broken.has(i));
   const markBroken = (index) =>
@@ -103,10 +98,6 @@ function SiteOverlay({ site }) {
           </button>
         )}
 
-        {hasModel(site.id) && (
-          <ModelButton className="site-overlay-model" onClick={() => setModel(true)} />
-        )}
-
         {images.length > 1 &&
           [-1, 1].map((dir) => {
             const next = current + dir;
@@ -142,15 +133,6 @@ function SiteOverlay({ site }) {
           name={site.name}
           host={trackRef.current?.closest(".map-view") ?? document.body}
           onClose={closeWhole}
-        />
-      )}
-
-      {model && (
-        <ModelView
-          id={site.id}
-          name={site.name}
-          host={trackRef.current?.closest(".map-view") ?? document.body}
-          onClose={closeModel}
         />
       )}
 

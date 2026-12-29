@@ -34,6 +34,13 @@ export function makeStage(canvas, build, ink) {
   scene.add(sun);
 
   const look = new THREE.Vector3(0, sphere.center.y, 0);
+  // the corners of the model's box, about the pivot, to find where it lands
+  const box = new THREE.Box3().setFromObject(model);
+  const corners = [];
+  for (const x of [box.min.x, box.max.x])
+    for (const y of [box.min.y, box.max.y])
+      for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+  const corner = new THREE.Vector3();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 500);
   const half = (FOV * Math.PI) / 360;
   const home = sphere.radius / Math.sin(half);
@@ -86,6 +93,21 @@ export function makeStage(canvas, build, ink) {
         d * Math.cos(pitch) * Math.cos(AZIMUTH),
       );
       camera.lookAt(look);
+      // shifted so the model, as it's turned now, sits in the middle of the
+      // screen both ways
+      camera.clearViewOffset();
+      camera.updateMatrixWorld();
+      pivot.updateMatrixWorld();
+      let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const c of corners) {
+        corner.copy(c).applyMatrix4(pivot.matrixWorld).project(camera);
+        x0 = Math.min(x0, corner.x);
+        x1 = Math.max(x1, corner.x);
+        y0 = Math.min(y0, corner.y);
+        y1 = Math.max(y1, corner.y);
+      }
+      const [w, h] = size;
+      camera.setViewOffset(w, h, (((x0 + x1) / 2) * w) / 2, (-((y0 + y1) / 2) * h) / 2, w, h);
       renderer.render(scene, camera);
     }
     request = requestAnimationFrame(frame);

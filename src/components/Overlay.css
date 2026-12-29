@@ -881,7 +881,8 @@
   position: fixed;
   z-index: 60;
   inset: 0;
-  background: color-mix(in srgb, var(--cream) 96%, transparent);
+  /* solid, so nothing of the page shows through behind its words */
+  background: var(--cream);
   animation: panorama-in 0.35s ease both;
 }
 
@@ -987,11 +988,4 @@
 .model-open:focus-visible {
   outline: 2.5px dashed var(--ink);
   outline-offset: 3px;
-}
-
-/* in the site card: top left of the pictures */
-.site-overlay-model {
-  position: absolute;
-  top: 10px;
-  left: 10px;
 }
