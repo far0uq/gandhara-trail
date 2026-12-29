@@ -9,9 +9,19 @@ import { buildScenery } from "../road/scenery";
 import { loadArt } from "../road/siteArt";
 import { makeViewer } from "../road/site3d/viewer";
 import { buildDharmarajika } from "../road/site3d/dharmarajika";
+import { buildTaxilaMuseum } from "../road/site3d/taxilaMuseum";
+import { buildJaulian } from "../road/site3d/jaulian";
+import { buildBhamala } from "../road/site3d/bhamala";
+import { buildGurudwara } from "../road/site3d/gurudwara";
 
-// SPIKE: the sites with a 3D model in place of their drawing
-const MODELS = { dharmarajika: buildDharmarajika };
+// the sites with a 3D model in place of their drawing, by site id
+const MODELS = {
+  "taxila-museum": buildTaxilaMuseum,
+  dharmarajika: buildDharmarajika,
+  julian: buildJaulian,
+  "bhamala-stupa": buildBhamala,
+  "gurudwara-sri-panja-sahib": buildGurudwara,
+};
 import { ease, nearestStop } from "../road/travel";
 import { glide as glideTo } from "../road/zoom";
 import { ROUTES } from "../data/routes";

@@ -21,6 +21,11 @@ export const COLOURS = {
   ruin: "#8a5a34",
   leaf: "#f1e2b4",
   trunk: "#8a6440",
+  roof: "#d6b48e",
+  gold: "#e3b24a",
+  opening: "#6b4428",
+  water: "#dfe6dc",
+  hill: "#f1e4c4",
 };
 
 const paint = (colour) => new THREE.MeshToonMaterial({ color: colour, gradientMap: ramp });
@@ -79,7 +84,93 @@ export function makeKit(ink) {
       group.add(room);
       return room;
     },
-    tree(group, [x, z], size = 1, seed = 0) {
+    /** A round dome on its own drum, `cut` taking its top off if ruined. */
+    dome(group, r, [x, y, z], { squash = 1, cut = 0, colour = COLOURS.stone, ribs = 0 } = {}) {
+      const g = new THREE.SphereGeometry(r, 40, 16, 0, Math.PI * 2, cut, Math.PI / 2 - cut);
+      const m = add(group, g, colour, { curved: true, crease: 80 });
+      m.scale.y = squash;
+      m.position.set(x, y, z);
+      // ribs: lines down it from top to bottom, as on a gurdwara's dome
+      if (ribs) {
+        const line = new THREE.LineBasicMaterial({ color: ink });
+        for (let i = 0; i < ribs; i++) {
+          const a = (i / ribs) * Math.PI * 2;
+          const pts = Array.from({ length: 12 }, (_, k) => {
+            const t = cut + ((Math.PI / 2 - cut) * k) / 11;
+            const rr = r * 1.004;
+            return new THREE.Vector3(Math.sin(t) * Math.cos(a) * rr, Math.cos(t) * rr, Math.sin(t) * Math.sin(a) * rr);
+          });
+          m.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), line));
+        }
+      }
+      return m;
+    },
+    /** A finial: a slim spike with a ball, on top of a dome. */
+    finial(group, [x, y, z], h = 1, colour = COLOURS.gold) {
+      const s = add(group, new THREE.CylinderGeometry(0.02 * h, 0.07 * h, h, 8), colour, { crease: 80 });
+      s.position.set(x, y + h / 2, z);
+      const b = add(group, new THREE.SphereGeometry(0.1 * h, 10, 8), colour, { curved: true, crease: 80 });
+      b.position.set(x, y + h * 0.35, z);
+      return s;
+    },
+    /** A little open kiosk: four posts, a slab and a dome on top. */
+    chhatri(group, [x, y, z], s = 1) {
+      const k = new THREE.Group();
+      for (const [px, pz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const post = add(k, new THREE.BoxGeometry(0.08 * s, 0.5 * s, 0.08 * s), COLOURS.stone);
+        post.position.set(px * 0.22 * s, 0.25 * s, pz * 0.22 * s);
+      }
+      const slab = add(k, new THREE.BoxGeometry(0.6 * s, 0.07 * s, 0.6 * s), COLOURS.stone);
+      slab.position.y = 0.53 * s;
+      const d = add(k, new THREE.SphereGeometry(0.26 * s, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), COLOURS.stone, { curved: true, crease: 80 });
+      d.scale.y = 1.25;
+      d.position.y = 0.56 * s;
+      k.position.set(x, y, z);
+      group.add(k);
+      return k;
+    },
+    /** A square plinth in tiers, each a step in from the one below. */
+    steps(group, [x, y, z], { size = 4, tiers = 3, rise = 0.5, inset = 0.4, colour = COLOURS.stone } = {}) {
+      let top = y;
+      for (let i = 0; i < tiers; i++) {
+        const w = size - i * inset * 2;
+        const m = add(group, new THREE.BoxGeometry(w, rise, w), i % 2 ? COLOURS.stoneDark : colour);
+        m.position.set(x, top + rise / 2, z);
+        top += rise;
+      }
+      return top;
+    },
+    /** A small votive stupa: a square base and a little dome. */
+    votive(group, [x, z], s = 1, y = 0) {
+      const base = add(group, new THREE.BoxGeometry(0.7 * s, 0.35 * s, 0.7 * s), COLOURS.stoneDark);
+      base.position.set(x, y + 0.175 * s, z);
+      const drum = add(group, new THREE.CylinderGeometry(0.24 * s, 0.26 * s, 0.18 * s, 16), COLOURS.stone, { curved: true, crease: 80 });
+      drum.position.set(x, y + 0.44 * s, z);
+      const d = add(group, new THREE.SphereGeometry(0.24 * s, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), COLOURS.stone, { curved: true, crease: 80 });
+      d.position.set(x, y + 0.53 * s, z);
+    },
+    /** A dark opening set into a wall: a window or a door, arched at the top. */
+    opening(group, [w, h], [x, y, z], turn = 0) {
+      const shape = new THREE.Shape();
+      shape.moveTo(-w / 2, 0);
+      shape.lineTo(-w / 2, h - w / 2);
+      shape.absarc(0, h - w / 2, w / 2, Math.PI, 0, true);
+      shape.lineTo(w / 2, 0);
+      shape.lineTo(-w / 2, 0);
+      const m = add(group, new THREE.ShapeGeometry(shape, 8), COLOURS.opening, { crease: 80 });
+      m.position.set(x, y, z);
+      m.rotation.y = turn;
+      return m;
+    },
+    /** Still water, a flat pale sheet. */
+    water(group, [w, d], [x, y, z]) {
+      const m = add(group, new THREE.PlaneGeometry(w, d), COLOURS.water, { crease: 80 });
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, y, z);
+      return m;
+    },
+    /** A round tree, or a tall cypress (`tall`), like the roadside ones. */
+    tree(group, [x, z], size = 1, seed = 0, tall = false) {
       const t = new THREE.Group();
       const trunk = add(t, new THREE.CylinderGeometry(0.08 * size, 0.12 * size, 1.1 * size, 6), COLOURS.trunk);
       trunk.position.y = 0.55 * size;
@@ -96,6 +187,10 @@ export function makeKit(ink) {
       // its outline only: no lines across its face
       const c = add(t, crown, COLOURS.leaf, { curved: true, crease: 90 });
       c.position.y = 1.5 * size;
+      if (tall) {
+        c.scale.set(0.5, 2, 0.5);
+        c.position.y = 2.1 * size;
+      }
       t.position.set(x, 0, z);
       group.add(t);
       return t;
