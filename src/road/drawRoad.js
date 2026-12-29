@@ -448,8 +448,12 @@ function drawStop(pen, cam, stop, X, Z, room, along, later) {
   const w = (STOP_W * stop.scale * cam.focal) / Z;
   const inked = smoothstep(74, 42, Z);
   let h = w * 0.8;
-  if (art) {
-    h = (w * art.box[3]) / art.box[2];
+  let model = null;
+  if (art) h = (w * art.box[3]) / art.box[2];
+  // SPIKE: a site with a 3D model has it laid over the road here instead
+  if (art && stop.model) {
+    model = { box: { x: x - w / 2, y: y - h * 0.93, w, h }, alpha: gone * smoothstep(SEE_THINGS, 120, Z) };
+  } else if (art) {
     drawArt(
       ctx,
       art,
@@ -510,7 +514,7 @@ function drawStop(pen, cam, stop, X, Z, room, along, later) {
   }
 
   const top = y - h * 0.93;
-  return { x: x - w / 2, y: top, w, h: bottom - top, z: Z, inked: inked > 0.6 };
+  return { x: x - w / 2, y: top, w, h: bottom - top, z: Z, inked: inked > 0.6, model };
 }
 
 /**

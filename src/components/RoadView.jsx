@@ -7,6 +7,11 @@ import { createGLContext } from "../road/glCanvas";
 import { roadFor } from "../road/roads";
 import { buildScenery } from "../road/scenery";
 import { loadArt } from "../road/siteArt";
+import { makeViewer } from "../road/site3d/viewer";
+import { buildDharmarajika } from "../road/site3d/dharmarajika";
+
+// SPIKE: the sites with a 3D model in place of their drawing
+const MODELS = { dharmarajika: buildDharmarajika };
 import { ease, nearestStop } from "../road/travel";
 import { glide as glideTo } from "../road/zoom";
 import { ROUTES } from "../data/routes";
@@ -139,6 +144,42 @@ function RoadView({
       hover: 0,
     }));
     let alive = true;
+    let models = [];
+    // SPIKE: each site with a model gets its own small canvas over the road,
+    // under the buttons, and its button turns it when dragged
+    const viewers = stops.map((stop, i) => {
+      const build = MODELS[stop.id];
+      if (!build) return null;
+      stop.model = true;
+      const viewer = makeViewer(build, route.ink);
+      canvas.after(viewer.canvas);
+      const button = stopButtons.current[i];
+      if (button) {
+        button.classList.add("is-model");
+        const down = (e) => {
+          if (!e.isPrimary) return;
+          e.stopPropagation();
+          button.setPointerCapture(e.pointerId);
+          viewer.grab(e);
+        };
+        const move = (e) => {
+          if (viewer.turn(e)) button.dataset.turned = "true";
+        };
+        const up = (e) => viewer.letGo(e);
+        button.addEventListener("pointerdown", down);
+        button.addEventListener("pointermove", move);
+        button.addEventListener("pointerup", up);
+        button.addEventListener("pointercancel", up);
+        viewer.unhook = () => {
+          button.classList.remove("is-model");
+          button.removeEventListener("pointerdown", down);
+          button.removeEventListener("pointermove", move);
+          button.removeEventListener("pointerup", up);
+          button.removeEventListener("pointercancel", up);
+        };
+      }
+      return viewer;
+    });
     route.sites.forEach((site, i) =>
       loadArt(site.icon).then((art) => {
         if (alive) stops[i].art = art;
@@ -268,6 +309,8 @@ function RoadView({
       ]
         .map((v) => (typeof v === "number" ? v.toFixed(3) : v))
         .join();
+      // SPIKE: the models move every frame, even when the road holds still
+      viewers.forEach((viewer, i) => viewer?.show(models[i]?.box, models[i]?.alpha ?? 0, dt));
       if (view === drawn) return;
       drawn = view;
 
@@ -299,6 +342,9 @@ function RoadView({
         h,
       });
       ctx.flush?.();
+      // the models catch up with the road at once, so they never lag it
+      models = placed.stops.map((box) => box?.model);
+      viewers.forEach((viewer, i) => viewer?.show(models[i]?.box, models[i]?.alpha ?? 0, 0));
       stops.forEach((_, i) => {
         const box = placed.stops[i];
         placeButton(stopButtons.current[i], box, w, h);
@@ -322,6 +368,10 @@ function RoadView({
       alive = false;
       cancelAnimationFrame(request);
       watcher.disconnect();
+      viewers.forEach((viewer) => {
+        viewer?.unhook?.();
+        viewer?.dispose();
+      });
       document.removeEventListener("visibilitychange", start);
     };
   }, [road, route, routeIndex, scenery, travel]);
@@ -345,6 +395,11 @@ function RoadView({
   const wasDrag = (e) => e.detail > 0 && travel.dragged.current;
 
   const handleStop = (e, index) => {
+    // SPIKE: the end of turning a model isn't a click
+    if (e.currentTarget.dataset.turned === "true") {
+      delete e.currentTarget.dataset.turned;
+      return;
+    }
     if (wasDrag(e)) return;
     travel.goToStop(index);
     // one still in pencil is somewhere to go; an inked one is there to open
