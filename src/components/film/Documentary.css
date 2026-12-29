@@ -1,0 +1,690 @@
+/* The route's Cinematic Tour, in the app's own dress: its cream paper and
+   framing ink, Panchang for names, Poppins for words, the route's colour
+   and the route map's pins, on a 16:9 stage scaled to fit. Sizes are in
+   the stage's own px (1920 wide), so about three quarters of that on a
+   laptop's screen. */
+
+.film {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 5px solid var(--ink);
+  background: var(--cream) url("/paper-grain.png") top center / 100% auto no-repeat;
+  background-blend-mode: multiply;
+  color: var(--ink);
+  font-family: "Poppins", var(--sans, sans-serif);
+  animation: film-in 0.6s ease both;
+}
+
+@keyframes film-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.film.is-exiting {
+  pointer-events: none;
+  animation: film-out 0.6s ease both;
+}
+
+@keyframes film-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* the stage: always 1920 x 1080, scaled to fit, on the same paper */
+.film-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+}
+
+.film-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.film-shot {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------------------------------------------------- the shared pieces */
+
+/* a card of the app's paper, lifted off the page as its panels are */
+.film-sheet {
+  box-sizing: border-box;
+  background: var(--cream);
+  box-shadow: 0 14px 46px color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+/* the line over a name: the route's swatch, then where we are */
+.film-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  font-size: 20px;
+  letter-spacing: 0.3px;
+}
+
+.film-swatch {
+  width: 30px;
+  height: 11px;
+  border-radius: 6px;
+  background: var(--route);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+.film-rule {
+  margin: 26px 0;
+  border: none;
+  border-top: 2px solid var(--ink);
+  transform-origin: 0 50%;
+}
+
+/* top left: where in the route we are */
+.film-corner {
+  position: absolute;
+  top: 48px;
+  left: 56px;
+  max-width: 760px;
+  padding: 24px 32px 26px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cream) 94%, transparent);
+  box-shadow: 0 10px 34px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.film-corner .film-kicker {
+  margin-bottom: 8px;
+  font-size: 18px;
+}
+
+.film-corner-name {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+/* ------------------------------------------------------------ captions */
+
+.film-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 1320px;
+  margin: 0;
+  padding: 20px 34px 22px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cream) 95%, transparent);
+  box-shadow: 0 10px 34px color-mix(in srgb, var(--ink) 18%, transparent);
+  color: var(--ink);
+  font-size: 31px;
+  line-height: 1.45;
+  text-align: center;
+  transform: translateX(-50%);
+  transition: bottom 0.3s ease;
+  animation: film-caption-in 0.35s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+
+@keyframes film-caption-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* the controls up, the words rise above them */
+.film.is-awake .film-caption {
+  bottom: calc(56px + 76px / var(--fit, 1));
+}
+
+/* ------------------------------------------------------------- the map */
+
+.film-map {
+  position: absolute;
+  inset: 0;
+}
+
+.film-map-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 50% 50%;
+}
+
+.film-map-roads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.film-map-roads path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.film-map-roads .is-under path {
+  stroke: var(--cream);
+  stroke-width: 15;
+}
+
+.film-map-roads .is-over path {
+  stroke: var(--ink);
+  stroke-width: 6;
+}
+
+/* a pin as the route map's: a numbered disc in the route's ring, up on an
+   ink stem, its name beside it on a patch of paper */
+.film-pin {
+  --lift: 42px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.film-pin-stem {
+  position: absolute;
+  left: -1.75px;
+  top: calc(var(--lift) * -1);
+  width: 3.5px;
+  height: var(--lift);
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cream) 90%, transparent);
+  transform-origin: bottom;
+}
+
+.film-pin-dot {
+  position: absolute;
+  display: grid;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 5px solid var(--route);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow:
+    0 0 0 3px var(--cream),
+    0 3px 9px 3px rgb(58 30 10 / 0.25);
+  color: var(--cream);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  translate: -50% calc(-50% - var(--lift));
+  transform-origin: 50% 100%;
+}
+
+.film-pin.is-big .film-pin-dot {
+  width: 56px;
+  height: 56px;
+  border-width: 6px;
+  font-size: 22px;
+  box-shadow:
+    0 0 0 3px var(--cream),
+    0 0 0 6px var(--ink),
+    0 4px 14px 4px rgb(58 30 10 / 0.3);
+}
+
+.film-pin-name {
+  position: absolute;
+  top: calc(var(--lift) * -1);
+  padding: 2px 8px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cream) 92%, transparent);
+  box-shadow: 0 0 14px 8px color-mix(in srgb, var(--cream) 90%, transparent);
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 500;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.film-pin.is-right .film-pin-name {
+  left: 30px;
+}
+
+.film-pin.is-left .film-pin-name {
+  right: 30px;
+}
+
+.film-pin.is-big .film-pin-name {
+  font-size: 26px;
+}
+
+.film-pin.is-big.is-right .film-pin-name {
+  left: 40px;
+}
+
+.film-pin.is-big.is-left .film-pin-name {
+  right: 40px;
+}
+
+/* a leg's distance, half way along it: a figure as the leg sheet's */
+.film-leg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 24px 16px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cream) 95%, transparent);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 18%, transparent);
+  translate: -50% -140%;
+  white-space: nowrap;
+}
+
+.film-leg-km {
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.film-leg-via {
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  font-size: 18px;
+}
+
+/* ----------------------------------------------- over the 3D: the title */
+
+/* low on the left, as a caption is, so the model stands clear beside it */
+.film-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0 120px 96px;
+}
+
+.film-title-card {
+  width: 860px;
+  padding: 48px 60px 52px;
+  border-radius: 4px;
+}
+
+.film-title-card .film-kicker {
+  font-size: 22px;
+}
+
+.film-title-card h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 72px;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.film-title-sub {
+  margin: 0;
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 28px;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------ the photos */
+
+.film-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--cream);
+}
+
+.film-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 50%;
+}
+
+.film-missing {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  font-size: 28px;
+}
+
+/* ------------------------------------------------------- paper and cards */
+
+.film-paper {
+  position: absolute;
+  inset: 0;
+}
+
+.film-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 980px;
+  padding: 60px 72px 64px;
+  border-radius: 4px;
+  translate: -50% -50%;
+}
+
+.film-card h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 60px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.film-card-age {
+  margin: 12px 0 0;
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 26px;
+}
+
+.film-card-label {
+  margin: 0 0 6px;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  font-size: 19px;
+}
+
+.film-card-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 1.45;
+}
+
+.film-card-text strong {
+  font-weight: 600;
+}
+
+.film-card-via {
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+}
+
+.film-card-times {
+  display: flex;
+  gap: 64px;
+  margin-top: 34px;
+}
+
+.film-card-time {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+
+.film-card-figure {
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+/* ------------------------------------------------------ credits and end */
+
+.film-credits-roll {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  text-align: center;
+}
+
+.film-credits section {
+  margin-bottom: 64px;
+}
+
+.film-credits h3 {
+  margin: 0 0 14px;
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 32px;
+  font-weight: 500;
+}
+
+.film-credits p {
+  margin: 0 0 6px;
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 25px;
+}
+
+.film-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+
+.film-end h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Panchang", var(--heading, serif);
+  font-size: 84px;
+  font-weight: 600;
+}
+
+
+
+/* -------------------------------------------------------- the controls */
+
+/* a pill of paper along the foot, in the app's buttons */
+.film-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  display: flex;
+  width: min(1100px, calc(100% - 28px));
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--cream);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--ink) 18%, transparent);
+  color: var(--ink);
+  font-size: var(--fs-sm, 14px);
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+  pointer-events: none;
+}
+
+.film.is-awake .film-controls {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.film.is-awake {
+  cursor: default;
+}
+
+.film:not(.is-awake) {
+  cursor: none;
+}
+
+.film-button {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.film-button:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.film-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.film-button:focus-visible,
+.film-seek:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.film-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.film-button svg .is-filled {
+  fill: currentColor;
+}
+
+.film-button.is-text {
+  width: auto;
+  padding: 0 11px;
+  font: inherit;
+  font-weight: 500;
+}
+
+.film-button.is-text:not(.is-on)[aria-pressed] {
+  opacity: 0.45;
+}
+
+.film-time {
+  flex: none;
+  min-width: 86px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.film-seek {
+  position: relative;
+  flex: 1;
+  height: 22px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.film-seek::before {
+  position: absolute;
+  top: 9px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  content: "";
+}
+
+.film-seek-fill {
+  position: absolute;
+  top: 9px;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+/* where each site starts: a little disc of the route's colour */
+.film-seek i {
+  position: absolute;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--route);
+  translate: -50% 0;
+}
+
+.film-chapter {
+  flex: none;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+/* a phone held upright: the film fits across it, with a word to turn it */
+.film-turn {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 767px) {
+  .film-turn {
+    position: absolute;
+    top: max(24px, env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    display: block;
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--fs-sm, 13px);
+    text-align: center;
+    opacity: 0.8;
+  }
+
+  .film-chapter,
+  .film-time {
+    display: none;
+  }
+}
+
+@media (max-width: 767px), (max-height: 500px) {
+  .film-chapter {
+    display: none;
+  }
+
+  .film-controls {
+    gap: 2px;
+    padding: 5px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film,
+  .film.is-exiting,
+  .film-caption {
+    animation-duration: 0.01s;
+  }
+}

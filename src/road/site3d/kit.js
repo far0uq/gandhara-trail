@@ -1,20 +1,11 @@
-// SPIKE: the shared look of the 3D site models - cream stone, a warm wash in
-// the shade, the route's ink for every line - and the few parts they're
-// built from.
+// SPIKE: the shared look of the 3D site models - each part flat-toned in its
+// site's browns, its creases inked - and the few parts they're built from.
 import * as THREE from "three";
-
-// cream lit, a warm wash half-lit, a brown shadow: three flat tones, like the
-// drawings' paper, wash and shading
-const ramp = (() => {
-  const data = new Uint8Array([196, 188, 178, 255, 228, 224, 218, 255, 255, 255, 255, 255]);
-  const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  tex.minFilter = tex.magFilter = THREE.NearestFilter;
-  tex.needsUpdate = true;
-  return tex;
-})();
 
 export const COLOURS = {
   stone: "#efe3c9",
+  // stone that stands pale even in the shade, as the Khyber gate's towers
+  pale: "#f4ead6",
   stoneDark: "#dcc8a2",
   earth: "#f8f0dc",
   path: "#efdfb8",
@@ -33,7 +24,79 @@ export const COLOURS = {
   white: "#fffdf6",
 };
 
-const paint = (colour) => new THREE.MeshToonMaterial({ color: colour, gradientMap: ramp });
+// how far down its site's ramp of browns a face sits beyond its own tone:
+// tops as they are, faces turned to the light a step darker, faces turned
+// away darker still, as the drawings are shaded
+export const SHADE = { lit: 0, half: 1.25, away: 2.25 };
+
+/**
+ * A part's paint: flat tones from its site's ramp of browns, picked by which
+ * way each face looks, as the drawings are coloured. The ramp and its place
+ * on it are given later (see look.js); `role` is the kit colour it was
+ * built in, which says what it is.
+ */
+const paint = (role) =>
+  new THREE.ShaderMaterial({
+    uniforms: {
+      ramp: { value: Array.from({ length: 5 }, () => new THREE.Color(role)) },
+      level: { value: 0 },
+      sun: { value: new THREE.Vector2(-1, 0.4).normalize() },
+      shade: { value: new THREE.Vector3(SHADE.lit, SHADE.half, SHADE.away) },
+      // how much of the ground's grain it has (see look.js): 0 for all else
+      grain: { value: 0 },
+    },
+    vertexShader: `varying vec3 vN;
+      varying vec3 vP;
+      void main() {
+        vN = normalize(inverse(transpose(mat3(modelMatrix))) * normal);
+        // where on the part itself, so its grain turns with it
+        vP = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `uniform vec3 ramp[5];
+      uniform float level;
+      uniform vec2 sun;
+      uniform vec3 shade;
+      uniform float grain;
+      varying vec3 vN;
+      varying vec3 vP;
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y);
+      }
+      // the ground's grain: soft patches a shade darker or lighter, and a
+      // scatter of tiny stippled dots, as pencil on rough paper
+      float grainAt(vec2 q) {
+        float patches = noise(q * 0.32) * 0.6 + noise(q * 1.05) * 0.4 - 0.5;
+        vec2 cell = floor(q * 4.0);
+        vec2 at = fract(q * 4.0) - 0.5 - (vec2(hash(cell + 1.3), hash(cell + 7.1)) - 0.5) * 0.6;
+        float speck = step(0.7, hash(cell)) * smoothstep(0.13, 0.07, length(at));
+        return patches * 0.4 + speck * 0.75;
+      }
+      vec3 at(float t) {
+        t = clamp(t, 0.0, 4.0);
+        int a = int(floor(t));
+        int b = min(a + 1, 4);
+        return mix(ramp[a], ramp[b], t - float(a));
+      }
+      void main() {
+        vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+        float up = smoothstep(0.5, 0.62, n.y);
+        vec2 h = n.xz / max(1e-4, length(n.xz));
+        float toward = smoothstep(-0.12, 0.12, dot(h, sun));
+        float side = mix(shade.z, shade.y, toward);
+        float t = level + mix(side, shade.x, up);
+        if (grain > 0.0) t += grain * grainAt(vP.xz);
+        gl_FragColor = vec4(at(t), 1.0);
+        #include <colorspace_fragment>
+      }`,
+    userData: { role },
+  });
 
 /** An outline drawn round a curved shape: its back faces pushed out along their normals. */
 function hullMaterial(ink, thick) {
@@ -46,7 +109,11 @@ function hullMaterial(ink, thick) {
         p.xyz += n * thick;
         gl_Position = projectionMatrix * p;
       }`,
-    fragmentShader: `uniform vec3 ink; void main() { gl_FragColor = vec4(ink, 1.0); }`,
+    fragmentShader: `uniform vec3 ink;
+      void main() {
+        gl_FragColor = vec4(ink, 1.0);
+        #include <colorspace_fragment>
+      }`,
     side: THREE.BackSide,
   });
 }

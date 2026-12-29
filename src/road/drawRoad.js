@@ -342,7 +342,7 @@ function drawThing(pen, cam, thing, X, Z) {
   });
 }
 
-function drawMilestone(pen, cam, stone, X, Z, lit, shown) {
+function drawMilestone(pen, cam, stone, X, Z, lift, shown) {
   const alpha = shown * smoothstep(3, 6, Z) * smoothstep(120, 70, Z);
   if (alpha <= 0) return null;
   const { ctx, ink } = pen;
@@ -354,15 +354,15 @@ function drawMilestone(pen, cam, stone, X, Z, lit, shown) {
     const a = (i / 18) * Math.PI * 2;
     return [ox + Math.cos(a) * k * 0.66, ground + Math.sin(a) * k * 0.16];
   });
-  ctx.globalAlpha = alpha * (lit ? 0.16 : 0.1);
+  ctx.globalAlpha = alpha * (0.1 + 0.06 * lift);
   pen.fill(shadow, `rgb(${ink})`, true);
-  const oy = ground - (lit ? k * 0.22 : 0);
+  const oy = ground - k * 0.22 * lift;
   const shape = [[-0.55, 0], [-0.55, 1.1], [-0.3, 1.45], [0.3, 1.45], [0.55, 1.1], [0.55, 0], [-0.55, 0]]
     .map(([x, y]) => [ox + x * k, oy - y * k]);
   ctx.globalAlpha = alpha;
   pen.fill(shape, PAPER);
   ctx.globalAlpha = 1;
-  pen.stroke(shape, clamp(22 / Z, 0.8, 3) * (lit ? 1.6 : 1), alpha, stone.s, clamp(6 / Z, 0.15, 0.7));
+  pen.stroke(shape, clamp(22 / Z, 0.8, 3) * (1 + 0.6 * lift), alpha, stone.s, clamp(6 / Z, 0.15, 0.7));
   // its words come up out of a blur as it nears, rather than all at once
   const { clear, blur } = inFocus(Z);
   if (clear > 0) {
@@ -451,10 +451,22 @@ function drawStop(pen, cam, stop, X, Z, room, along, later) {
   if (art) h = (w * art.box[3]) / art.box[2];
   // SPIKE: a site with a 3D model has it painted here instead, in its turn,
   // so whatever stands nearer is drawn over it
+  // as its drawing is: in pencil from afar, then brushed in with colour
   if (art && stop.model) {
-    const shot = stop.model.paint({ x: x - w / 2, y: y - h * 0.93, w, h }, pen.density);
-    ctx.globalAlpha = gone * smoothstep(SEE_THINGS, 120, Z);
-    ctx.drawImage(shot.source, shot.x, shot.y, shot.size, shot.size);
+    const shot = stop.model.paint({ x: x - w / 2, y: y - h * 0.93, w, h }, pen.density, inked);
+    const put = (layer, amount) => {
+      ctx.globalAlpha = amount;
+      ctx.drawImage(layer, shot.x, shot.y, shot.size, shot.size);
+    };
+    if (shot.pencil) put(shot.pencil, gone * smoothstep(SEE_THINGS, 120, Z));
+    if (shot.ink) {
+      put(shot.ink, gone);
+      if (glow > 0) {
+        ctx.globalCompositeOperation = "multiply";
+        put(shot.ink, gone * glow * 0.45);
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
     ctx.globalAlpha = 1;
   } else if (art) {
     drawArt(
@@ -525,7 +537,7 @@ function drawStop(pen, cam, stop, X, Z, room, along, later) {
  * page can lay real buttons over them.
  */
 export function drawRoad(ctx, frame) {
-  const { cam, road, scenery, stops, litStone, colour, ink, boil, w, h, seed } = frame;
+  const { cam, road, scenery, stops, litStone, stoneLift, colour, ink, boil, w, h, seed } = frame;
   const room = frame.room ?? w;
   const pen = makePen(ctx, rgb(ink), boil);
   pen.density = frame.density ?? 1;
@@ -567,7 +579,7 @@ export function drawRoad(ctx, frame) {
     const shown = along(stone.s);
     if (shown > 0)
       enqueue(stone, 120, (X, Z) => {
-        placed.milestones[i] = drawMilestone(pen, cam, stone, X, Z, litStone === i, shown);
+        placed.milestones[i] = drawMilestone(pen, cam, stone, X, Z, stoneLift?.[i] ?? (litStone === i ? 1 : 0), shown);
       });
   });
   stops.forEach((stop, i) => {

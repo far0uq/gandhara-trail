@@ -8,9 +8,6 @@ export function buildAmlukDara(ink) {
   const kit = makeKit(ink);
   const site = new THREE.Group();
   kit.ground(site, [20, 20]);
-  // the path down past it
-  const path = kit.box(site, [1.2, 0.04, 12], [-7.4, 0, -1], COLOURS.path);
-  path.rotation.y = 0.35;
 
   // the base, the stair, the drum, the dome
   const top = kit.steps(site, [0, 0, 0], { size: 8.4, tiers: 2, rise: 0.6, inset: 0.4 });
@@ -19,7 +16,7 @@ export function buildAmlukDara(ink) {
   drum.position.y = top + 0.6;
   const ledge = kit.add(site, new THREE.CylinderGeometry(3.25, 3.25, 0.18, 48), COLOURS.stoneDark, { curved: true, crease: 80 });
   ledge.position.y = top + 1.29;
-  kit.dome(site, 3.2, [0, top + 1.38, 0], { squash: 0.85, colour: COLOURS.stoneDark });
+  kit.dome(site, 3.2, [0, top + 1.38, 0], { squash: 0.85, colour: COLOURS.ruin });
   // the grass grown over its top
   const grass = kit.add(site, new THREE.SphereGeometry(3.22, 40, 10, 0, Math.PI * 2, 0, 0.75), COLOURS.ruin, { curved: true, crease: 80 });
   grass.scale.y = 0.85;

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MODELS, inkFor } from "../road/site3d/models";
 import { makeStage } from "../road/site3d/stage";
 
 // as long as the fade it opens with, played backwards on the way out
@@ -28,7 +27,7 @@ function ModelView({ id, name, host, onClose: done }) {
   const stageRef = useRef(null);
 
   useEffect(() => {
-    const stage = makeStage(canvasRef.current, MODELS[id], inkFor(id));
+    const stage = makeStage(canvasRef.current, id);
     stageRef.current = stage;
     return () => stage.dispose();
   }, [id]);

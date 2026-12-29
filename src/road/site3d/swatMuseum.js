@@ -22,7 +22,7 @@ export function buildSwatMuseum(ink) {
   kit.stairs(site, [0, 0, 2.2], { w: 3, rise: 0.4, run: 1, n: 3 });
 
   // the glazed wings, their windows in a grid
-  const line = new THREE.LineBasicMaterial({ color: "#d9c3a0" });
+  const line = new THREE.LineBasicMaterial({ color: "#c2a491" });
   const wing = (x, z, w, h, d) => {
     kit.room(site, [w, h, d], [x, z], 0, COLOURS.glass);
     const pts = [];

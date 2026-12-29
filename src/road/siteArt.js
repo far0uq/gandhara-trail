@@ -118,9 +118,20 @@ export function brushIn(art, amount) {
   if (amount >= 1) return art.ink;
   if (Math.abs(amount - art.amount) < 0.004) return art.wet;
   art.amount = amount;
-  const ctx = art.wet.getContext("2d");
+  return brushOnto(art.wet, art.ink, amount);
+}
+
+/**
+ * Paints `source` into `wet` (any size) through `amount` (0-1) of the
+ * diagonal brush strokes, as a drawing is inked in.
+ */
+export function brushOnto(wet, source, amount) {
+  const ctx = wet.getContext("2d");
+  const k = wet.width / SIZE;
   ctx.globalCompositeOperation = "source-over";
-  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, wet.width, wet.height);
+  ctx.setTransform(k, 0, 0, wet.height / SIZE, 0, 0);
   ctx.lineCap = "round";
   ctx.lineWidth = 58;
   const laid = amount * STROKES;
@@ -139,9 +150,11 @@ export function brushIn(art, amount) {
     );
     ctx.stroke();
   }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = "source-in";
-  ctx.drawImage(art.ink, 0, 0);
+  ctx.drawImage(source, 0, 0, wet.width, wet.height);
+  ctx.globalCompositeOperation = "source-over";
   // so a copy of it on the graphics card knows to take it again
-  art.wet.version = (art.wet.version ?? 0) + 1;
-  return art.wet;
+  wet.version = (wet.version ?? 0) + 1;
+  return wet;
 }

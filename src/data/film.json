@@ -1,0 +1,59 @@
+{
+  "Route#01": {
+    "prologue": [
+      "This north-western land was Gandhara.",
+      "Its heart was the Peshawar valley, where the Kabul River comes down to the Indus.",
+      "Its influence reached Swat in the north and Taxila in the east.",
+      "Persians, Greeks, Scythians and Parthians all passed this way."
+    ],
+    "sites": {
+      "dharmarajika": {
+        "after": ["At Taxila, monks lived around the Dharmarajika stupa."]
+      }
+    }
+  },
+  "Route#02": {
+    "prologue": [
+      "This north-western land was Gandhara.",
+      "Then came the Kushans, from Central Asia.",
+      "Under kings like Kanishka, Gandhara grew rich on the trade between India, Central Asia and China."
+    ],
+    "sites": {
+      "peshawar-museum": {
+        "after": [
+          "At Peshawar, Kanishka raised a stupa that pilgrims counted among the wonders of their world.",
+          "In Gandhara the Buddha was given a human face, carved in grey schist, with wavy hair and robes that fall in deep folds."
+        ]
+      }
+    }
+  },
+  "Route#03": {
+    "prologue": [
+      "This north-western land was Gandhara.",
+      "Monasteries rose on every ridge."
+    ],
+    "sites": {
+      "takht-i-bahi": {
+        "before": [
+          "Above the plain near Mardan, Takht-i-Bahi grew into one of the great monasteries of Gandhara, with a court of stupas, cells for the monks, and halls for assembly."
+        ]
+      },
+      "ashoka-rock-edicts": {
+        "before": [
+          "Ashoka ruled most of the subcontinent from Pataliputra, on the Ganges.",
+          "After a terrible war in Kalinga, he wrote, he turned to dhamma, a rule of right conduct.",
+          "At the far north-west of his empire, his words were cut into boulders, at Shahbaz Garhi and Mansehra, in the local script, Kharoshthi."
+        ]
+      },
+      "jamal-ghari": {
+        "before": ["At Jamal Garhi, a stupa stood in a ring of chapels."]
+      },
+      "saidu-stupa": {
+        "before": [
+          "In Swat, ancient Udyana, the stupa of Butkara was enlarged again and again, while monasteries filled the valley.",
+          "Centuries later, Chinese pilgrims would walk all the way from China to see them."
+        ]
+      }
+    }
+  }
+}

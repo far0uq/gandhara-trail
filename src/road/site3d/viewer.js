@@ -6,10 +6,15 @@
 // Every model is drawn by one shared renderer and copied onto its own small
 // canvas, as a page may only have so many 3D canvases at once.
 import * as THREE from "three";
+import { brushOnto } from "../siteArt.js";
+import { buildSite } from "./look.js";
+import { viewOf } from "./views.js";
 
-// the camera: from the drawings' angle, a little round to one side
+// the camera: a little round to one side; each site's own drawing says how
+// the model is turned and how high up it's seen from (views.js)
 const AZIMUTH = -0.55;
-const HOME_PITCH = 0.62;
+// far off, a model is only its lines, in the drawings' grainy pencil
+const GRAPHITE = new THREE.Color("rgb(96,80,70)");
 const PITCH = [0.25, 1.2];
 // the slow turn at rest: once round in this many seconds, to the left
 const TURN_S = 1600;
@@ -36,16 +41,44 @@ function stage() {
   return shared;
 }
 
-export function makeViewer(build, ink) {
+const canvasOf = () => {
+  const c = document.createElement("canvas");
+  // the road's painter uploads it again whenever this changes
+  c.version = 0;
+  return c;
+};
+
+// a pencil's grain: every pixel of the line a little more or less pressed,
+// one pattern for each size a picture is drawn at
+const grains = new Map();
+function grainFor(px) {
+  if (!grains.has(px)) {
+    const c = document.createElement("canvas");
+    c.width = c.height = px;
+    const ctx = c.getContext("2d");
+    const img = ctx.createImageData(px, px);
+    for (let i = 3; i < img.data.length; i += 4) img.data[i] = 110 + Math.random() * 120;
+    ctx.putImageData(img, 0, 0);
+    grains.set(px, c);
+  }
+  return grains.get(px);
+}
+
+/**
+ * Site `id`'s model, for the road. Its picture comes as the drawings' do:
+ * pencil lines from afar, then brushed in with its colour as it nears.
+ */
+export function makeViewer(id) {
   const gl = stage();
   gl.users += 1;
-  const canvas = document.createElement("canvas");
-  // the road's painter uploads it again whenever this changes
-  canvas.version = 0;
-  const ctx = canvas.getContext("2d");
+  const canvas = canvasOf();
+  const pencil = canvasOf();
+  const wet = canvasOf();
+  const view = viewOf(id);
+  const HOME_PITCH = view.pitch;
 
   const scene = new THREE.Scene();
-  const model = build(ink);
+  const model = buildSite(id);
   // turned about its own middle, so it spins in place
   const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
   model.position.x -= sphere.center.x;
@@ -53,10 +86,22 @@ export function makeViewer(build, ink) {
   const pivot = new THREE.Group();
   pivot.add(model);
   scene.add(pivot);
-  scene.add(new THREE.AmbientLight("#ffe9c8", 1.1));
-  const sun = new THREE.DirectionalLight("#ffffff", 2.0);
-  sun.position.set(-6, 12, 8);
-  scene.add(sun);
+
+  // what changes between the colour and the pencil: fills only hide what's
+  // behind them, and every line goes grey
+  const fills = new Set();
+  const lines = new Map();
+  model.traverse((o) => {
+    const m = o.material;
+    if (!m) return;
+    if (m.userData?.role != null) fills.add(m);
+    else if (m.uniforms?.ink) lines.set(m, m.uniforms.ink.value.clone());
+    else if (m.color) lines.set(m, m.color.clone());
+  });
+  const inPencil = (on) => {
+    for (const m of fills) m.colorWrite = !on;
+    for (const [m, own] of lines) (m.uniforms?.ink.value ?? m.color).copy(on ? GRAPHITE : own);
+  };
 
   const look = new THREE.Vector3(0, sphere.center.y, 0);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
@@ -66,15 +111,16 @@ export function makeViewer(build, ink) {
   // height, whichever way it's turned: the canvas leaves room for all of it
   const reach = (sphere.radius / (distance * Math.tan(half))) * 1.08;
 
-  let yaw = 0;
+  let yaw = view.yaw;
   let pitch = HOME_PITCH;
   let spin = REST_SPIN;
   let idle = HOME_AFTER;
   let drag = null;
   let size = [0, 0];
-  let drawnAs = "";
+  const drawnAs = { colour: "", pencil: "" };
+  let brushed = -1;
 
-  const draw = ([pw, ph]) => {
+  const draw = (target, [pw, ph]) => {
     if (gl.w < pw || gl.h < ph) {
       gl.w = Math.max(gl.w, pw);
       gl.h = Math.max(gl.h, ph);
@@ -87,8 +133,10 @@ export function makeViewer(build, ink) {
     renderer.setScissorTest(true);
     renderer.clear();
     renderer.render(scene, camera);
+    const ctx = target.getContext("2d");
     ctx.clearRect(0, 0, pw, ph);
     ctx.drawImage(renderer.domElement, 0, 0, pw, ph, 0, 0, pw, ph);
+    target.version += 1;
   };
 
   return {
@@ -110,10 +158,12 @@ export function makeViewer(build, ink) {
     },
     /**
      * Draws it for its drawing's box (in canvas px, density times the page's)
-     * and says where to put the picture: a square round the box, big enough
+     * and says where to put the pictures: a square round the box, big enough
      * for the model turned and tilted any way, so nothing of it is cut off.
+     * `inked` (0-1) is how far its colour is brushed in: `pencil` is its
+     * lines alone, for under it, and `ink` its colour so far.
      */
-    paint(box, density = 1) {
+    paint(box, density = 1, inked = 1) {
       const side = Math.max(box.w, box.h * reach);
       // the picture only changes with its turn, never with the box, which
       // only scales it: drawn at a few set sizes, and again only once it
@@ -122,32 +172,59 @@ export function makeViewer(build, ink) {
       const px = SIZES.find((n) => n >= want) ?? SIZES[SIZES.length - 1];
       const fill = side / box.h;
       const place = {
-        source: canvas,
         x: box.x + box.w / 2 - side / 2,
         y: box.y + box.h / 2 - side / 2,
         size: side,
+        pencil: inked < 1 ? pencil : null,
+        ink: null,
       };
       const seen = `${px}/${fill.toFixed(3)}/${yaw.toFixed(3)}/${pitch.toFixed(3)}`;
-      if (seen === drawnAs) return place;
-      drawnAs = seen;
-      // the model the same size on screen as the drawing, in a bigger frame
-      if (size[0] !== px || Math.abs(size[1] - fill) > 1e-3) {
-        size = [px, fill];
-        canvas.width = px;
-        canvas.height = px;
-        camera.fov = (Math.atan(Math.tan(half) * fill) * 360) / Math.PI;
-        camera.aspect = 1;
-        camera.updateProjectionMatrix();
+      const aim = () => {
+        // the model the same size on screen as the drawing, in a bigger frame
+        if (size[0] !== px || Math.abs(size[1] - fill) > 1e-3) {
+          size = [px, fill];
+          for (const c of [canvas, pencil, wet]) c.width = c.height = px;
+          drawnAs.colour = drawnAs.pencil = "";
+          brushed = -1;
+          camera.fov = (Math.atan(Math.tan(half) * fill) * 360) / Math.PI;
+          camera.aspect = 1;
+          camera.updateProjectionMatrix();
+        }
+        pivot.rotation.y = yaw;
+        camera.position.set(
+          distance * Math.cos(pitch) * Math.sin(AZIMUTH),
+          look.y + distance * Math.sin(pitch),
+          distance * Math.cos(pitch) * Math.cos(AZIMUTH),
+        );
+        camera.lookAt(look);
+      };
+      if (inked < 1 && drawnAs.pencil !== seen) {
+        aim();
+        drawnAs.pencil = seen;
+        inPencil(true);
+        draw(pencil, [px, px]);
+        inPencil(false);
+        const pctx = pencil.getContext("2d");
+        pctx.globalCompositeOperation = "destination-in";
+        pctx.drawImage(grainFor(px), 0, 0);
+        pctx.globalCompositeOperation = "source-over";
       }
-      pivot.rotation.y = yaw;
-      camera.position.set(
-        distance * Math.cos(pitch) * Math.sin(AZIMUTH),
-        look.y + distance * Math.sin(pitch),
-        distance * Math.cos(pitch) * Math.cos(AZIMUTH),
-      );
-      camera.lookAt(look);
-      draw([px, px]);
-      canvas.version += 1;
+      if (inked > 0) {
+        if (drawnAs.colour !== seen) {
+          aim();
+          drawnAs.colour = seen;
+          draw(canvas, [px, px]);
+          brushed = -1;
+        }
+        if (inked >= 1) place.ink = canvas;
+        else {
+          if (Math.abs(inked - brushed) >= 0.004) {
+            brushed = inked;
+            brushOnto(wet, canvas, inked);
+          }
+          place.ink = wet;
+        }
+      }
       return place;
     },
     /** A press on the site: turning starts. */

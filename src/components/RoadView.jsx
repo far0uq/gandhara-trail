@@ -97,6 +97,9 @@ function RoadView({
   const stoneButtons = useRef([]);
   // which drawing is being pointed at, by mouse or keyboard
   const lit = useRef({ stop: -1, stone: -1 });
+  // how far each milestone has lifted off the road: it rises when pointed at
+  // and settles back, rather than jumping
+  const stoneLift = useRef([]);
 
   const routeIndex = ROUTES.indexOf(route);
   const road = roadFor(route);
@@ -160,9 +163,8 @@ function RoadView({
     // SPIKE: each site with a model has it painted into the road, and its
     // button turns it when dragged
     const viewers = stops.map((stop, i) => {
-      const build = MODELS[stop.id];
-      if (!build) return null;
-      const viewer = makeViewer(build, route.ink);
+      if (!MODELS[stop.id]) return null;
+      const viewer = makeViewer(stop.id);
       stop.model = viewer;
       const button = stopButtons.current[i];
       if (button) {
@@ -311,12 +313,20 @@ function RoadView({
           : Math.sin((clock / HOVER_MS) * Math.PI * 2) * HOVER_PX;
       });
 
+      const lifts = stoneLift.current;
+      road.milestones.forEach((_, i) => {
+        const to = lit.current.stone === i ? 1 : 0;
+        const from = lifts[i] ?? 0;
+        const next = still ? to : from + (to - from) * (1 - Math.exp(-dt * 14));
+        lifts[i] = Math.abs(next - to) < 0.004 ? to : next;
+      });
+
       report?.(travel.onMap.current);
       const boil = still ? 0 : Math.floor(clock / BOIL_MS) % 3;
       viewers.forEach((viewer) => viewer?.step(dt));
       const view = [
         pos, altitude, dropped, shift, zoom, room, boil, bob, aside,
-        travel.veil.current, lit.current.stone, document.fonts.status,
+        travel.veil.current, ...stoneLift.current, document.fonts.status,
         ...stops.flatMap((s) => [s.glow, !!s.art, s.middle?.alpha, s.top, s.bottom]),
         ...stops.map((s) => s.hover.toFixed(1)),
         // the models turning, slowly, even when the road holds still
@@ -343,6 +353,7 @@ function RoadView({
         scenery,
         stops,
         litStone: lit.current.stone,
+        stoneLift: stoneLift.current,
         colour: route.color,
         ink: route.ink,
         boil,

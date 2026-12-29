@@ -20,9 +20,10 @@
   pointer-events: none;
   translate: -50% -50%;
   scale: 0.96;
+  /* put away at once, the moment the road is scrolled */
   transition:
-    opacity 0.35s ease,
-    scale 0.35s ease;
+    opacity 0.12s ease-out,
+    scale 0.12s ease-out;
 }
 
 .scroll-hint.is-shown {

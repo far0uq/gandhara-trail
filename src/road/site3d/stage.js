@@ -3,9 +3,10 @@
 // left alone it turns slowly to the left, as on the road. It only draws
 // when something has moved.
 import * as THREE from "three";
+import { buildSite } from "./look.js";
+import { viewOf } from "./views.js";
 
 const AZIMUTH = -0.55;
-const HOME_PITCH = 0.62;
 const PITCH = [0.12, 1.35];
 const REST_SPIN = (-Math.PI * 2) / 1600;
 const HOME_AFTER = 1.6;
@@ -15,23 +16,21 @@ const ZOOM = [0.45, 1.6];
 
 const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
 
-export function makeStage(canvas, build, ink) {
+export function makeStage(canvas, id) {
+  const view = viewOf(id);
+  const HOME_PITCH = view.pitch;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 
   const scene = new THREE.Scene();
-  const model = build(ink);
+  const model = buildSite(id);
   const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
   model.position.x -= sphere.center.x;
   model.position.z -= sphere.center.z;
   const pivot = new THREE.Group();
   pivot.add(model);
   scene.add(pivot);
-  scene.add(new THREE.AmbientLight("#ffe9c8", 1.1));
-  const sun = new THREE.DirectionalLight("#ffffff", 2.0);
-  sun.position.set(-6, 12, 8);
-  scene.add(sun);
 
   const look = new THREE.Vector3(0, sphere.center.y, 0);
   // the corners of the model's box, about the pivot, to find where it lands
@@ -45,7 +44,7 @@ export function makeStage(canvas, build, ink) {
   const half = (FOV * Math.PI) / 360;
   const home = sphere.radius / Math.sin(half);
 
-  let yaw = 0;
+  let yaw = view.yaw;
   let pitch = HOME_PITCH;
   let zoom = 1;
   let spin = REST_SPIN;

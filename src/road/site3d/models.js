@@ -1,5 +1,4 @@
-// SPIKE: which 3D model each site has, by its id, and the ink it is drawn in.
-import { ROUTES } from "../../data/routes.js";
+// SPIKE: which 3D model each site has, by its id (look.js paints it).
 import { buildTaxilaMuseum } from "./taxilaMuseum.js";
 import { buildDharmarajika } from "./dharmarajika.js";
 import { buildJaulian } from "./jaulian.js";
@@ -41,11 +40,6 @@ export const MODELS = {
   "swat-museum": buildSwatMuseum,
   "amluk-dara-stupa": buildAmlukDara,
 };
-
-/** The ink of the route a site is on, its model's lines drawn in it. */
-export function inkFor(id) {
-  return ROUTES.find((route) => route.sites.some((site) => site.id === id))?.ink ?? "#391701";
-}
 
 /** Whether a site has a 3D model to show. */
 export const hasModel = (id) => Boolean(MODELS[id]);

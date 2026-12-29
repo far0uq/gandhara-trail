@@ -6,7 +6,7 @@ import GandharaLogo from "./GandharaLogo";
 import RouteMap from "./RouteMap";
 import SitePreview from "./SitePreview";
 import RoadView from "./RoadView";
-import CinematicMode from "./CinematicMode";
+import Documentary from "./film/Documentary";
 import OverlayPanel from "./OverlayPanel";
 import SiteSteps from "./SiteSteps";
 import ScrollHint from "./ScrollHint";
@@ -45,9 +45,9 @@ function ArrowIcon({ ref }) {
   );
 }
 
-// the cinematic tour is shut for now, on every screen: no button for it, no
-// key, no hint. Set true to open it again
-const TOUR_OPEN = false;
+// the cinematic tour: the route told as a short documentary film. Set false
+// to shut it on every screen: no button for it, no key, no hint
+const TOUR_OPEN = true;
 
 const CTA_LABEL = "Book your tickets";
 const CTA_HREF = "https://kparchaeology.gkp.pk/";
@@ -85,9 +85,6 @@ const CINEMATIC_EXIT_MS = 1300;
 const CINEMATIC_ENTER_LOCK_MS = 550;
 const CINEMATIC_EXIT_LOCK_MS = 800;
 
-// how far down the tour lowers the view, as a fraction of its height, to
-// leave the sky to the narration
-const CINEMATIC_DROP = 0.26;
 
 // places picked on the corner map are reached without delay
 const QUICK = { quick: true };
@@ -180,24 +177,20 @@ function MapView({ intro = "done" }) {
 
   useEffect(() => () => clearTimeout(cinematicLock.current), []);
 
-  // the tour ends where it is, on the road
-  const exitCinematic = useCallback(() => dispatch({ type: "endTour" }), []);
+  // the film hands back to the screen it was started from: the route's, or
+  // the road
+  const tourFrom = useRef(null);
+  const exitCinematic = useCallback(() => {
+    dispatch({ type: "endTour" });
+    if (tourFrom.current === "route") dispatch({ type: "map" });
+  }, []);
   const startTour = () => {
+    tourFrom.current = view.mode;
     setOverlay(null);
     setCinematicRun((run) => run + 1);
     dispatch({ type: "tour" });
     lockCinematic(CINEMATIC_ENTER_LOCK_MS);
   };
-
-  // each passage travels to the stop it describes; the opening one waits
-  // where the road begins. Returns how long the way there takes
-  const handleCinematicBeat = (siteIndex) =>
-    (siteIndex == null
-      ? roadRef.current?.travelToStart()
-      : roadRef.current?.travelTo(siteIndex)) ?? 0;
-
-  // what the tour is telling: which stop, and where its words end on screen
-  const [told, setTold] = useState(null);
 
   const travelFromMap = (go) => {
     setOverlay(null);
@@ -381,8 +374,8 @@ function MapView({ intro = "done" }) {
           startStop={immersive ? view.site : 0}
           locked={!!cinematic}
           leaving={roadLeaving}
-          drop={cinematic ? CINEMATIC_DROP : 0}
-          tour={cinematic ? told : null}
+          drop={0}
+          tour={null}
           panel={
             overlay && panelLeft != null
               ? {
@@ -546,13 +539,10 @@ function MapView({ intro = "done" }) {
       )}
 
       {cinematicRoute && (
-        <CinematicMode
+        <Documentary
           key={cinematicRun}
-          story={STORIES[shownCinematic]}
           route={cinematicRoute}
           isExiting={cinematicExiting}
-          onBeat={handleCinematicBeat}
-          onTell={setTold}
           onExit={exitCinematic}
         />
       )}
